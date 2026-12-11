@@ -1,0 +1,134 @@
+/**
+ * Architecture boundaries (Clean Architecture), checked by `npm run check:arch`.
+ *
+ * Layers, from the outside in:
+ *   presentation  src/features, src/components, src/hooks, src/navigation
+ *   orchestration src/state (TanStack Query hooks calling the services)
+ *   business      src/services/domain (declares the ports it needs in types.ts)
+ *   technical     src/services/data, src/services/infra (implement those ports)
+ * src/services/serviceContainer.ts is the only place that wires ports to implementations.
+ */
+const PRESENTATION = '^src/(features|components|hooks|navigation)/';
+const DOMAIN = '^src/services/domain/';
+const DATA = '^src/services/data/';
+const INFRA = '^src/services/infra/';
+const CONTAINER = '^src/services/serviceContainer\\.ts$';
+
+module.exports = {
+  forbidden: [
+    {
+      name: 'domain-is-pure',
+      comment:
+        'The domain only depends on itself and neverthrow: no React, React Native, Expo, ' +
+        'Supabase, TanStack, nor any other layer.',
+      severity: 'error',
+      from: { path: DOMAIN },
+      to: {
+        pathNot: [DOMAIN, '^node_modules/neverthrow/'],
+      },
+    },
+    {
+      name: 'infra-stays-generic',
+      comment:
+        'infra/ knows no business concept: it never imports data/, and only reaches the domain ' +
+        'for a port it implements (a types.ts file).',
+      severity: 'error',
+      from: { path: INFRA },
+      to: {
+        path: [DATA, `${DOMAIN}(?!.*/types\\.ts$)`, PRESENTATION, '^src/state/', CONTAINER],
+      },
+    },
+    {
+      name: 'data-below-state',
+      comment: 'data/ implements domain repositories; it never reaches presentation or state.',
+      severity: 'error',
+      from: { path: DATA },
+      to: { path: [PRESENTATION, '^src/state/', CONTAINER] },
+    },
+    {
+      name: 'presentation-goes-through-state',
+      comment:
+        'Screens and components call state hooks only. They may import domain entity types ' +
+        '(types.ts), never a service, data/, infra/ or the service container.',
+      severity: 'error',
+      from: { path: PRESENTATION },
+      to: {
+        path: ['^src/services/'],
+        pathNot: [`${DOMAIN}.*/types\\.ts$`],
+      },
+    },
+    {
+      name: 'state-knows-no-ui',
+      severity: 'error',
+      from: { path: '^src/state/' },
+      to: { path: [PRESENTATION] },
+    },
+    {
+      name: 'state-uses-services-not-implementations',
+      comment:
+        'state/ talks to domain services obtained from the container, not to data/ or infra/.',
+      severity: 'error',
+      from: { path: '^src/state/' },
+      to: { path: [DATA, INFRA] },
+    },
+    {
+      name: 'only-infra-touches-supabase',
+      comment: 'One technical service per technology: @supabase/* is imported by infra/ only.',
+      severity: 'error',
+      from: { path: '^src/', pathNot: INFRA },
+      to: { path: '^node_modules/@supabase/' },
+    },
+    {
+      name: 'only-infra-touches-secure-store',
+      severity: 'error',
+      from: { path: '^src/', pathNot: INFRA },
+      to: { path: '^node_modules/expo-secure-store/' },
+    },
+    {
+      name: 'no-circular',
+      severity: 'error',
+      from: {},
+      to: { circular: true },
+    },
+    {
+      name: 'no-orphans',
+      comment: 'A module nobody imports is dead code (entry points and type-only files excepted).',
+      severity: 'error',
+      from: {
+        orphan: true,
+        pathNot: ['(^|/)\\.[^/]+\\.(js|cjs|mjs|ts|json)$', '\\.d\\.ts$', '(^|/)types\\.ts$'],
+      },
+      to: {},
+    },
+    {
+      name: 'not-to-unresolvable',
+      severity: 'error',
+      from: {},
+      to: { couldNotResolve: true },
+    },
+    {
+      name: 'not-to-dev-dep',
+      comment: 'Application code must not depend on a devDependency.',
+      severity: 'error',
+      from: { path: '^src/' },
+      to: { dependencyTypes: ['npm-dev'], dependencyTypesNot: ['type-only'] },
+    },
+    {
+      name: 'no-non-package-json',
+      severity: 'error',
+      from: {},
+      to: { dependencyTypes: ['npm-no-pkg', 'npm-unknown'] },
+    },
+  ],
+  options: {
+    doNotFollow: { path: 'node_modules' },
+    tsPreCompilationDeps: true,
+    tsConfig: { fileName: 'tsconfig.json' },
+    enhancedResolveOptions: {
+      exportsFields: ['exports'],
+      conditionNames: ['import', 'require', 'node', 'default', 'types', 'react-native'],
+      mainFields: ['react-native', 'module', 'main', 'types', 'typings'],
+      extensions: ['.ts', '.tsx', '.js', '.jsx', '.json'],
+    },
+  },
+};

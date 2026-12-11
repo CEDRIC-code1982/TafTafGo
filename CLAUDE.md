@@ -1,0 +1,102 @@
+# TafTafGo — consignes pour l'agent
+
+Application mobile de covoiturage entre collègues. Projet personnel, développé seul.
+
+## Stack
+
+- Expo (SDK 58, React Native, TypeScript strict), builds EAS dans le cloud, aucun dossier `ios/` ni `android/` versionné.
+- TanStack Query pour l'état serveur, Zod pour valider ce qui entre, `neverthrow` pour les erreurs.
+- Supabase (plan gratuit) : Postgres, Auth, RLS par groupe, pg_cron + Edge Functions pour la clôture mensuelle et les relances.
+- Expo évolue vite : avant d'utiliser une API Expo, EAS ou React Native, lire la doc de la version installée (`https://docs.expo.dev/versions/v58.0.0/`) plutôt que de se fier à sa mémoire. Installer un paquet Expo avec `npx expo install`.
+
+## Règles métier
+
+- Le prix d'un trajet est partagé entre **tous** les participants, conducteur compris.
+- Aller et retour sont indissociables : une participation couvre les deux.
+- Les montants sont des centimes entiers, jamais des euros en virgule flottante.
+- La clôture mensuelle se fait **côté serveur** et calcule les virements minimaux avec une fonction pure testée ; le statut d'un virement passe de payé à confirmé.
+- Les montants qui comptent sont calculés par le serveur ; l'app ne fait qu'afficher ou prévisualiser.
+
+## Architecture
+
+```
+src/
+├── features/<feature>/screens/<Écran>/   écrans : <Écran>.tsx, styles.ts, index.ts
+├── components/                           composants partagés
+├── hooks/  navigation/
+├── state/                                hooks TanStack Query qui appellent les services
+├── services/
+│   ├── domain/<domaine>/                 règles métier pures ; types.ts déclare entités, erreurs et ports
+│   ├── data/<domaine>/                   implémente les repositories du domaine (Supabase)
+│   ├── infra/<techno>/                   services techniques génériques, un par techno
+│   ├── utils/
+│   └── serviceContainer.ts               seul point d'assemblage ports ↔ implémentations
+├── core/                                 env (validation Zod), thème
+├── locales/  types/
+└── bootstrap.ts
+tests/                                    miroir exact de src/
+supabase/                                 migrations, tests pgTAP, Edge Functions
+```
+
+Sens des dépendances : `features → state → services/domain ← services/data, services/infra`.
+
+- La présentation passe toujours par `state/`. Elle n'importe jamais `services/`, sauf les types d'entités du domaine (`types.ts`).
+- `state/` obtient les services par `useServices()` : un hook de requête joue le rôle d'un thunk. Pas de Redux tant qu'il n'y a pas d'état client global.
+- Le domaine n'importe que lui-même et `neverthrow` : ni React, ni Expo, ni Supabase, ni TanStack. Il déclare dans son `types.ts` les ports dont il a besoin.
+- `infra/` ne connaît aucun concept métier. Un seul service par techno importe la librairie concernée (ex. seul `infra/supabase` importe `@supabase/*`).
+- `data/<domaine>/` : `<domaine>Repository.ts`, `tables.ts`, `mappers.ts`, `apiSchemas.ts` (schémas Zod des DTO, jamais exposés hors de `data/`). Interfaces en vocabulaire métier, aucune règle métier.
+- Services créés par factory : `createXService(params): XService`, méthodes privées dans la closure.
+- Chaque méthode de service renvoie un `Result` ; aucune exception ne traverse une frontière de couche.
+- Les frontières sont vérifiées par `npm run check:arch` (`.dependency-cruiser.cjs`).
+
+## Conventions de code
+
+- Code et identifiants en anglais. **Commentaires en anglais**, toujours. Docs, commits et PR en français.
+- Pas d'`enum` : un objet `as const` et un type du même nom. Pas d'`any` (`unknown` à la place), pas d'assertion `!`, pas de `var`, pas de `forEach` (`for...of`).
+- Fonctions fléchées `const f = () => {}`, accolades obligatoires, ligne vide avant un `return` précédé d'une instruction, ternaire réservé aux affectations.
+- Exports nommés, pas d'export par défaut. Imports relatifs dans `src/`, imports via `@/` dans `tests/`. Librairies externes d'abord, puis fichiers locaux, chacun par ordre alphabétique.
+- Nommage : types en PascalCase, variables et fonctions en camelCase (verbe en tête, `is`/`are` pour un booléen), constantes globales en SCREAMING_SNAKE_CASE, tableaux au pluriel.
+- Composants : `const MyScreen = (props: MyScreenProps) => {}`, fichiers `.tsx` de 200 lignes maximum, styles dans `styles.ts` via `getStyles(theme)`, jamais de couleur en dur.
+- testID `<scope>.<élément>` en snake_case, suffixe `_button`, `_input`, `_toggle`, `_tab` ou `_item` pour un élément actionnable, racine d'écran `<scope>.screen`, item de liste `<scope>.<item>_<id métier>`.
+- Formulaires : react-hook-form + Zod.
+- SQL : tables au singulier en CONSTANT_CASE (`TRIP`), colonnes préfixées d'un trigramme (`TRP_PRICE_CENTS`), table d'association nommée d'après les deux tables (`TRIP_MEMBER`).
+- **Zéro log** : `console.*` est interdit (`no-console` en erreur). Une erreur remonte comme `Result` jusqu'à l'écran qui l'affiche.
+- **Aucun secret dans l'app** : tout ce qui est dans le bundle peut être extrait. Seules la clé `sb_publishable_` et l'URL Supabase y entrent, lues par `src/core/env` (qui refuse toute autre clé). La sécurité repose sur les politiques RLS, pas sur l'app.
+- Avant d'ajouter une dépendance : déjà présente ? maintenue, compatible avec la version d'Expo ? Puis signaler l'ajout.
+
+## Tests
+
+- Jest, dans `tests/` en miroir de `src/` : `src/a/b.ts` → `tests/a/b.test.ts`.
+- Couverture minimale de 95 % sur `src/services/domain/` (`jest.config.js`).
+- Le domaine se teste avec de faux ports, sans réseau.
+- Base de données : tests pgTAP dans `supabase/tests/database/`. Toute table du schéma `public` doit activer RLS et avoir au moins une politique ; chaque politique est testée avec un utilisateur d'un autre groupe.
+
+## Commandes
+
+```bash
+npm run verify          # typecheck + lint + format:check + check:arch + test:coverage
+npm run typecheck
+npm run lint
+npm run check:arch
+npm test
+npx supabase@3.6.0 start   # base locale (Docker requis)
+npx supabase@3.6.0 test db
+```
+
+Lancer `npm run verify` avant de déclarer une tâche terminée.
+
+## Git
+
+- `main` est protégée : on ne pousse jamais dessus, on passe toujours par une PR.
+- Branche `<type>/<slug>`, type parmi `feat`, `fix`, `chore`, `refact`, `perf`, `test`, `docs`, `ci` (attention : `refact`, pas `refactor`).
+- Commits de branche : message libre, clair, commençant par un type. Titre de PR `<type>: <intitulé en français>` : il devient le message du squash.
+- Fusion en squash, branche supprimée après la fusion.
+- Aucune attribution d'outil dans les commits, PR ou fichiers (commitlint la refuse).
+
+## Harness
+
+Voir la section « Harness, modes et CI » du README. En bref :
+
+- Le mode (`DEV` ou `LOCKED`) est dans `harness/mode`. En LOCKED, toute écriture et toute commande git passent par une confirmation.
+- Les invariants (pas de push sur `main`, pas de force-push, pas de secrets, rien hors du dépôt) valent dans les deux modes.
+- L'agent ne modifie jamais `.claude/`, `harness/` ni `.husky/`, et ne lance jamais `harness:unlock`. Un blocage du harness se signale à l'humain ; on ne le contourne pas.

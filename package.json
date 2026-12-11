@@ -1,0 +1,48 @@
+{
+  "name": "taftafgo",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.7",
+    "expo": "~58.1.2",
+    "expo-status-bar": "~58.0.6",
+    "neverthrow": "^8.2.0",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@testing-library/react-native": "^14.1.1",
+    "@types/jest": "^30.0.0",
+    "@types/react": "~19.3.0",
+    "dependency-cruiser": "^18.9.1",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "^58.0.4",
+    "eslint-config-prettier": "^10.2.0",
+    "husky": "^9.1.7",
+    "jest": "^30.5.2",
+    "jest-expo": "^58.0.16",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:arch": "depcruise src tests App.tsx index.ts --config .dependency-cruiser.cjs",
+    "test": "jest",
+    "test:coverage": "jest --coverage",
+    "verify": "npm run typecheck && npm run lint && npm run format:check && npm run check:arch && npm run test:coverage"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  }
+}

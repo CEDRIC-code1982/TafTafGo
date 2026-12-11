@@ -1,0 +1,1 @@
+export { FR } from './fr';
