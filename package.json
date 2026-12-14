@@ -39,7 +39,15 @@
     "check:arch": "depcruise src tests App.tsx index.ts --config .dependency-cruiser.cjs",
     "test": "jest",
     "test:coverage": "jest --coverage",
-    "verify": "npm run typecheck && npm run lint && npm run format:check && npm run check:arch && npm run test:coverage"
+    "test:domain": "jest --ci --silent tests/services/domain",
+    "verify": "npm run typecheck && npm run lint && npm run format:check && npm run check:arch && npm run test:coverage && npm run harness:check && npm run harness:test",
+    "prepare": "husky",
+    "harness:test": "node --test \"harness/tests/**/*.test.mjs\"",
+    "harness:check": "node harness/scripts/harness-lock.mjs check",
+    "harness:relock": "node harness/scripts/harness-lock.mjs write",
+    "harness:lock": "node harness/scripts/mode.mjs lock",
+    "harness:unlock": "node harness/scripts/mode.mjs unlock",
+    "harness:status": "node harness/scripts/mode.mjs status"
   },
   "private": true,
   "engines": {

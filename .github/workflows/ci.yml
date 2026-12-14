@@ -1,0 +1,166 @@
+# Checks required by the rulesets of develop and main.
+# No `paths` filter on purpose: a required check whose workflow does not run
+# stays pending forever and blocks the pull request.
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # A newer commit on a pull request makes the older run useless; on develop and
+  # main every merged commit must be validated, so nothing is cancelled there.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: npm run typecheck
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: npm run lint
+      - run: npm run format:check
+
+  architecture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: npm run check:arch
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # json-summary feeds the summary below; text-summary keeps the log readable.
+      - run: npm run test:coverage -- --ci --coverageReporters=text-summary --coverageReporters=json-summary
+      - name: Coverage summary
+        if: always()
+        run: |
+          if [ -f coverage/coverage-summary.json ]; then
+            node -e '
+              const total = require("./coverage/coverage-summary.json").total;
+              const rows = Object.entries(total).map(([k, v]) => `| ${k} | ${v.pct} % |`);
+              console.log(["| Mesure | Couverture |", "| --- | --- |", ...rows].join("\n"));
+            ' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  harness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: npm run harness:check
+      - run: npm run harness:test
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/gitleaks
+      - name: Scan the whole history
+        run: |
+          "$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --redact --no-banner --exit-code 1 .
+
+  # Everything in the bundle can be extracted from the app: build it as plain
+  # JavaScript (no Hermes bytecode) and make sure no secret made it in.
+  bundle-secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/gitleaks
+      - name: Export the Android bundle
+        run: npx expo export --platform android --no-bytecode --output-dir "$RUNNER_TEMP/bundle"
+      - name: Scan the bundle with gitleaks
+        run: |
+          "$RUNNER_TEMP/gitleaks" dir --config .gitleaks.toml --redact --no-banner --exit-code 1 "$RUNNER_TEMP/bundle"
+      # Only the sb_publishable_ key may ship: a secret key, the service_role
+      # or any JWT (legacy Supabase keys) means a server credential leaked.
+      - name: Look for server credentials
+        run: |
+          if grep -rEl 'sb_secret_|service_role|eyJhbGciOi' "$RUNNER_TEMP/bundle"; then
+            echo "::error::Identifiant serveur trouvé dans le bundle."
+            exit 1
+          fi
+
+  # Always runs (a required check that never starts would block the pull
+  # request) and does nothing while there is no Edge Function.
+  edge-functions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find Edge Functions
+        id: find
+        run: |
+          if find supabase/functions -name '*.ts' -print -quit | grep -q .; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Aucune Edge Function : rien à vérifier."
+          fi
+      - if: steps.find.outputs.present == 'true'
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.x
+      - if: steps.find.outputs.present == 'true'
+        run: deno lint supabase/functions
+      - if: steps.find.outputs.present == 'true'
+        run: deno check supabase/functions/**/*.ts
+
+  supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # Postgres only: the cheapest stack that replays the migrations.
+      - run: npx supabase@3.6.0 db start
+      - name: Replay every migration and the seed from scratch
+        run: npx supabase@3.6.0 db reset
+      - run: npx supabase@3.6.0 db lint --fail-on error
+      - name: pgTAP tests (RLS and policies)
+        run: npx supabase@3.6.0 test db
+      - if: always()
+        run: npx supabase@3.6.0 stop --no-backup

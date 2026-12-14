@@ -87,7 +87,9 @@ Lancer `npm run verify` avant de déclarer une tâche terminée.
 
 ## Git
 
-- `main` est protégée : on ne pousse jamais dessus, on passe toujours par une PR.
+- `main` reçoit uniquement les versions livrées, par une PR depuis `develop` que l'humain fusionne. Aucun travail ne se fait sur `main`.
+- `develop` est la branche d'intégration et la branche par défaut du dépôt. Elle est protégée, comme `main` : on ne pousse jamais dessus directement.
+- Une branche par implémentation, créée depuis `develop` à jour (`git fetch origin` puis `git switch --no-track -c <type>/<slug> origin/develop` : sans suivi de `develop`, et le sandbox interdit d’écrire `.git/config`), puis une PR vers `develop`. Le premier `git push -u origin HEAD` pose le suivi de la branche elle-même.
 - Branche `<type>/<slug>`, type parmi `feat`, `fix`, `chore`, `refact`, `perf`, `test`, `docs`, `ci` (attention : `refact`, pas `refactor`).
 - Commits de branche : message libre, clair, commençant par un type. Titre de PR `<type>: <intitulé en français>` : il devient le message du squash.
 - Fusion en squash, branche supprimée après la fusion.
@@ -98,5 +100,5 @@ Lancer `npm run verify` avant de déclarer une tâche terminée.
 Voir la section « Harness, modes et CI » du README. En bref :
 
 - Le mode (`DEV` ou `LOCKED`) est dans `harness/mode`. En LOCKED, toute écriture et toute commande git passent par une confirmation.
-- Les invariants (pas de push sur `main`, pas de force-push, pas de secrets, rien hors du dépôt) valent dans les deux modes.
+- Les invariants (pas de push sur `main` ni `develop`, pas de force-push, pas de secrets, rien hors du dépôt) valent dans les deux modes.
 - L'agent ne modifie jamais `.claude/`, `harness/` ni `.husky/`, et ne lance jamais `harness:unlock`. Un blocage du harness se signale à l'humain ; on ne le contourne pas.

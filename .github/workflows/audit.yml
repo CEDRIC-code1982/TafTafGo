@@ -1,0 +1,26 @@
+# Weekly scan of the dependencies for known vulnerabilities. Informative only:
+# Dependabot opens the fixes, and a new advisory must not block unrelated work.
+name: Audit
+
+on:
+  schedule:
+    - cron: '41 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # Runtime dependencies only: they are the ones shipped in the app.
+      - run: npx --yes audit-ci@7.1.1 --high --skip-dev
