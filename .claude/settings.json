@@ -80,12 +80,7 @@
     "failIfUnavailable": true,
     "allowUnsandboxedCommands": false,
     "autoAllowBashIfSandboxed": false,
-    "excludedCommands": [
-      "git push *",
-      "git fetch *",
-      "git pull *",
-      "gh *"
-    ],
+    "excludedCommands": ["git push *", "git fetch *", "git pull *", "gh *"],
     "filesystem": {
       "denyWrite": [
         "./harness",
@@ -283,9 +278,7 @@
       ]
     },
     "network": {
-      "allowedDomains": [
-        "registry.npmjs.org"
-      ]
+      "allowedDomains": ["registry.npmjs.org"]
     }
   },
   "hooks": {

@@ -338,6 +338,24 @@ const globSegmentToRegExp = (segment) => {
 };
 
 /**
+ * True when the glob segment may match the directory entry `name`, with the
+ * rules of expandGlob (a leading dot must be matched explicitly; `**` and
+ * `***` match any entry), case ignored: on a case-insensitive file system a
+ * name differing only in case may name the same entry.
+ */
+export const mayGlobSegmentMatch = (segment, name) => {
+  if (segment === '**' || segment === '***') {
+    return true;
+  }
+  if (name.startsWith('.') && !segment.startsWith('.')) {
+    return false;
+  }
+  const pattern = globSegmentToRegExp(segment);
+
+  return new RegExp(pattern.source, 'i').test(name);
+};
+
+/**
  * Pushes `base` and every non-hidden directory below it into `result`.
  * Returns false when there are more than MAX_GLOB_MATCHES of them.
  */

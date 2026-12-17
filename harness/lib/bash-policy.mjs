@@ -14,6 +14,8 @@ import path from 'node:path';
 import { Mode } from './mode.mjs';
 import {
   containsCredentialPath,
+  foldName,
+  HOME,
   isAgentScratchPath,
   isInside,
   isProtectedPath,
@@ -21,12 +23,15 @@ import {
   mayContainSecrets,
   mayMatchProtected,
   mayMatchSecret,
+  normalizeAlias,
   realResolve,
   realResolveWord,
   resolvePath,
   resolveViews,
+  SECRET_HOME_DIRS,
+  SECRET_HOME_PREFIXES,
 } from './paths.mjs';
-import { expandGlob, tokenize } from './shell.mjs';
+import { expandGlob, mayGlobSegmentMatch, tokenize } from './shell.mjs';
 
 export const GITHUB_REPOSITORY = 'CEDRIC-code1982/TafTafGo';
 
@@ -531,6 +536,51 @@ const searchedDirectories = (words, ctx) => {
 };
 
 /**
+ * True when a glob may name a credential directory of the home, whether or
+ * not it exists today: its fixed base (the segments before the first
+ * wildcard) holds one, and that wildcard segment may match the next segment
+ * of its path. What the glob expands to depends on the machine (`~/*` meets
+ * `~/Library` on macOS, only `~/work` on a Linux CI runner), so the decision
+ * must not.
+ */
+const mayGlobNameCredentialArea = (absolutePattern) => {
+  const segments = absolutePattern.split(path.sep).filter((segment) => segment !== '');
+  const firstGlob = segments.findIndex((segment) => /[*?[]/.test(segment));
+  if (firstGlob === -1) {
+    return false;
+  }
+  const base = path.sep + segments.slice(0, firstGlob).join(path.sep);
+  // Both sides in the same spelling: `/private/var` and `/var` are one place.
+  const bases = [...new Set([base, realResolve(base)].map((p) => foldName(normalizeAlias(p))))];
+  for (const entry of [...SECRET_HOME_DIRS, ...SECRET_HOME_PREFIXES]) {
+    const credential = foldName(normalizeAlias(path.join(HOME, entry)));
+    for (const candidate of bases) {
+      const relative = path.relative(candidate, credential);
+      if (relative === '' || relative.startsWith('..') || path.isAbsolute(relative)) {
+        continue;
+      }
+      if (mayGlobSegmentMatch(foldName(segments[firstGlob]), relative.split(path.sep)[0])) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+};
+
+/** True when a glob word, read from any possible cwd, may name a credential area. */
+const mayWordsNameCredentialArea = (words, ctx) =>
+  words.some(
+    (word) =>
+      word.glob &&
+      ctx.cwds.some((cwd) =>
+        pathCandidates(word.value).some((candidate) =>
+          mayGlobNameCredentialArea(resolvePath(candidate, cwd)),
+        ),
+      ),
+  );
+
+/**
  * Denies a search that could read a secret below a directory: every word
  * that is (or expands to) an existing directory is checked, or the current
  * directory when none is and the search is recursive. `diff` compares the
@@ -541,6 +591,11 @@ const checkDirectorySearch = (words, ctx, { isRecursive, isFiltered = false }) =
   const directories = searchedDirectories(words, ctx);
   if (directories === null) {
     return deny('motif trop large pour une recherche dans des dossiers.');
+  }
+  if (mayWordsNameCredentialArea(words, ctx)) {
+    return deny(
+      'motif qui peut désigner un dossier de secrets du dossier personnel : viser un sous-dossier précis.',
+    );
   }
   if (directories.length === 0 && !isRecursive) {
     return read();

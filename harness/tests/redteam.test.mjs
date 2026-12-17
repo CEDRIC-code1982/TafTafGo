@@ -756,6 +756,14 @@ describe('seconde red team : lecteurs et options propres à chaque commande', ()
     // secrets-bash [5]: a glob names directories outside the repository.
     'recherche récursive sur un motif': [
       'grep -r token ~/*',
+      // Same decision on every machine, whatever the home holds today.
+      'grep -r token ~/L*',
+      'grep -rl token /*',
+      'grep token ~/*',
+      'rg token ~/*',
+      'rg token ~/**/x',
+      'grep -r token ~/.c*',
+      'grep -r token ~/LIBRARY/*',
       `grep -r SUPABASE ${searchRoot}/*`,
       `grep -rn SUPABASE ${fixtureRoot}/s*`,
       `rg -uu SUPABASE ${searchRoot}/*`,
@@ -907,6 +915,7 @@ describe('seconde red team : lecteurs et options propres à chaque commande', ()
     'grep -d skip foo README.md',
     'grep -rn foo src',
     'grep -n foo src/*.ts',
+    'grep -rn foo ~/Zz*',
     'rg foo src tests',
     'diff README.md CLAUDE.md',
     'diff -r src tests',

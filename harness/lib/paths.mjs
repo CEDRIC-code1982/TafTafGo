@@ -142,7 +142,7 @@ export const SECRET_HOME_DIRS = [
  * stay secret. Kept apart from SECRET_HOME_DIRS because git and the shell
  * must still read some of them inside the sandbox (`.gitconfig`, `.zshrc`).
  */
-const SECRET_HOME_PREFIXES = [
+export const SECRET_HOME_PREFIXES = [
   '.netrc',
   '.npmrc',
   '.yarnrc',
