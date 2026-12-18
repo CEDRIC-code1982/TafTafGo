@@ -4,12 +4,15 @@
  * Layers, from the outside in:
  *   presentation  src/features, src/components, src/hooks, src/navigation
  *   orchestration src/state (TanStack Query hooks calling the services)
- *   business      src/services/domain (declares the ports it needs in types.ts)
+ *   business      packages/domain, the @taftafgo/domain workspace package (declares the
+ *                 ports it needs in types.ts)
  *   technical     src/services/data, src/services/infra (implement those ports)
  * src/services/serviceContainer.ts is the only place that wires ports to implementations.
  */
 const PRESENTATION = '^src/(features|components|hooks|navigation)/';
-const DOMAIN = '^src/services/domain/';
+const DOMAIN = '^packages/domain/src/';
+const DOMAIN_ENTRY = '^packages/domain/src/index\\.ts$';
+const DOMAIN_TYPES = '^packages/domain/src/types\\.ts$';
 const DATA = '^src/services/data/';
 const INFRA = '^src/services/infra/';
 const CONTAINER = '^src/services/serviceContainer\\.ts$';
@@ -28,14 +31,32 @@ module.exports = {
       },
     },
     {
+      name: 'domain-public-api',
+      comment:
+        'Outside the domain package, code imports @taftafgo/domain or @taftafgo/domain/types, ' +
+        'never a file inside the package.',
+      severity: 'error',
+      from: { pathNot: '^packages/domain/' },
+      to: { path: DOMAIN, pathNot: [DOMAIN_ENTRY, DOMAIN_TYPES] },
+    },
+    {
+      name: 'only-the-container-creates-domain-services',
+      comment:
+        'The app reaches domain services through the container: elsewhere in src/, import ' +
+        'entities, error codes and ports from @taftafgo/domain/types.',
+      severity: 'error',
+      from: { path: '^src/', pathNot: CONTAINER },
+      to: { path: DOMAIN_ENTRY },
+    },
+    {
       name: 'infra-stays-generic',
       comment:
         'infra/ knows no business concept: it never imports data/, and only reaches the domain ' +
-        'for a port it implements (a types.ts file).',
+        'for a port it implements (@taftafgo/domain/types).',
       severity: 'error',
       from: { path: INFRA },
       to: {
-        path: [DATA, `${DOMAIN}(?!.*/types\\.ts$)`, PRESENTATION, '^src/state/', CONTAINER],
+        path: [DATA, PRESENTATION, '^src/state/', CONTAINER],
       },
     },
     {
@@ -49,13 +70,10 @@ module.exports = {
       name: 'presentation-goes-through-state',
       comment:
         'Screens and components call state hooks only. They may import domain entity types ' +
-        '(types.ts), never a service, data/, infra/ or the service container.',
+        '(@taftafgo/domain/types), never a service, data/, infra/ or the service container.',
       severity: 'error',
       from: { path: PRESENTATION },
-      to: {
-        path: ['^src/services/'],
-        pathNot: [`${DOMAIN}.*/types\\.ts$`],
-      },
+      to: { path: ['^src/services/'] },
     },
     {
       name: 'state-knows-no-ui',
@@ -108,9 +126,9 @@ module.exports = {
     },
     {
       name: 'not-to-dev-dep',
-      comment: 'Application code must not depend on a devDependency.',
+      comment: 'Application and domain code must not depend on a devDependency.',
       severity: 'error',
-      from: { path: '^src/' },
+      from: { path: ['^src/', DOMAIN] },
       to: { dependencyTypes: ['npm-dev'], dependencyTypesNot: ['type-only'] },
     },
     {

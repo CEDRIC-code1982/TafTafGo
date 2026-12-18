@@ -26,7 +26,7 @@ npm run verify    # typecheck, lint, format, architecture, tests + couverture
 | `npm run lint`          | ESLint (conventions de code, zéro log), aucun avertissement toléré |
 | `npm run format:check`  | Prettier                                                           |
 | `npm run check:arch`    | dependency-cruiser : frontières de la Clean Architecture           |
-| `npm run test:coverage` | Jest, 95 % minimum sur `src/services/domain/`                      |
+| `npm run test:coverage` | Jest, 95 % minimum sur `packages/domain/src/`                      |
 
 Base de données (Docker requis) :
 
@@ -38,7 +38,7 @@ npx supabase@3.6.0 test db     # tests pgTAP (RLS sur toutes les tables publique
 
 ## Architecture
 
-Clean Architecture en trois couches : présentation (`src/features`, `src/components`), état (`src/state`, TanStack Query) et services (`src/services/domain` pour le métier pur, `src/services/data` et `src/services/infra` pour Supabase et les briques techniques). Le détail et les conventions sont dans [CLAUDE.md](CLAUDE.md).
+Clean Architecture en trois couches : présentation (`src/features`, `src/components`), état (`src/state`, TanStack Query) et services (`src/services/data` et `src/services/infra` pour Supabase et les briques techniques). Le métier pur vit à part, dans le paquet `packages/domain` (`@taftafgo/domain`, workspace npm), que l'app branche dans `src/services/serviceContainer.ts`. Le détail et les conventions sont dans [CLAUDE.md](CLAUDE.md).
 
 ## Harness, modes et CI
 

@@ -1,4 +1,4 @@
-import { createTripService, type TripService } from './domain/trip';
+import { createTripService, type TripService } from '@taftafgo/domain';
 
 /** Services exposed to the state layer. Implementations stay private to this file. */
 export interface ServiceContainer {

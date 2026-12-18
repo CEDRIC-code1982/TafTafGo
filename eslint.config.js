@@ -60,7 +60,7 @@ module.exports = defineConfig([
     },
   },
   {
-    files: ['src/**/*.{ts,tsx}', 'App.tsx', 'index.ts'],
+    files: ['src/**/*.{ts,tsx}', 'packages/*/src/**/*.ts', 'App.tsx', 'index.ts'],
     rules: {
       'import/no-default-export': 'error',
       'no-restricted-imports': [

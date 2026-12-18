@@ -26,7 +26,6 @@ src/
 ├── hooks/  navigation/
 ├── state/                                hooks TanStack Query qui appellent les services
 ├── services/
-│   ├── domain/<domaine>/                 règles métier pures ; types.ts déclare entités, erreurs et ports
 │   ├── data/<domaine>/                   implémente les repositories du domaine (Supabase)
 │   ├── infra/<techno>/                   services techniques génériques, un par techno
 │   ├── utils/
@@ -35,14 +34,20 @@ src/
 ├── locales/  types/
 └── bootstrap.ts
 tests/                                    miroir exact de src/
+packages/domain/                          paquet @taftafgo/domain (workspace npm) : règles métier pures
+├── src/<domaine>/                        types.ts déclare entités, erreurs et ports
+├── src/index.ts                          entrée complète, importée par serviceContainer.ts seul
+├── src/types.ts                          entités, erreurs et ports, pour le reste de l'app
+└── tests/                                miroir de packages/domain/src/
 supabase/                                 migrations, tests pgTAP, Edge Functions
 ```
 
-Sens des dépendances : `features → state → services/domain ← services/data, services/infra`.
+Sens des dépendances : `features → state → @taftafgo/domain ← services/data, services/infra`.
 
-- La présentation passe toujours par `state/`. Elle n'importe jamais `services/`, sauf les types d'entités du domaine (`types.ts`).
+- La présentation passe toujours par `state/`. Elle n'importe jamais `services/` ; du domaine, elle n'importe que `@taftafgo/domain/types` (entités, erreurs, ports).
 - `state/` obtient les services par `useServices()` : un hook de requête joue le rôle d'un thunk. Pas de Redux tant qu'il n'y a pas d'état client global.
 - Le domaine n'importe que lui-même et `neverthrow` : ni React, ni Expo, ni Supabase, ni TanStack. Il déclare dans son `types.ts` les ports dont il a besoin.
+- Le domaine est le paquet `packages/domain` (`@taftafgo/domain`, workspace npm), réutilisable hors de l'app. Seul `serviceContainer.ts` importe `@taftafgo/domain` ; le reste de `src/` passe par `@taftafgo/domain/types`, et rien n'importe un fichier interne du paquet.
 - `infra/` ne connaît aucun concept métier. Un seul service par techno importe la librairie concernée (ex. seul `infra/supabase` importe `@supabase/*`).
 - `data/<domaine>/` : `<domaine>Repository.ts`, `tables.ts`, `mappers.ts`, `apiSchemas.ts` (schémas Zod des DTO, jamais exposés hors de `data/`). Interfaces en vocabulaire métier, aucune règle métier.
 - Services créés par factory : `createXService(params): XService`, méthodes privées dans la closure.
@@ -54,7 +59,7 @@ Sens des dépendances : `features → state → services/domain ← services/dat
 - Code et identifiants en anglais. **Commentaires en anglais**, toujours. Docs, commits et PR en français.
 - Pas d'`enum` : un objet `as const` et un type du même nom. Pas d'`any` (`unknown` à la place), pas d'assertion `!`, pas de `var`, pas de `forEach` (`for...of`).
 - Fonctions fléchées `const f = () => {}`, accolades obligatoires, ligne vide avant un `return` précédé d'une instruction, ternaire réservé aux affectations.
-- Exports nommés, pas d'export par défaut. Imports relatifs dans `src/`, imports via `@/` dans `tests/`. Librairies externes d'abord, puis fichiers locaux, chacun par ordre alphabétique.
+- Exports nommés, pas d'export par défaut. Imports relatifs dans `src/` et `packages/`, imports via `@/` dans `tests/`. Librairies externes d'abord, puis fichiers locaux, chacun par ordre alphabétique.
 - Nommage : types en PascalCase, variables et fonctions en camelCase (verbe en tête, `is`/`are` pour un booléen), constantes globales en SCREAMING_SNAKE_CASE, tableaux au pluriel.
 - Composants : `const MyScreen = (props: MyScreenProps) => {}`, fichiers `.tsx` de 200 lignes maximum, styles dans `styles.ts` via `getStyles(theme)`, jamais de couleur en dur.
 - testID `<scope>.<élément>` en snake_case, suffixe `_button`, `_input`, `_toggle`, `_tab` ou `_item` pour un élément actionnable, racine d'écran `<scope>.screen`, item de liste `<scope>.<item>_<id métier>`.
@@ -66,8 +71,8 @@ Sens des dépendances : `features → state → services/domain ← services/dat
 
 ## Tests
 
-- Jest, dans `tests/` en miroir de `src/` : `src/a/b.ts` → `tests/a/b.test.ts`.
-- Couverture minimale de 95 % sur `src/services/domain/` (`jest.config.js`).
+- Jest, dans `tests/` en miroir de `src/` : `src/a/b.ts` → `tests/a/b.test.ts`. Un paquet garde ses tests dans `packages/<paquet>/tests/`, en miroir de son `src/`, avec des imports relatifs.
+- Couverture minimale de 95 % sur `packages/domain/src/` (`jest.config.js`).
 - Le domaine se teste avec de faux ports, sans réseau.
 - Base de données : tests pgTAP dans `supabase/tests/database/`. Toute table du schéma `public` doit activer RLS et avoir au moins une politique ; chaque politique est testée avec un utilisateur d'un autre groupe.
 
