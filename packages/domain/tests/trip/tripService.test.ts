@@ -1,4 +1,4 @@
-import { createTripService } from '@/services/domain/trip/tripService';
+import { createTripService } from '../../src/trip/tripService';
 
 describe('tripService.splitCost', () => {
   it('delegates to the cost split rule', () => {

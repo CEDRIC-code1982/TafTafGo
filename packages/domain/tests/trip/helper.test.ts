@@ -1,5 +1,5 @@
-import { splitTripCost } from '@/services/domain/trip/helper';
-import { TripErrorCode } from '@/services/domain/trip/types';
+import { splitTripCost } from '../../src/trip/helper';
+import { TripErrorCode } from '../../src/trip/types';
 
 describe('splitTripCost', () => {
   it('splits the price equally between the driver and the passengers', () => {

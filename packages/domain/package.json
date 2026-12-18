@@ -1,0 +1,13 @@
+{
+  "name": "@taftafgo/domain",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pure business rules of TafTafGo: no React, Expo nor Supabase.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./types": "./src/types.ts"
+  },
+  "dependencies": {
+    "neverthrow": "^8.2.0"
+  }
+}
