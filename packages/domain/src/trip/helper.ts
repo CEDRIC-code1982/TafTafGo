@@ -5,29 +5,44 @@ import {
   MAX_TRIP_PRICE_CENTS,
   MIN_TRIP_PRICE_CENTS,
   TripErrorCode,
-  type Cents,
   type TripCostInput,
   type TripError,
   type TripShare,
 } from './types';
+import { toMoney } from '../shared/money';
+import type { MemberId, Money } from '../shared/types';
+
+/** A share before it is checked: its amount is a plain number of cents. */
+export interface RawTripShare {
+  participantId: MemberId;
+  amountCents: number;
+}
 
 /**
- * Checks the invariant of every split: the shares sum exactly to the price and
- * none is negative. Throws otherwise: a broken invariant is a bug in the split,
- * never a user error, and the trip service turns it into a
+ * Checks the invariant of every split, then turns the shares into amounts:
+ * they sum exactly to the price and each one is a valid amount (a
+ * non-negative integer). Throws otherwise: a broken invariant is a bug in the
+ * split, never a user error, and the trip service turns it into a
  * `SPLIT_INVARIANT_VIOLATED` Result so that no exception leaves the domain.
  */
-export const assertValidSplit = (shares: TripShare[], priceCents: Cents): void => {
+export const toValidSplit = (rawShares: RawTripShare[], priceCents: Money): TripShare[] => {
   let totalCents = 0;
-  for (const share of shares) {
-    if (share.amountCents < 0) {
-      throw new Error(`Negative share for ${share.participantId}`);
+  const shares: TripShare[] = [];
+  for (const rawShare of rawShares) {
+    const amountCents = toMoney(rawShare.amountCents);
+    if (amountCents.isErr()) {
+      throw new Error(
+        `Invalid share of ${rawShare.amountCents} cents for ${rawShare.participantId}`,
+      );
     }
-    totalCents += share.amountCents;
+    totalCents += amountCents.value;
+    shares.push({ participantId: rawShare.participantId, amountCents: amountCents.value });
   }
   if (totalCents !== priceCents) {
     throw new Error(`Shares sum to ${totalCents} cents instead of ${priceCents}`);
   }
+
+  return shares;
 };
 
 /**
@@ -39,15 +54,13 @@ export const assertValidSplit = (shares: TripShare[], priceCents: Cents): void =
  * place where an amount is divided: the app and the monthly settlement both
  * call it.
  *
- * Invalid input returns an error Result. A broken invariant (see
- * assertValidSplit) throws, because it can only come from a bug here.
+ * The price is a Money, so it is already an integer number of cents. Invalid
+ * input returns an error Result. A broken invariant (see toValidSplit)
+ * throws, because it can only come from a bug here.
  *
  * Shares come back driver first, then passengers in input order.
  */
 export const splitTripCost = (input: TripCostInput): Result<TripShare[], TripError> => {
-  if (!Number.isInteger(input.priceCents)) {
-    return err({ code: TripErrorCode.INVALID_PRICE });
-  }
   if (input.priceCents < MIN_TRIP_PRICE_CENTS || input.priceCents > MAX_TRIP_PRICE_CENTS) {
     return err({ code: TripErrorCode.PRICE_OUT_OF_RANGE });
   }
@@ -64,14 +77,13 @@ export const splitTripCost = (input: TripCostInput): Result<TripShare[], TripErr
   // integer or far enough from one for Math.ceil to round it correctly.
   const passengerShareCents = Math.ceil(input.priceCents / participantIds.length);
   const driverShareCents = input.priceCents - passengerShareCents * input.passengerIds.length;
-  const shares = [
+  const rawShares = [
     { participantId: input.driverId, amountCents: driverShareCents },
     ...input.passengerIds.map((participantId) => ({
       participantId,
       amountCents: passengerShareCents,
     })),
   ];
-  assertValidSplit(shares, input.priceCents);
 
-  return ok(shares);
+  return ok(toValidSplit(rawShares, input.priceCents));
 };
