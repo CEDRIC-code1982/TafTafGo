@@ -9,5 +9,8 @@
   },
   "dependencies": {
     "neverthrow": "^8.2.0"
+  },
+  "devDependencies": {
+    "fast-check": "^5.0.1"
   }
 }

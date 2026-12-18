@@ -1,8 +1,17 @@
+import { Result } from 'neverthrow';
+
 import { splitTripCost } from './helper';
-import type { TripService } from './types';
+import { TripErrorCode, type TripError, type TripService } from './types';
 
 export const createTripService = (): TripService => {
-  const splitCost: TripService['splitCost'] = (input) => splitTripCost(input);
+  // splitTripCost throws only on a broken invariant (a bug): the service turns
+  // it into an error Result, so no exception crosses the domain boundary.
+  const splitTripCostSafely = Result.fromThrowable(splitTripCost, (): TripError => ({
+    code: TripErrorCode.SPLIT_INVARIANT_VIOLATED,
+  }));
+
+  const splitCost: TripService['splitCost'] = (input) =>
+    splitTripCostSafely(input).andThen((result) => result);
 
   return { splitCost };
 };

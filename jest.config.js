@@ -6,6 +6,14 @@ module.exports = {
   preset: 'jest-expo',
   roots: ['<rootDir>/src', '<rootDir>/tests', '<rootDir>/packages'],
   testMatch: ['<rootDir>/tests/**/*.test.{ts,tsx}', '<rootDir>/packages/*/tests/**/*.test.ts'],
+  // jest-expo's list (node_modules/jest-expo/jest-preset.js), plus fast-check:
+  // since version 5 it ships as ES modules only, which Jest must transform.
+  // Keep this in step with jest-expo when upgrading it.
+  transformIgnorePatterns: [
+    '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|fast-check))',
+    '/node_modules/react-native-reanimated/plugin/',
+    '/node_modules/@react-native/babel-preset/',
+  ],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
     // Workspace packages resolve to their sources, as Metro does through the npm link.
