@@ -82,6 +82,16 @@ describe('réglages : sandbox', () => {
     assert.equal(filesystem.allowWrite, undefined);
   });
 
+  // Claude Code turns every Edit deny rule into a sandbox write ban: one on
+  // .git/ stops git itself (index.lock, objects, refs), so the agent can no
+  // longer commit. The hook already refuses Edit and Write on .git/, and the
+  // sandbox keeps .git/hooks, .git/config and .git/info out of reach.
+  it('laisse git écrire dans .git depuis le sandbox', () => {
+    const deny = settings.permissions?.deny ?? [];
+    const gitRules = deny.filter((rule) => /^Edit\((\*\*)?\/\.git\//.test(rule));
+    assert.deepEqual(gitRules, []);
+  });
+
   it('interdit la lecture de chaque dossier de secrets et des .env', () => {
     for (const dir of SECRET_HOME_DIRS) {
       assert.ok(filesystem.denyRead?.includes(`~/${dir}`), `denyRead sans ~/${dir}`);
