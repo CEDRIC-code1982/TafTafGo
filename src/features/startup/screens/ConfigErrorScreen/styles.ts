@@ -7,16 +7,16 @@ export const getStyles = (theme: Theme) =>
     mainContainer: {
       flex: 1,
       justifyContent: 'center',
-      padding: theme.spacing.medium,
-      backgroundColor: theme.colors.background,
+      padding: theme.space[5],
+      backgroundColor: theme.color.surfaceApp,
     },
     title: {
-      fontSize: 22,
-      fontWeight: '700',
-      color: theme.colors.error,
+      ...theme.typography.titleL,
+      color: theme.color.danger,
     },
     text: {
-      marginTop: theme.spacing.medium,
-      color: theme.colors.text,
+      ...theme.typography.body,
+      marginTop: theme.space[4],
+      color: theme.color.ink,
     },
   });

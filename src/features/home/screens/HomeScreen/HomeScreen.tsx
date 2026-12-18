@@ -2,13 +2,14 @@ import { StatusBar } from 'expo-status-bar';
 import { Text, View } from 'react-native';
 
 import { getStyles } from './styles';
-import { LIGHT_THEME } from '../../../../core/theme';
+import { useTheme } from '../../../../core/theme';
 import { FR } from '../../../../locales';
 
 const SCOPE = 'home';
 
 export const HomeScreen = () => {
-  const styles = getStyles(LIGHT_THEME);
+  const theme = useTheme();
+  const styles = getStyles(theme);
 
   return (
     <View style={styles.mainContainer} testID={`${SCOPE}.screen`}>

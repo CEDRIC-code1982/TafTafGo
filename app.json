@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.taftafgo.app",
@@ -40,7 +40,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#3B37D6"
         }
-      ]
+      ],
+      "expo-asset"
     ]
   }
 }
