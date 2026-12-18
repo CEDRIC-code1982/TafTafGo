@@ -51,6 +51,18 @@ jobs:
       - uses: ./.github/actions/setup
       - run: npm run check:arch
 
+  # The domain suite alone (cost split, cents rule with property-based tests):
+  # a check of its own, so that a broken money rule is named on the pull request.
+  domain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: npm run test:domain
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -1,12 +1,39 @@
+import * as helper from '../../src/trip/helper';
 import { createTripService } from '../../src/trip/tripService';
+import { TripErrorCode } from '../../src/trip/types';
 
 describe('tripService.splitCost', () => {
-  it('delegates to the cost split rule', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('returns the split of the cost split rule', () => {
     const tripService = createTripService();
 
-    const result = tripService.splitCost({ priceCents: 200, driverId: 'd', passengerIds: ['p'] });
+    const result = tripService.splitCost({ priceCents: 800, driverId: 'd', passengerIds: ['p'] });
 
-    expect(result.isOk()).toBe(true);
-    expect(result._unsafeUnwrap()).toHaveLength(2);
+    expect(result._unsafeUnwrap()).toEqual([
+      { participantId: 'd', amountCents: 400 },
+      { participantId: 'p', amountCents: 400 },
+    ]);
+  });
+
+  it('returns the error of an invalid input', () => {
+    const tripService = createTripService();
+
+    const result = tripService.splitCost({ priceCents: 50, driverId: 'd', passengerIds: [] });
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.PRICE_OUT_OF_RANGE });
+  });
+
+  it('turns a broken invariant into an error Result instead of an exception', () => {
+    jest.spyOn(helper, 'splitTripCost').mockImplementation(() => {
+      throw new Error('Shares sum to 799 cents instead of 800');
+    });
+    const tripService = createTripService();
+
+    const result = tripService.splitCost({ priceCents: 800, driverId: 'd', passengerIds: ['p'] });
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.SPLIT_INVARIANT_VIOLATED });
   });
 });

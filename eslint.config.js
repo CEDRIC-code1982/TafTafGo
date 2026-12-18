@@ -20,6 +20,21 @@ const RESTRICTED_SYNTAX = [
   },
 ];
 
+/**
+ * Cents rule: only splitTripCost (packages/domain/src/trip/helper.ts) may
+ * divide an amount. Any other split would round differently and break the
+ * guarantee that the shares sum exactly to the price.
+ */
+const AMOUNT_NAME = '/(price|amount|cents|cost|total|balance)/i';
+const AMOUNT_DIVISION_MESSAGE =
+  'Only splitTripCost divides an amount (cents rule): call it instead of dividing here.';
+const AMOUNT_DIVISION = [
+  `BinaryExpression[operator='/'][left.name=${AMOUNT_NAME}]`,
+  `BinaryExpression[operator='/'][left.property.name=${AMOUNT_NAME}]`,
+  `AssignmentExpression[operator='/='][left.name=${AMOUNT_NAME}]`,
+  `AssignmentExpression[operator='/='][left.property.name=${AMOUNT_NAME}]`,
+].map((selector) => ({ selector, message: AMOUNT_DIVISION_MESSAGE }));
+
 module.exports = defineConfig([
   expoConfig,
   prettierConfig,
@@ -36,7 +51,7 @@ module.exports = defineConfig([
       curly: ['error', 'all'],
       eqeqeq: ['error', 'always'],
       'func-style': ['error', 'expression'],
-      'no-restricted-syntax': ['error', ...RESTRICTED_SYNTAX],
+      'no-restricted-syntax': ['error', ...RESTRICTED_SYNTAX, ...AMOUNT_DIVISION],
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-non-null-assertion': 'error',
       // The `as const` object + same-name type pattern replaces enums: not a redeclaration.
@@ -57,6 +72,13 @@ module.exports = defineConfig([
           alphabetize: { order: 'asc', caseInsensitive: true },
         },
       ],
+    },
+  },
+  {
+    // The one place allowed to divide an amount: every other restricted syntax still applies.
+    files: ['packages/domain/src/trip/helper.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...RESTRICTED_SYNTAX],
     },
   },
   {

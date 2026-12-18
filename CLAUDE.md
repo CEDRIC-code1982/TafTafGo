@@ -14,6 +14,9 @@ Application mobile de covoiturage entre collègues. Projet personnel, développ�
 - Le prix d'un trajet est partagé entre **tous** les participants, conducteur compris.
 - Aller et retour sont indissociables : une participation couvre les deux.
 - Les montants sont des centimes entiers, jamais des euros en virgule flottante.
+- Chaque passager paie sa part arrondie au centime supérieur et le conducteur absorbe l'écart (8,00 € à 3 : 2,67 € pour chaque passager, 2,66 € pour le conducteur). Seul `splitTripCost` (`packages/domain/src/trip/helper.ts`) divise un montant ; ESLint refuse toute autre division d'un montant.
+- Un trajet coûte de 1 € à 30 € et compte 9 participants au plus : ce plancher garantit au conducteur une part positive ou nulle.
+- Une PR qui touche au partage, aux montants ou à la clôture porte la ligne « Règle des centimes : vérifiée », suivie des tests qui la couvrent (modèle de PR).
 - La clôture mensuelle se fait **côté serveur** et calcule les virements minimaux avec une fonction pure testée ; le statut d'un virement passe de payé à confirmé.
 - Les montants qui comptent sont calculés par le serveur ; l'app ne fait qu'afficher ou prévisualiser.
 
