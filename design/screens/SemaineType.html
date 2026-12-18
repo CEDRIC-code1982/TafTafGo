@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Semaine type</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0} a{color:#3B37D6}a:hover{color:#16163A}
+.sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#ECECF4;border-radius:999px;padding:3px}
+.seg{font:inherit;font-size:13px;font-weight:600;min-height:44px;padding:0 6px;border:0;border-radius:999px;background:transparent;color:#5A5A7A}
+.tt{background:#FFFFFF;color:#16163A;box-shadow:inset 0 0 0 1px #DCDCEA}
+.pa{background:#3B37D6;color:#FFFFFF}
+.co{background:#FFC93C;color:#16163A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 48px 20px 36px; display: flex; flex-direction: column; gap: 16px; background: #F7F7FB; color: #16163A; font-family: Inter, sans-serif; overflow: hidden;">
+
+<div style="display: flex; align-items: center; gap: 4px; margin-left: -10px;">
+<a href="MaSemaine.dc.html" aria-label="Retour à Ma semaine" style="width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #16163A;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -0.02em;">Ma semaine type</h1>
+</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5A5A7A;">Appliquée chaque semaine. Une exception se règle jour par jour dans Ma semaine.</p>
+
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px;">
+<li style="background: #FFFFFF; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 8px;"><p id="d1" style="margin: 0 0 0 4px; font-size: 15px; font-weight: 600;">Lundi</p><div class="sg" role="group" aria-labelledby="d1"><button type="button" class="seg">Télétravail</button><button type="button" class="seg pa" aria-pressed="true">Passager</button><button type="button" class="seg">Je conduis</button></div></li>
+<li style="background: #FFFFFF; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 8px;"><p id="d2" style="margin: 0 0 0 4px; font-size: 15px; font-weight: 600;">Mardi</p><div class="sg" role="group" aria-labelledby="d2"><button type="button" class="seg">Télétravail</button><button type="button" class="seg">Passager</button><button type="button" class="seg co" aria-pressed="true">Je conduis</button></div></li>
+<li style="background: #FFFFFF; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 8px;"><p id="d3" style="margin: 0 0 0 4px; font-size: 15px; font-weight: 600;">Mercredi</p><div class="sg" role="group" aria-labelledby="d3"><button type="button" class="seg tt" aria-pressed="true">Télétravail</button><button type="button" class="seg">Passager</button><button type="button" class="seg">Je conduis</button></div></li>
+<li style="background: #FFFFFF; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 8px;"><p id="d4" style="margin: 0 0 0 4px; font-size: 15px; font-weight: 600;">Jeudi</p><div class="sg" role="group" aria-labelledby="d4"><button type="button" class="seg">Télétravail</button><button type="button" class="seg pa" aria-pressed="true">Passager</button><button type="button" class="seg">Je conduis</button></div></li>
+<li style="background: #FFFFFF; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 8px;"><p id="d5" style="margin: 0 0 0 4px; font-size: 15px; font-weight: 600;">Vendredi</p><div class="sg" role="group" aria-labelledby="d5"><button type="button" class="seg">Télétravail</button><button type="button" class="seg">Passager</button><button type="button" class="seg co" aria-pressed="true">Je conduis</button></div></li>
+</ul>
+
+<button type="button" style="margin-top: auto; font: inherit; font-size: 16px; font-weight: 600; min-height: 52px; border-radius: 999px; border: 0; background: #3B37D6; color: #FFFFFF;">Enregistrer ma semaine type</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
