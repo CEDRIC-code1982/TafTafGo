@@ -12,9 +12,12 @@ on:
 permissions:
   contents: read
 
+# Never cancel a run: a Dependabot rebase pushes (synchronize) and rewrites the
+# body (edited) in the same second, and the cancelled run then blocks the merge
+# as a failed required check. Queued runs finish in order; the last one wins.
 concurrency:
   group: pr-title-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   pr-title:
