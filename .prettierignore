@@ -4,3 +4,5 @@ dist
 .expo
 package-lock.json
 supabase/.temp
+# Design specifications supplied as-is: read, never reformatted
+design

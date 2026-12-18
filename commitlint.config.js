@@ -2,12 +2,21 @@
  * Commit message rules.
  *
  * Work-branch commits are free-form but must start with an allowed type; the PR
- * title (which becomes the squash commit on main) follows the same format.
+ * title (which becomes the squash commit on develop) follows the same format.
  * Scopes are optional (Dependabot uses `chore(deps): ...`).
  */
-const ATTRIBUTION_PATTERNS = [/co-authored-by:\s*claude/i, /generated with \[?claude/i];
+// Any trailer or footer that credits an AI tool: GitHub turns `Co-authored-by` trailers into
+// listed contributors, and the PR body becomes the squash or merge commit message.
+const ATTRIBUTION_PATTERNS = [
+  /co-authored-by:[^\n]*\b(claude|anthropic|copilot|chatgpt|openai|gemini|cursor)\b/i,
+  /noreply@anthropic\.com/i,
+  /generated with \[?(claude|copilot|chatgpt|cursor)/i,
+  /claude\.(ai|com)\/(code|claude-code)/i,
+];
 
 module.exports = {
+  // Shared with .github/scripts/check-attribution.cjs (PR body and branch commits).
+  attributionPatterns: ATTRIBUTION_PATTERNS,
   extends: ['@commitlint/config-conventional'],
   plugins: [
     {
