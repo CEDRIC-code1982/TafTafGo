@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Confirmer un paiement</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0} a{color:#3B37D6}a:hover{color:#16163A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 48px 20px 36px; display: flex; flex-direction: column; gap: 16px; background: #F7F7FB; color: #16163A; font-family: Inter, sans-serif; overflow: hidden;">
+
+<div style="display: flex; align-items: center; gap: 4px; margin-left: -10px;">
+<a href="Soldes.dc.html" aria-label="Retour aux soldes" style="width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #16163A;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -0.02em;">Ce qu'on te doit</h1>
+</div>
+
+<section style="background: #FFFFFF; border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 0 0 2px #FFC93C;">
+<div style="display: flex; gap: 12px; align-items: center;">
+<div style="width: 44px; height: 44px; border-radius: 50%; background: #FFC93C; color: #16163A; display: flex; align-items: center; justify-content: center; font-weight: 600;">P</div>
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<p style="margin: 0; font-size: 15px;"><span style="font-weight: 600;">Paul</span> dit t'avoir payé</p>
+<p style="margin: 0; font-size: 13px; color: #5A5A7A; font-variant-numeric: tabular-nums;">Novembre · déclaré le 2 déc. à 18:40</p>
+</div>
+</div>
+<p style="margin: 0; font-size: 44px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1;">12,00 €</p>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #5A5A7A;">Vérifie ton compte ou ton appli de paiement. Une fois confirmé, ce remboursement est clos pour vous deux.</p>
+<button type="button" style="font: inherit; font-size: 16px; font-weight: 600; min-height: 52px; border-radius: 999px; border: 0; background: #3B37D6; color: #FFFFFF;">Je confirme l'avoir reçu</button>
+<button type="button" style="font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; border-radius: 999px; border: 0; background: transparent; color: #C62D2D;">Je n'ai rien reçu</button>
+</section>
+
+<h2 style="margin: 4px 0 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 20px; font-weight: 700;">En attente de paiement</h2>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px;">
+<li style="background: #FFFFFF; border-radius: 18px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;">
+<div style="display: flex; flex-direction: column; gap: 2px;"><p style="margin: 0; font-size: 15px; font-weight: 600;">Inès</p><p style="margin: 0; font-size: 13px; color: #8A5A00;">Pas encore payé · relance le 4 déc.</p></div>
+<p style="margin: 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums;">6,00 €</p>
+</li>
+</ul>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5A5A7A;">Les relances partent toutes seules, tous les 3 jours, jusqu'à ce que tu confirmes. Tu n'as rien à réclamer.</p>
+<p style="margin: auto 0 0; font-size: 13px; line-height: 1.5; color: #5A5A7A; text-align: center;">« Je n'ai rien reçu » rouvre le remboursement et prévient Paul.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

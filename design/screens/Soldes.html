@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Soldes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#3B37D6}a:hover{color:#16163A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #F7F7FB; color: #16163A; font-family: Inter, sans-serif; overflow: hidden;">
+
+<main style="flex-grow: 1; padding: 56px 20px 16px; display: flex; flex-direction: column; gap: 16px; overflow: hidden;">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1;">Soldes</h1>
+
+<section style="background: #3B37D6; color: #FFFFFF; border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 8px;">
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #D9D8FF;">Décembre · en cours</p>
+<p style="margin: 0; font-size: 15px;">Si on clôturait aujourd'hui, tu devrais</p>
+<p style="margin: 0; font-size: 44px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.05;">7,50 €</p>
+<p style="margin: 0; font-size: 13px; color: #D9D8FF;">12 trajets · montants figés à la clôture du 1er janvier</p>
+</section>
+
+<div style="display: flex; justify-content: space-between; align-items: baseline;">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 20px; font-weight: 700;">À régler · novembre</h2>
+<p style="margin: 0; font-size: 13px; color: #5A5A7A;">1 sur 3 réglé</p>
+</div>
+
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px;">
+<li style="background: #FFFFFF; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 0 0 2px #FFC93C;">
+<div style="display: flex; justify-content: space-between; align-items: center;">
+<p style="margin: 0; font-size: 15px;"><span style="font-weight: 600;">Toi</span> → <span style="font-weight: 600;">Léa</span></p>
+<p style="margin: 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums;">12,00 €</p>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+<p style="margin: 0; font-size: 13px; color: #8A5A00;">À payer · relance envoyée le 3</p>
+<button type="button" style="font: inherit; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: #3B37D6; color: #FFFFFF;">J'ai payé</button>
+</div>
+</li>
+<li style="background: #FFFFFF; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px;">
+<div style="display: flex; justify-content: space-between; align-items: center;">
+<p style="margin: 0; font-size: 15px;"><span style="font-weight: 600;">Inès</span> → <span style="font-weight: 600;">Léa</span></p>
+<p style="margin: 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums;">6,00 €</p>
+</div>
+<p style="margin: 0; font-size: 13px; color: #5A5A7A;">Payé · en attente de confirmation de Léa</p>
+</li>
+<li style="background: #FFFFFF; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px;">
+<div style="display: flex; justify-content: space-between; align-items: center;">
+<p style="margin: 0; font-size: 15px; color: #5A5A7A;"><span style="font-weight: 600;">Inès</span> → <span style="font-weight: 600;">Marc</span></p>
+<p style="margin: 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; color: #5A5A7A;">4,00 €</p>
+</div>
+<p style="margin: 0; font-size: 13px; color: #1E7D4F; display: flex; align-items: center; gap: 6px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Réglé et confirmé</p>
+</li>
+</ul>
+
+<a href="#" style="font-size: 14px; font-weight: 600; text-decoration: none; min-height: 44px; display: flex; align-items: center;">Voir le détail des trajets de novembre</a>
+</main>
+
+<nav aria-label="Navigation principale" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px 8px 28px; background: #FFFFFF; border-top: 1px solid #EDEDF5;">
+<a href="JourJ.dc.html" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #5A5A7A; font-size: 12px; font-weight: 500;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16h14M6 16l1.5-5h9L18 16"/><circle cx="8" cy="18" r="1.5"/><circle cx="16" cy="18" r="1.5"/></svg>Jour J</a>
+<a href="MaSemaine.dc.html" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #5A5A7A; font-size: 12px; font-weight: 500;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Ma semaine</a>
+<a href="Soldes.dc.html" aria-current="page" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #3B37D6; font-size: 12px; font-weight: 600;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h13M17 5l3 3-3 3M17 16H4M7 13l-3 3 3 3"/></svg>Soldes</a>
+<a href="#" style="min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #5A5A7A; font-size: 12px; font-weight: 500;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3"/><circle cx="16" cy="10" r="2.5"/><path d="M3 19c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5M15 14.5c2.4 0 4.2 1.4 5 4"/></svg>Groupe</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

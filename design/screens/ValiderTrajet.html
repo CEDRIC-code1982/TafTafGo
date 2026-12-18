@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Valider le trajet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0} a{color:#3B37D6}a:hover{color:#16163A}
+.row{min-height:60px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:8px 16px;cursor:pointer}
+.box{width:24px;height:24px;accent-color:#3B37D6;margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 48px 20px 36px; display: flex; flex-direction: column; gap: 18px; background: #F7F7FB; color: #16163A; font-family: Inter, sans-serif; overflow: hidden;">
+
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #3B37D6;">Vendredi 18 décembre · ta voiture</p>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1;">Qui est vraiment monté ?</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5A5A7A;">Ta validation crée les remboursements. Tu peux la corriger jusqu'à la clôture du mois.</p>
+</div>
+
+<fieldset style="margin: 0; padding: 0; border: 0;">
+<legend style="padding: 0; margin-bottom: 10px; font-size: 14px; font-weight: 600;">Inscrits ce jour</legend>
+<div style="background: #FFFFFF; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column;">
+<div class="row" style="border-bottom: 1px solid #EDEDF5;">
+<div style="width: 36px; height: 36px; border-radius: 50%; background: #3B37D6; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;">C</div>
+<p style="margin: 0; flex-grow: 1; font-size: 15px; font-weight: 600;">Toi</p>
+<p style="margin: 0; font-size: 12px; font-weight: 600; background: #FFC93C; padding: 4px 10px; border-radius: 999px;">Conducteur</p>
+</div>
+<label class="row" style="border-bottom: 1px solid #EDEDF5;">
+<div style="width: 36px; height: 36px; border-radius: 50%; background: #FFC93C; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;">C</div>
+<span style="flex-grow: 1; font-size: 15px; font-weight: 600;">Claire</span>
+<input class="box" type="checkbox" checked>
+</label>
+<label class="row" style="border-bottom: 1px solid #EDEDF5;">
+<div style="width: 36px; height: 36px; border-radius: 50%; background: #FFC93C; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;">P</div>
+<span style="flex-grow: 1; font-size: 15px; font-weight: 600;">Paul</span>
+<input class="box" type="checkbox" checked>
+</label>
+<label class="row">
+<div style="width: 36px; height: 36px; border-radius: 50%; background: #ECECF4; color: #5A5A7A; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600;">I</div>
+<span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 15px; font-weight: 600; color: #5A5A7A;">Inès</span><span style="font-size: 13px; color: #5A5A7A;">Pas montée, ne paie rien</span></span>
+<input class="box" type="checkbox">
+</label>
+</div>
+</fieldset>
+
+<button type="button" style="font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; border-radius: 999px; border: 0; background: transparent; color: #3B37D6; align-self: flex-start; padding: 0 4px; display: flex; align-items: center; gap: 8px;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter un collègue non inscrit</button>
+
+<div style="background: #ECEBFF; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px;">
+<p style="margin: 0; font-size: 15px;">8,00 € ÷ 3 = <span style="font-weight: 600; font-variant-numeric: tabular-nums;">2,67 € chacun</span></p>
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: #3B37D6;">Claire et Paul te doivent 2,67 €. Ta part est de 2,66 € : le centime restant est absorbé par le conducteur.</p>
+</div>
+
+<button type="button" style="margin-top: auto; font: inherit; font-size: 16px; font-weight: 600; min-height: 52px; border-radius: 999px; border: 0; background: #3B37D6; color: #FFFFFF;">Valider le trajet</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

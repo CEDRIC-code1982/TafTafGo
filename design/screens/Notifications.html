@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Notifications push</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0} a{color:#3B37D6}a:hover{color:#16163A}
+.nt{background:rgba(255,255,255,0.92);border-radius:18px;padding:12px 14px;display:flex;gap:10px;color:#16163A}
+.ic{width:28px;height:28px;flex-shrink:0;border-radius:7px;background:#3B37D6;display:flex;align-items:center;justify-content:center}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;border-radius:16px;background:#FFFFFF}
+.t th,.t td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #EDEDF5;font-size:13px;line-height:1.4}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 1000px; min-height: 1000px; box-sizing: border-box; padding: 56px 64px; display: flex; gap: 48px; background: #F7F7FB; color: #16163A; font-family: Inter, sans-serif;">
+
+<div style="flex-shrink: 0; width: 300px; height: 640px; border-radius: 40px; overflow: hidden; background: #16163A; box-shadow: 0 0 0 10px #0F0F24; box-sizing: border-box; padding: 64px 14px; display: flex; flex-direction: column; gap: 10px;">
+<p style="margin: 0 0 18px; text-align: center; font-size: 56px; font-weight: 300; color: #FFFFFF; font-variant-numeric: tabular-nums;">18:31</p>
+<div class="nt"><div class="ic"><svg width="18" height="18" viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><rect x="32" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><rect x="50" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><path d="M70 33 L86 50 L70 67" fill="none" stroke="#FFC93C" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div style="display: flex; flex-direction: column; gap: 2px;"><p style="margin: 0; font-size: 13px; font-weight: 600;">Qui est monté ce soir ?</p><p style="margin: 0; font-size: 13px; line-height: 1.35;">Valide ton trajet en 10 secondes, les comptes se font tout seuls.</p></div></div>
+<div class="nt"><div class="ic"><svg width="18" height="18" viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><rect x="32" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><rect x="50" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><path d="M70 33 L86 50 L70 67" fill="none" stroke="#FFC93C" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div style="display: flex; flex-direction: column; gap: 2px;"><p style="margin: 0; font-size: 13px; font-weight: 600;">Paul ne monte plus demain</p><p style="margin: 0; font-size: 13px; line-height: 1.35;">Il reste 2 places dans ta voiture.</p></div></div>
+<div class="nt"><div class="ic"><svg width="18" height="18" viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><rect x="32" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><rect x="50" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><path d="M70 33 L86 50 L70 67" fill="none" stroke="#FFC93C" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div style="display: flex; flex-direction: column; gap: 2px;"><p style="margin: 0; font-size: 13px; font-weight: 600;">Novembre est clos</p><p style="margin: 0; font-size: 13px; line-height: 1.35;">Tu dois 12,00 € à Léa. Un tap pour voir le détail.</p></div></div>
+</div>
+
+<div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 20px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 34px; font-weight: 800; letter-spacing: -0.02em;">Notifications push</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5A5A7A;">Peu, utiles, toujours avec l'action au bout du tap. Titre court, puis le fait et ce qu'on attend.</p>
+</div>
+
+<table class="t" style="width: 100%;">
+<thead>
+<tr>
+<th scope="col" style="width: 24%; font-weight: 600; background: #ECEBFF;">Déclencheur</th>
+<th scope="col" style="width: 18%; font-weight: 600; background: #ECEBFF;">Pour</th>
+<th scope="col" style="width: 58%; font-weight: 600; background: #ECEBFF;">Message</th>
+</tr>
+</thead>
+<tbody>
+<tr><th scope="row" style="font-weight: 600;">Veille 19:00, présents sans conducteur</th><td>Présents du lendemain</td><td><b>Personne ne conduit demain</b><br>5 collègues seront au bureau. Tu prends ta voiture ?</td></tr>
+<tr><th scope="row" style="font-weight: 600;">Désistement d'un passager</th><td>Conducteur</td><td><b>Paul ne monte plus demain</b><br>Il reste 2 places dans ta voiture.</td></tr>
+<tr><th scope="row" style="font-weight: 600;">Voiture annulée</th><td>Passagers inscrits</td><td><b>Léa ne conduit plus jeudi</b><br>Trouve une autre place, 1 voiture en a encore.</td></tr>
+<tr><th scope="row" style="font-weight: 600;">Fin de journée 18:30, trajet non validé</th><td>Conducteur</td><td><b>Qui est monté ce soir ?</b><br>Valide ton trajet en 10 secondes, les comptes se font tout seuls.</td></tr>
+<tr><th scope="row" style="font-weight: 600;">Clôture, le 1er à 09:00</th><td>Débiteurs et créanciers</td><td><b>Novembre est clos</b><br>Tu dois 12,00 € à Léa. / On te doit 9,50 € au total.</td></tr>
+<tr><th scope="row" style="font-weight: 600;">Relance tous les 3 jours</th><td>Débiteur</td><td><b>Petit rappel</b><br>12,00 € à rembourser à Léa pour novembre.</td></tr>
+<tr><th scope="row" style="font-weight: 600;">Paiement déclaré</th><td>Créancier</td><td><b>Paul dit t'avoir payé 12,00 €</b><br>Tu confirmes l'avoir reçu ?</td></tr>
+</tbody>
+</table>
+
+<div style="background: #FFF4D6; border-radius: 16px; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px;">
+<p style="margin: 0; font-size: 14px; font-weight: 600; color: #6B4600;">Règles de rythme proposées</p>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #6B4600;">Rien entre 20:00 et 07:30 ni le week-end, sauf l'annulation d'une voiture pour le lendemain matin. Plusieurs événements du même jour regroupés en une seule notification. Chaque type désactivable dans les réglages.</p>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1000,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

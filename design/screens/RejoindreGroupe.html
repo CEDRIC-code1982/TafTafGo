@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rejoindre un groupe</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0} a{color:#3B37D6}a:hover{color:#16163A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 56px 20px 36px; display: flex; flex-direction: column; gap: 20px; background: #F7F7FB; color: #16163A; font-family: Inter, sans-serif; overflow: hidden;">
+
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #3B37D6;">Étape 2 sur 3</p>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1;">Rejoins ton équipage</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5A5A7A;">Entre le code qu'un collègue t'a partagé. Avec son lien d'invitation, il est déjà rempli.</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<label for="code" style="font-size: 14px; font-weight: 600;">Code d'invitation</label>
+<input id="code" type="text" value="K7QM-4XRP" autocapitalize="characters" style="font: inherit; font-size: 24px; font-weight: 600; letter-spacing: 0.2em; text-align: center; font-variant-numeric: tabular-nums; min-height: 60px; box-sizing: border-box; padding: 0 16px; border-radius: 14px; border: 2px solid #3B37D6; background: #FFFFFF; color: #16163A;">
+</div>
+
+<article style="background: #FFFFFF; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 0 0 2px #FFC93C;">
+<div style="display: flex; flex-direction: column; gap: 2px;">
+<p style="margin: 0; font-size: 12px; font-weight: 600; color: #5A5A7A;">Groupe trouvé</p>
+<p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 22px; font-weight: 700;">Covoit' du bureau</p>
+</div>
+<div style="display: flex; align-items: center; gap: 10px;">
+<div style="display: flex;">
+<div style="width: 32px; height: 32px; border-radius: 50%; background: #3B37D6; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; box-shadow: 0 0 0 2px #FFFFFF;">L</div>
+<div style="width: 32px; height: 32px; margin-left: -8px; border-radius: 50%; background: #FFC93C; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; box-shadow: 0 0 0 2px #FFFFFF;">M</div>
+<div style="width: 32px; height: 32px; margin-left: -8px; border-radius: 50%; background: #16163A; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; box-shadow: 0 0 0 2px #FFFFFF;">P</div>
+</div>
+<p style="margin: 0; font-size: 14px; color: #5A5A7A;">Léa, Marc, Paul et 3 autres</p>
+</div>
+<button type="button" style="font: inherit; font-size: 16px; font-weight: 600; min-height: 52px; border-radius: 999px; border: 0; background: #3B37D6; color: #FFFFFF;">Rejoindre le groupe</button>
+</article>
+
+<div style="display: flex; align-items: center; gap: 12px;">
+<div style="flex-grow: 1; height: 1px; background: #DCDCEA;"></div>
+<p style="margin: 0; font-size: 13px; color: #5A5A7A;">ou</p>
+<div style="flex-grow: 1; height: 1px; background: #DCDCEA;"></div>
+</div>
+
+<button type="button" style="font: inherit; font-size: 16px; font-weight: 600; min-height: 52px; border-radius: 999px; border: 0; background: transparent; color: #3B37D6; box-shadow: inset 0 0 0 2px #3B37D6;">Créer un nouveau groupe</button>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5A5A7A; text-align: center;">Tu en deviens l'admin et tu reçois un lien à partager sur WhatsApp ou Teams.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
