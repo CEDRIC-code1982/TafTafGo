@@ -1,6 +1,10 @@
 import * as helper from '../../src/trip/helper';
 import { createTripService } from '../../src/trip/tripService';
 import { TripErrorCode } from '../../src/trip/types';
+import { memberId, money } from '../fixtures';
+
+const D = memberId('d');
+const P = memberId('p');
 
 describe('tripService.splitCost', () => {
   afterEach(() => {
@@ -10,7 +14,11 @@ describe('tripService.splitCost', () => {
   it('returns the split of the cost split rule', () => {
     const tripService = createTripService();
 
-    const result = tripService.splitCost({ priceCents: 800, driverId: 'd', passengerIds: ['p'] });
+    const result = tripService.splitCost({
+      priceCents: money(800),
+      driverId: D,
+      passengerIds: [P],
+    });
 
     expect(result._unsafeUnwrap()).toEqual([
       { participantId: 'd', amountCents: 400 },
@@ -21,7 +29,7 @@ describe('tripService.splitCost', () => {
   it('returns the error of an invalid input', () => {
     const tripService = createTripService();
 
-    const result = tripService.splitCost({ priceCents: 50, driverId: 'd', passengerIds: [] });
+    const result = tripService.splitCost({ priceCents: money(50), driverId: D, passengerIds: [] });
 
     expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.PRICE_OUT_OF_RANGE });
   });
@@ -32,7 +40,11 @@ describe('tripService.splitCost', () => {
     });
     const tripService = createTripService();
 
-    const result = tripService.splitCost({ priceCents: 800, driverId: 'd', passengerIds: ['p'] });
+    const result = tripService.splitCost({
+      priceCents: money(800),
+      driverId: D,
+      passengerIds: [P],
+    });
 
     expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.SPLIT_INVARIANT_VIOLATED });
   });

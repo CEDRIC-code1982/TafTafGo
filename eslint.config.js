@@ -35,6 +35,29 @@ const AMOUNT_DIVISION = [
   `AssignmentExpression[operator='/='][left.property.name=${AMOUNT_NAME}]`,
 ].map((selector) => ({ selector, message: AMOUNT_DIVISION_MESSAGE }));
 
+/**
+ * The domain reads the day through its Clock port, in the time zone of the
+ * group: the device clock and its time zone never decide which day it is.
+ */
+const DEVICE_CLOCK_MESSAGE =
+  'The domain never reads the device clock: take a LocalDate from the Clock port.';
+const DEVICE_CLOCK = [
+  "NewExpression[callee.name='Date']",
+  "CallExpression[callee.name='Date']",
+  "MemberExpression[object.name='Date'][property.name='now']",
+].map((selector) => ({ selector, message: DEVICE_CLOCK_MESSAGE }));
+
+/**
+ * A screen asks the Entitlements port whether a feature is open (canUse); it
+ * never tests a plan itself, so that the offer can change without the screens.
+ */
+const PLAN_CHECK = [
+  {
+    selector: 'Identifier[name=/premium/i]',
+    message: 'No plan check in a screen: ask entitlements.canUse(scope, feature) through state/.',
+  },
+];
+
 module.exports = defineConfig([
   expoConfig,
   prettierConfig,
@@ -75,10 +98,22 @@ module.exports = defineConfig([
     },
   },
   {
+    files: ['packages/domain/src/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...RESTRICTED_SYNTAX, ...AMOUNT_DIVISION, ...DEVICE_CLOCK],
+    },
+  },
+  {
     // The one place allowed to divide an amount: every other restricted syntax still applies.
     files: ['packages/domain/src/trip/helper.ts'],
     rules: {
-      'no-restricted-syntax': ['error', ...RESTRICTED_SYNTAX],
+      'no-restricted-syntax': ['error', ...RESTRICTED_SYNTAX, ...DEVICE_CLOCK],
+    },
+  },
+  {
+    files: ['src/features/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': ['error', ...RESTRICTED_SYNTAX, ...AMOUNT_DIVISION, ...PLAN_CHECK],
     },
   },
   {

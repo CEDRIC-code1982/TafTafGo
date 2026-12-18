@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 
-import { assertValidSplit, splitTripCost } from '../../src/trip/helper';
+import { splitTripCost, toValidSplit } from '../../src/trip/helper';
 import {
   MAX_TRIP_PARTICIPANTS,
   MAX_TRIP_PRICE_CENTS,
@@ -8,18 +8,24 @@ import {
   TripErrorCode,
   type TripShare,
 } from '../../src/trip/types';
+import { memberId, money } from '../fixtures';
 
 /** Ids of a trip with the given number of participants: the driver, then p1, p2… */
 const buildTrip = (participantCount: number) => ({
-  driverId: 'driver',
-  passengerIds: Array.from({ length: participantCount - 1 }, (_, i) => `p${i + 1}`),
+  driverId: memberId('driver'),
+  passengerIds: Array.from({ length: participantCount - 1 }, (_, i) => memberId(`p${i + 1}`)),
 });
 
 const sumShares = (shares: TripShare[]) => shares.reduce((sum, s) => sum + s.amountCents, 0);
 
+const D = memberId('d');
+const P = memberId('p');
+const P1 = memberId('p1');
+const P2 = memberId('p2');
+
 describe('splitTripCost', () => {
   it('rounds every passenger share up to the cent and lets the driver absorb the gap', () => {
-    const result = splitTripCost({ priceCents: 800, driverId: 'd', passengerIds: ['p1', 'p2'] });
+    const result = splitTripCost({ priceCents: money(800), driverId: D, passengerIds: [P1, P2] });
 
     expect(result._unsafeUnwrap()).toEqual([
       { participantId: 'd', amountCents: 266 },
@@ -29,13 +35,17 @@ describe('splitTripCost', () => {
   });
 
   it('returns the driver first, then the passengers in input order', () => {
-    const result = splitTripCost({ priceCents: 900, driverId: 'c', passengerIds: ['b', 'a'] });
+    const result = splitTripCost({
+      priceCents: money(900),
+      driverId: memberId('c'),
+      passengerIds: [memberId('b'), memberId('a')],
+    });
 
     expect(result._unsafeUnwrap().map((s) => s.participantId)).toEqual(['c', 'b', 'a']);
   });
 
   it('charges the whole price to a driver travelling alone', () => {
-    const result = splitTripCost({ priceCents: 450, driverId: 'd', passengerIds: [] });
+    const result = splitTripCost({ priceCents: money(450), driverId: D, passengerIds: [] });
 
     expect(result._unsafeUnwrap()).toEqual([{ participantId: 'd', amountCents: 450 }]);
   });
@@ -60,7 +70,10 @@ describe('splitTripCost', () => {
   `(
     'splits $priceCents cents between $participantCount participants',
     ({ priceCents, participantCount, passengerShare, driverShare }) => {
-      const shares = splitTripCost({ priceCents, ...buildTrip(participantCount) })._unsafeUnwrap();
+      const shares = splitTripCost({
+        priceCents: money(priceCents),
+        ...buildTrip(participantCount),
+      })._unsafeUnwrap();
 
       expect(shares[0]?.amountCents).toBe(driverShare);
       for (const share of shares.slice(1)) {
@@ -72,34 +85,28 @@ describe('splitTripCost', () => {
 
   // 0.01 €, 0.05 € and 999.99 € fall outside the allowed price range.
   it.each([1, 5, 99, 3001, 99999])('rejects the out-of-range price %p', (priceCents) => {
-    const result = splitTripCost({ priceCents, driverId: 'd', passengerIds: ['p'] });
+    const result = splitTripCost({ priceCents: money(priceCents), driverId: D, passengerIds: [P] });
 
     expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.PRICE_OUT_OF_RANGE });
   });
 
-  it.each([10.5, Number.NaN, Number.POSITIVE_INFINITY])(
-    'rejects the non-integer price %p',
-    (priceCents) => {
-      const result = splitTripCost({ priceCents, driverId: 'd', passengerIds: ['p'] });
-
-      expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.INVALID_PRICE });
-    },
-  );
-
   it('rejects more participants than a car holds', () => {
-    const result = splitTripCost({ priceCents: 1000, ...buildTrip(MAX_TRIP_PARTICIPANTS + 1) });
+    const result = splitTripCost({
+      priceCents: money(1000),
+      ...buildTrip(MAX_TRIP_PARTICIPANTS + 1),
+    });
 
     expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.TOO_MANY_PARTICIPANTS });
   });
 
   it('rejects a driver listed as a passenger', () => {
-    const result = splitTripCost({ priceCents: 600, driverId: 'd', passengerIds: ['d', 'p'] });
+    const result = splitTripCost({ priceCents: money(600), driverId: D, passengerIds: [D, P] });
 
     expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.DUPLICATE_PARTICIPANT });
   });
 
   it('rejects a passenger listed twice', () => {
-    const result = splitTripCost({ priceCents: 600, driverId: 'd', passengerIds: ['p', 'p'] });
+    const result = splitTripCost({ priceCents: money(600), driverId: D, passengerIds: [P, P] });
 
     expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.DUPLICATE_PARTICIPANT });
   });
@@ -114,7 +121,7 @@ describe('splitTripCost', () => {
           participantCounts,
           (priceCents, participantCount) => {
             const shares = splitTripCost({
-              priceCents,
+              priceCents: money(priceCents),
               ...buildTrip(participantCount),
             })._unsafeUnwrap();
             const driverShare = shares[0]?.amountCents ?? Number.NaN;
@@ -141,7 +148,10 @@ describe('splitTripCost', () => {
 
       fc.assert(
         fc.property(outOfRangePrices, participantCounts, (priceCents, participantCount) => {
-          const result = splitTripCost({ priceCents, ...buildTrip(participantCount) });
+          const result = splitTripCost({
+            priceCents: money(priceCents),
+            ...buildTrip(participantCount),
+          });
 
           expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.PRICE_OUT_OF_RANGE });
         }),
@@ -150,34 +160,49 @@ describe('splitTripCost', () => {
   });
 });
 
-describe('assertValidSplit', () => {
-  it('accepts shares that sum to the price', () => {
-    expect(() =>
-      assertValidSplit(
-        [
-          { participantId: 'd', amountCents: 266 },
-          { participantId: 'p', amountCents: 534 },
-        ],
-        800,
-      ),
-    ).not.toThrow();
+describe('toValidSplit', () => {
+  it('turns shares that sum to the price into amounts', () => {
+    const shares = toValidSplit(
+      [
+        { participantId: D, amountCents: 266 },
+        { participantId: P, amountCents: 534 },
+      ],
+      money(800),
+    );
+
+    expect(shares).toEqual([
+      { participantId: 'd', amountCents: 266 },
+      { participantId: 'p', amountCents: 534 },
+    ]);
   });
 
   it('throws when the shares do not sum to the price', () => {
-    expect(() => assertValidSplit([{ participantId: 'd', amountCents: 799 }], 800)).toThrow(
+    expect(() => toValidSplit([{ participantId: D, amountCents: 799 }], money(800))).toThrow(
       'Shares sum to 799 cents instead of 800',
     );
   });
 
   it('throws on a negative share', () => {
     expect(() =>
-      assertValidSplit(
+      toValidSplit(
         [
-          { participantId: 'd', amountCents: -1 },
-          { participantId: 'p', amountCents: 801 },
+          { participantId: D, amountCents: -1 },
+          { participantId: P, amountCents: 801 },
         ],
-        800,
+        money(800),
       ),
-    ).toThrow('Negative share for d');
+    ).toThrow('Invalid share of -1 cents for d');
+  });
+
+  it('throws on a share that is not a whole number of cents', () => {
+    expect(() =>
+      toValidSplit(
+        [
+          { participantId: D, amountCents: 399.5 },
+          { participantId: P, amountCents: 400.5 },
+        ],
+        money(800),
+      ),
+    ).toThrow('Invalid share of 399.5 cents for d');
   });
 });

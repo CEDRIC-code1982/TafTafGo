@@ -10,4 +10,4 @@ export interface AppContext {
 
 /** Validates the configuration, then assembles the services. Runs once at startup. */
 export const bootstrap = (): Result<AppContext, EnvError> =>
-  readEnv().map((env) => ({ env, services: createServiceContainer() }));
+  readEnv().map((env) => ({ env, services: createServiceContainer({ env }) }));
