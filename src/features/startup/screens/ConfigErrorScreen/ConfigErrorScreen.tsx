@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { getStyles } from './styles';
-import { LIGHT_THEME } from '../../../../core/theme';
+import { useTheme } from '../../../../core/theme';
 import { FR } from '../../../../locales';
 
 const SCOPE = 'config_error';
@@ -12,7 +12,8 @@ interface ConfigErrorScreenProps {
 
 /** Shown when the build was made without a valid configuration (see src/core/env). */
 export const ConfigErrorScreen = (props: ConfigErrorScreenProps) => {
-  const styles = getStyles(LIGHT_THEME);
+  const theme = useTheme();
+  const styles = getStyles(theme);
   const issues = props.issues ?? [];
 
   return (
