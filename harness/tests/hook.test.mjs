@@ -93,21 +93,37 @@ describe('hook PreToolUse : blocage réel par code de sortie 2', () => {
 });
 
 describe('hook PreToolUse : décisions hors refus (dépôt en LOCKED)', () => {
-  it('laisse passer une lecture', () => {
-    const result = runHook(
+  // A copy of the harness forced into LOCKED: the real repository may be in DEV
+  // on a machine that can read the signing key, where a write needs no confirmation.
+  // The hook reads package.json for the npm scripts, so the copy carries it too.
+  // Real path: the hook resolves its own location through the macOS /var -> /private/var link.
+  const fixtureRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'harness-pre-')));
+  fs.cpSync(path.join(REPO_ROOT, 'harness'), path.join(fixtureRoot, 'harness'), {
+    recursive: true,
+  });
+  fs.copyFileSync(path.join(REPO_ROOT, 'package.json'), path.join(fixtureRoot, 'package.json'));
+  fs.writeFileSync(path.join(fixtureRoot, 'harness', 'mode'), 'LOCKED\n');
+  after(() => fs.rmSync(fixtureRoot, { recursive: true, force: true }));
+
+  const runLockedHook = (command) =>
+    runHook(
       'PreToolUse',
-      bash('git --no-pager log --oneline -1 2>/dev/null | head -1'),
+      JSON.stringify({ cwd: fixtureRoot, ...bash(command) }),
+      path.join(fixtureRoot, 'harness', 'hooks', 'hook.mjs'),
     );
+
+  it('laisse passer une lecture', () => {
+    const result = runLockedHook('git --no-pager log --oneline -1 2>/dev/null | head -1');
     assert.equal(result.status, 0);
   });
 
   it('autorise une commande de lecture sans confirmation', () => {
-    const result = runHook('PreToolUse', bash('ls src'));
+    const result = runLockedHook('ls src');
     assert.equal(result.output.hookSpecificOutput.permissionDecision, 'allow');
   });
 
   it('demande confirmation pour une écriture', () => {
-    const result = runHook('PreToolUse', bash('mkdir -p src/features/trip'));
+    const result = runLockedHook('mkdir -p src/features/trip');
     assert.equal(result.status, 0);
     assert.equal(result.output.hookSpecificOutput.permissionDecision, 'ask');
   });
