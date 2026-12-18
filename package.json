@@ -15,6 +15,7 @@
     "@tanstack/react-query": "^5.108.7",
     "@tanstack/react-query-persist-client": "^5.108.8",
     "expo": "~58.1.2",
+    "expo-asset": "~58.0.21",
     "expo-device": "~58.0.5",
     "expo-font": "~58.0.12",
     "expo-localization": "~58.0.5",
@@ -22,6 +23,7 @@
     "expo-secure-store": "~58.0.4",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
     "i18n-js": "^4.5.4",
     "neverthrow": "^8.2.0",
     "react": "19.3.0",
@@ -41,6 +43,7 @@
     "@commitlint/config-conventional": "^21.3.0",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
+    "@types/node": "^24.19.5",
     "@types/react": "~19.3.0",
     "dependency-cruiser": "^18.9.1",
     "eslint": "^9.39.5",
@@ -73,7 +76,8 @@
     "harness:relock": "node harness/scripts/harness-lock.mjs write",
     "harness:lock": "node harness/scripts/mode.mjs lock",
     "harness:unlock": "node harness/scripts/mode.mjs unlock",
-    "harness:status": "node harness/scripts/mode.mjs status"
+    "harness:status": "node harness/scripts/mode.mjs status",
+    "theme:generate": "node tools/generateTheme.ts"
   },
   "private": true,
   "workspaces": [

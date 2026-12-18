@@ -58,6 +58,31 @@ const PLAN_CHECK = [
   },
 ];
 
+/**
+ * Design tokens: the app takes every colour, spacing, radius and type style from the theme
+ * generated from design/tokens.json (src/core/theme, through useTheme), never from a literal,
+ * so that the dark scheme and any token change reach every screen.
+ */
+const HARD_CODED_DESIGN_MESSAGE =
+  'No hard-coded colour, spacing, radius or type style: read it from the theme (useTheme).';
+const COLOR_LITERAL = '/^(#[0-9a-f]{3,8}|(rgb|hsl)a?\\(.*)$/i';
+const COLOR_KEY = '/[cC]olor$/';
+const COLOR_KEPT = '/^(#|rgba?\\(|hsla?\\(|transparent$)/i';
+const SPACING_OR_RADIUS_KEY =
+  '/^((margin|padding)(Top|Bottom|Left|Right|Horizontal|Vertical|Start|End)?|gap|rowGap|columnGap|border(TopLeft|TopRight|BottomLeft|BottomRight|TopStart|TopEnd|BottomStart|BottomEnd)?Radius)$/';
+const TYPE_KEY = '/^(fontFamily|fontSize|fontWeight|lineHeight|letterSpacing)$/';
+const HARD_CODED_DESIGN = [
+  // Hexadecimal and functional colours, wherever they appear (styles, JSX props).
+  `Literal[value=${COLOR_LITERAL}]`,
+  // Named colours in a colour property ('white', 'red'), transparent excepted.
+  `Property[key.name=${COLOR_KEY}][value.type='Literal'][value.value!=${COLOR_KEPT}]`,
+  // Spacing and radii: zero is not a design value.
+  `Property[key.name=${SPACING_OR_RADIUS_KEY}][value.type='Literal'][value.value!=0]`,
+  `Property[key.name=${SPACING_OR_RADIUS_KEY}][value.type='UnaryExpression']`,
+  // Type styles come whole from theme.typography.
+  `Property[key.name=${TYPE_KEY}][value.type='Literal']`,
+].map((selector) => ({ selector, message: HARD_CODED_DESIGN_MESSAGE }));
+
 module.exports = defineConfig([
   expoConfig,
   prettierConfig,
@@ -111,9 +136,28 @@ module.exports = defineConfig([
     },
   },
   {
+    // The theme itself holds the design values, generated from design/tokens.json.
+    files: ['src/**/*.{ts,tsx}', 'App.tsx'],
+    ignores: ['src/core/theme/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...RESTRICTED_SYNTAX,
+        ...AMOUNT_DIVISION,
+        ...HARD_CODED_DESIGN,
+      ],
+    },
+  },
+  {
     files: ['src/features/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-syntax': ['error', ...RESTRICTED_SYNTAX, ...AMOUNT_DIVISION, ...PLAN_CHECK],
+      'no-restricted-syntax': [
+        'error',
+        ...RESTRICTED_SYNTAX,
+        ...AMOUNT_DIVISION,
+        ...PLAN_CHECK,
+        ...HARD_CODED_DESIGN,
+      ],
     },
   },
   {
