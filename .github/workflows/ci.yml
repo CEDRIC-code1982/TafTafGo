@@ -136,9 +136,11 @@ jobs:
           "$RUNNER_TEMP/gitleaks" dir --config .gitleaks.toml --redact --no-banner --exit-code 1 "$RUNNER_TEMP/bundle"
       # Only the sb_publishable_ key may ship: a secret key, the service_role
       # or any JWT (legacy Supabase keys) means a server credential leaked.
+      # supabase-js itself ships the bare "sb_secret_" prefix to recognise the
+      # key format, so a secret key is the prefix followed by its characters.
       - name: Look for server credentials
         run: |
-          if grep -rEl 'sb_secret_|service_role|eyJhbGciOi' "$RUNNER_TEMP/bundle"; then
+          if grep -rEl 'sb_secret_[A-Za-z0-9_-]{8,}|service_role|eyJhbGciOi' "$RUNNER_TEMP/bundle"; then
             echo "::error::Identifiant serveur trouvé dans le bundle."
             exit 1
           fi
