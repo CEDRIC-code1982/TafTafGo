@@ -190,5 +190,8 @@ jobs:
       - run: npx supabase@3.6.0 db lint --fail-on error
       - name: pgTAP tests (RLS and policies)
         run: npx supabase@3.6.0 test db
+      # pgTAP runs in one transaction: concurrent joins need real sessions.
+      - name: Race on the last seat of a trip (20 concurrent sessions)
+        run: bash supabase/tests/concurrency/join_trip_race.sh
       - if: always()
         run: npx supabase@3.6.0 stop --no-backup
