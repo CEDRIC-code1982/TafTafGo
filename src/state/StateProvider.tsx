@@ -5,6 +5,8 @@ import type { ServiceContainer } from '../services/serviceContainer';
 
 interface StateProviderProps {
   services: ServiceContainer;
+  /** Client to use instead of a new one with default options, e.g. without retries in tests. */
+  queryClient?: QueryClient;
   children: ReactNode;
 }
 
@@ -15,7 +17,7 @@ const ServicesContext = createContext<ServiceContainer | null>(null);
  * container that query and mutation hooks call (the equivalent of thunks).
  */
 export const StateProvider = (props: StateProviderProps) => {
-  const [queryClient] = useState(() => new QueryClient());
+  const [queryClient] = useState(() => props.queryClient ?? new QueryClient());
 
   return (
     <ServicesContext.Provider value={props.services}>

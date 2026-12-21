@@ -4,6 +4,15 @@ export const FR = {
     title: 'TafTafGo',
     subtitle: 'Covoiturage entre collègues',
   },
+  screenState: {
+    errorTitle: 'Chargement impossible pour l’instant',
+    errorText: 'Les données n’ont pas pu être récupérées. Tu peux relancer maintenant.',
+    offlineTitle: 'Hors connexion',
+    offlineText: 'Les données reviendront avec le réseau. Tu peux aussi relancer maintenant.',
+    retry: 'Réessayer',
+    offlineBanner: (time: string) => `Hors connexion · données de ${time}`,
+    cacheBanner: (time: string) => `Données de ${time}`,
+  },
   startup: {
     configErrorTitle: 'Configuration invalide',
     configErrorHint:

@@ -24,8 +24,9 @@ Application mobile de covoiturage entre collègues. Projet personnel, développ�
 
 ```
 src/
-├── features/<feature>/screens/<Écran>/   écrans : <Écran>.tsx, styles.ts, index.ts
-├── components/                           composants partagés
+├── features/<feature>/screens/<Écran>/   <Écran>View.tsx (pur), <Écran>Screen.tsx (conteneur),
+│                                         hooks/use<Écran>ViewModel.ts, styles.ts, types.ts, index.ts
+├── components/                           composants partagés (dont ScreenStateView, Skeleton)
 ├── hooks/  navigation/
 ├── state/                                hooks TanStack Query qui appellent les services
 ├── services/
@@ -56,6 +57,15 @@ Sens des dépendances : `features → state → @taftafgo/domain ← services/da
 - Services créés par factory : `createXService(params): XService`, méthodes privées dans la closure.
 - Chaque méthode de service renvoie un `Result` ; aucune exception ne traverse une frontière de couche.
 - Les frontières sont vérifiées par `npm run check:arch` (`.dependency-cruiser.cjs`).
+
+### Écrans : View, Screen, ViewModel
+
+- Chaque écran se découpe en trois : `<Écran>View.tsx` affiche, `hooks/use<Écran>ViewModel.ts` prépare, `<Écran>Screen.tsx` branche l'un sur l'autre (et la navigation, le moment venu).
+- La View est pure : elle ne reçoit que des props et n'importe ni `state/`, ni un hook de données, ni le ViewModel, ni la navigation, ni TanStack (règle `views-stay-pure`). Les types qu'elle partage avec le ViewModel vont dans `types.ts`.
+- Le ViewModel lit les hooks de `state/` et livre à la View des données prêtes à afficher (libellés formatés, montants mis en forme).
+- L'état d'un écran est l'union `ScreenState` (`src/types/screenState.ts`) : `loading`, `empty`, `error` (avec l'erreur, le dernier cache et sa date `cachedAt`, et `retry`), `ready`. `toScreenState` (dans `state/`) la tire d'une requête TanStack, `mapScreenState` convertit ses données.
+- Le composant partagé `ScreenStateView` affiche ces états (squelette, vide, carte d'erreur avec « Réessayer », bannière hors connexion sur les données en cache) : un écran ne fournit que ses rendus `loading`, `empty` et `ready`.
+- Tests : la View se teste état par état avec des props ; le ViewModel avec de faux ports (`tests/utils/fakeServices.tsx`), sans réseau.
 
 ## Conventions de code
 
