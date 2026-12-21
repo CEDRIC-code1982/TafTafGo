@@ -1,10 +1,17 @@
 import { QueryClient } from '@tanstack/react-query';
-import { ok } from 'neverthrow';
+import { ok, okAsync } from 'neverthrow';
 import type { ReactNode } from 'react';
 
 import type { ServiceContainer, StorageService } from '@/services/serviceContainer';
 import { StateProvider } from '@/state';
-import { toLocalDate, type Clock, type LocalDate } from '@taftafgo/domain/types';
+import {
+  toLocalDate,
+  toUserId,
+  type AuthService,
+  type AuthSession,
+  type Clock,
+  type LocalDate,
+} from '@taftafgo/domain/types';
 
 /** A local date for tests, from a string known to be valid. */
 export const aLocalDate = (value: string): LocalDate => {
@@ -30,19 +37,45 @@ export const createMemoryStorage = (entries: Record<string, string> = {}): Stora
   };
 };
 
+/** An auth service where nobody is signed in and every call succeeds, unless a test says otherwise. */
+export const createFakeAuthService = (): jest.Mocked<AuthService> => ({
+  requestSignInLink: jest.fn<
+    ReturnType<AuthService['requestSignInLink']>,
+    Parameters<AuthService['requestSignInLink']>
+  >(() => okAsync(undefined)),
+  completeSignIn: jest.fn<
+    ReturnType<AuthService['completeSignIn']>,
+    Parameters<AuthService['completeSignIn']>
+  >(),
+  getSession: jest.fn<ReturnType<AuthService['getSession']>, Parameters<AuthService['getSession']>>(
+    () => okAsync(null),
+  ),
+  signOut: jest.fn<ReturnType<AuthService['signOut']>, Parameters<AuthService['signOut']>>(() =>
+    okAsync(undefined),
+  ),
+});
+
 /**
- * A service container whose ports and services are fakes: only the clock is given, and the
- * query cache store when a test needs one already filled.
+ * A service container whose ports and services are fakes: only the clock is given, plus the auth
+ * service and the query cache store when a test needs them set up.
  */
 export const createFakeServices = (
   clock: Clock,
   queryCacheStorage: StorageService = createMemoryStorage(),
+  authService: AuthService = createFakeAuthService(),
 ): ServiceContainer => ({
+  authService,
   clock,
   entitlements: { canUse: jest.fn() },
   groupService: { createGroup: jest.fn(), previewGroup: jest.fn(), joinGroup: jest.fn() },
   tripService: { splitCost: jest.fn() },
   queryCacheStorage,
+});
+
+/** A session of a signed-in account, for tests. */
+export const aSession = (): AuthSession => ({
+  userId: toUserId('user-1')._unsafeUnwrap(),
+  email: 'lea@example.com',
 });
 
 /**
@@ -63,4 +96,13 @@ export const createStateWrapper = (services: ServiceContainer) => {
   );
 
   return StateWrapper;
+};
+
+/** The state layer over fake services, with the auth service the test sets up. */
+export const createAuthStateWrapper = () => {
+  const authService = createFakeAuthService();
+  const clock: Clock = { today: () => ok(aLocalDate('2026-12-18')) };
+  const wrapper = createStateWrapper(createFakeServices(clock, createMemoryStorage(), authService));
+
+  return { authService, wrapper };
 };

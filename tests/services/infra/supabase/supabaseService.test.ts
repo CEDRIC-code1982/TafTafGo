@@ -1,24 +1,67 @@
-import { createClient } from '@supabase/supabase-js';
+import { AuthApiError, AuthRetryableFetchError, createClient } from '@supabase/supabase-js';
+import { ok } from 'neverthrow';
+import { AppState } from 'react-native';
 
 import { createSupabaseService, SupabaseErrorKind } from '@/services/infra/supabase';
 
-jest.mock('@supabase/supabase-js', () => ({ createClient: jest.fn() }));
+jest.mock('@supabase/supabase-js', () => ({
+  ...jest.requireActual<object>('@supabase/supabase-js'),
+  createClient: jest.fn(),
+}));
 
-const PARAMS = { url: 'https://example.supabase.co', publishableKey: 'sb_publishable_x' };
+const sessionStorage = {
+  readString: jest.fn(() => ok(null)),
+  writeString: jest.fn(() => ok(undefined)),
+  remove: jest.fn(() => ok(undefined)),
+};
+
+const PARAMS = {
+  url: 'https://example.supabase.co',
+  publishableKey: 'sb_publishable_x',
+  sessionStorage,
+};
+
+const USER = { id: 'user-1', email: 'lea@example.com' };
 
 const mockRpc = jest.fn();
+const mockAuth = {
+  signInWithOtp: jest.fn(),
+  exchangeCodeForSession: jest.fn(),
+  getSession: jest.fn(),
+  signOut: jest.fn(),
+  startAutoRefresh: jest.fn(),
+  stopAutoRefresh: jest.fn(),
+};
 
 describe('supabaseService', () => {
   beforeEach(() => {
     jest.resetAllMocks();
-    (createClient as jest.Mock).mockReturnValue({ rpc: mockRpc });
+    (createClient as jest.Mock).mockReturnValue({ rpc: mockRpc, auth: mockAuth });
   });
 
-  it('creates a client that keeps no session until signing in exists', () => {
-    createSupabaseService(PARAMS);
+  describe('client', () => {
+    it('keeps the session in the given storage and signs in with PKCE', () => {
+      createSupabaseService(PARAMS);
 
-    expect(createClient).toHaveBeenCalledWith(PARAMS.url, PARAMS.publishableKey, {
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      expect(createClient).toHaveBeenCalledWith(PARAMS.url, PARAMS.publishableKey, {
+        auth: expect.objectContaining({
+          flowType: 'pkce',
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: false,
+        }),
+      });
+    });
+
+    it('refreshes the session only while the app is in the foreground', () => {
+      const addEventListener = jest.spyOn(AppState, 'addEventListener');
+      createSupabaseService(PARAMS);
+      const listener = addEventListener.mock.calls[0]?.[1];
+
+      listener?.('background');
+      expect(mockAuth.stopAutoRefresh).toHaveBeenCalled();
+      listener?.('active');
+      expect(mockAuth.startAutoRefresh).toHaveBeenCalled();
     });
   });
 
@@ -73,6 +116,142 @@ describe('supabaseService', () => {
         kind: SupabaseErrorKind.NETWORK,
         message: 'Error: aborted',
       });
+    });
+  });
+
+  describe('sendEmailLink', () => {
+    it('asks for a link leading back to the app', async () => {
+      mockAuth.signInWithOtp.mockResolvedValue({ data: {}, error: null });
+      const supabaseService = createSupabaseService(PARAMS);
+
+      const result = await supabaseService.sendEmailLink('lea@example.com', 'app://callback');
+
+      expect(result.isOk()).toBe(true);
+      expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({
+        email: 'lea@example.com',
+        options: { emailRedirectTo: 'app://callback', shouldCreateUser: true },
+      });
+    });
+
+    it('reports the code of a refused request', async () => {
+      mockAuth.signInWithOtp.mockResolvedValue({
+        data: {},
+        error: new AuthApiError('Too many', 429, 'over_email_send_rate_limit'),
+      });
+      const supabaseService = createSupabaseService(PARAMS);
+
+      const result = await supabaseService.sendEmailLink('lea@example.com', 'app://callback');
+
+      expect(result._unsafeUnwrapErr()).toEqual({
+        kind: SupabaseErrorKind.DATABASE,
+        code: 'over_email_send_rate_limit',
+        message: 'Too many',
+      });
+    });
+
+    it('reports a failed fetch as a network error', async () => {
+      mockAuth.signInWithOtp.mockResolvedValue({
+        data: {},
+        error: new AuthRetryableFetchError('Network request failed', 0),
+      });
+      const supabaseService = createSupabaseService(PARAMS);
+
+      const result = await supabaseService.sendEmailLink('lea@example.com', 'app://callback');
+
+      expect(result._unsafeUnwrapErr().kind).toBe(SupabaseErrorKind.NETWORK);
+    });
+  });
+
+  describe('exchangeAuthCode', () => {
+    it('returns the account the code signed in', async () => {
+      mockAuth.exchangeCodeForSession.mockResolvedValue({
+        data: { user: USER, session: {} },
+        error: null,
+      });
+      const supabaseService = createSupabaseService(PARAMS);
+
+      const result = await supabaseService.exchangeAuthCode('code-1');
+
+      expect(mockAuth.exchangeCodeForSession).toHaveBeenCalledWith('code-1');
+      expect(result._unsafeUnwrap()).toEqual(USER);
+    });
+
+    it('reports an expired code', async () => {
+      mockAuth.exchangeCodeForSession.mockResolvedValue({
+        data: { user: null, session: null },
+        error: new AuthApiError('Expired', 403, 'flow_state_expired'),
+      });
+      const supabaseService = createSupabaseService(PARAMS);
+
+      const result = await supabaseService.exchangeAuthCode('code-1');
+
+      expect(result._unsafeUnwrapErr().code).toBe('flow_state_expired');
+    });
+
+    it('refuses an answer without account', async () => {
+      mockAuth.exchangeCodeForSession.mockResolvedValue({
+        data: { user: null, session: null },
+        error: null,
+      });
+      const supabaseService = createSupabaseService(PARAMS);
+
+      const result = await supabaseService.exchangeAuthCode('code-1');
+
+      expect(result._unsafeUnwrapErr().kind).toBe(SupabaseErrorKind.DATABASE);
+    });
+  });
+
+  describe('getCurrentUser', () => {
+    it('returns the account of the kept session, without e-mail when it has none', async () => {
+      mockAuth.getSession.mockResolvedValue({
+        data: { session: { user: { id: 'user-1' } } },
+        error: null,
+      });
+      const supabaseService = createSupabaseService(PARAMS);
+
+      expect((await supabaseService.getCurrentUser())._unsafeUnwrap()).toEqual({ id: 'user-1' });
+    });
+
+    it('returns null without session', async () => {
+      mockAuth.getSession.mockResolvedValue({ data: { session: null }, error: null });
+      const supabaseService = createSupabaseService(PARAMS);
+
+      expect((await supabaseService.getCurrentUser())._unsafeUnwrap()).toBeNull();
+    });
+
+    it('reports a refresh that failed', async () => {
+      mockAuth.getSession.mockResolvedValue({
+        data: { session: null },
+        error: new AuthRetryableFetchError('Network request failed', 0),
+      });
+      const supabaseService = createSupabaseService(PARAMS);
+
+      const result = await supabaseService.getCurrentUser();
+
+      expect(result._unsafeUnwrapErr().kind).toBe(SupabaseErrorKind.NETWORK);
+    });
+
+    it('reports a rejected call as a network error', async () => {
+      mockAuth.getSession.mockRejectedValue(new Error('aborted'));
+      const supabaseService = createSupabaseService(PARAMS);
+
+      const result = await supabaseService.getCurrentUser();
+
+      expect(result._unsafeUnwrapErr().kind).toBe(SupabaseErrorKind.NETWORK);
+    });
+  });
+
+  describe('signOut', () => {
+    it('signs out of this device only, whatever the server answers', async () => {
+      mockAuth.signOut.mockResolvedValue({
+        error: new AuthRetryableFetchError('Network request failed', 0),
+      });
+      const supabaseService = createSupabaseService(PARAMS);
+
+      const result = await supabaseService.signOut();
+
+      expect(result.isOk()).toBe(true);
+      expect(mockAuth.signOut).toHaveBeenCalledWith({ scope: 'local' });
     });
   });
 });

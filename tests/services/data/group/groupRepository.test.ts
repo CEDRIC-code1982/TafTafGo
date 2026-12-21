@@ -1,7 +1,8 @@
 import { errAsync, okAsync } from 'neverthrow';
 
+import { createFakeSupabaseService } from '../../../utils/fakeSupabaseService';
 import { createGroupRepository } from '@/services/data/group';
-import { SupabaseErrorKind, type SupabaseService } from '@/services/infra/supabase';
+import { SupabaseErrorKind } from '@/services/infra/supabase';
 import { DomainErrorCode, GroupErrorCode } from '@taftafgo/domain/types';
 
 const GROUP_ID = '3f1c2b9e-8a4d-4c1e-9b2a-5d6e7f8a9b0c';
@@ -9,12 +10,8 @@ const DEVICE_ID = '7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d';
 const CODE = 'ABCD2345';
 
 const createRepositoryAnswering = (data: unknown) => {
-  const supabaseService: jest.Mocked<SupabaseService> = {
-    callRpc: jest.fn<
-      ReturnType<SupabaseService['callRpc']>,
-      Parameters<SupabaseService['callRpc']>
-    >(() => okAsync(data)),
-  };
+  const supabaseService = createFakeSupabaseService();
+  supabaseService.callRpc.mockReturnValue(okAsync(data));
 
   return { supabaseService, groupRepository: createGroupRepository({ supabaseService }) };
 };
@@ -39,14 +36,10 @@ describe('groupRepository', () => {
     });
 
     it('translates a code raised by the server', async () => {
-      const supabaseService: SupabaseService = {
-        callRpc: () =>
-          errAsync({
-            kind: SupabaseErrorKind.DATABASE,
-            code: 'P0001',
-            message: 'PROFILE_REQUIRED',
-          }),
-      };
+      const supabaseService = createFakeSupabaseService();
+      supabaseService.callRpc.mockReturnValue(
+        errAsync({ kind: SupabaseErrorKind.DATABASE, code: 'P0001', message: 'PROFILE_REQUIRED' }),
+      );
       const groupRepository = createGroupRepository({ supabaseService });
 
       const result = await groupRepository.create('Équipe', 7);

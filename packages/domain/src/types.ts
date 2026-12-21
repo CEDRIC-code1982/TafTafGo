@@ -5,6 +5,7 @@
  * toGroupId…), the only way to create one. Services are created by the
  * service container from `@taftafgo/domain`.
  */
+export * from './auth/types';
 export * from './group/types';
 export { toGroupId, toMemberId, toOrganizationId, toTripId, toUserId } from './shared/ids';
 export { addDays, compareLocalDates, monthOf, toLocalDate } from './shared/localDate';

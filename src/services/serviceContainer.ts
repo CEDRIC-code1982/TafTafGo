@@ -1,14 +1,19 @@
+import { SIGN_IN_REDIRECT_URL } from '../core/deepLinks';
 import type { Env } from '../core/env';
+import { createAuthRepository } from './data/auth';
 import { createEntitlementsRepository } from './data/entitlements';
 import { createGroupRepository } from './data/group';
 import { createClockService } from './infra/clock';
 import { createCryptoService } from './infra/crypto';
 import { createSecureStoreService } from './infra/secureStore';
 import { createStorageService, type StorageService } from './infra/storage';
-import { createSupabaseService } from './infra/supabase';
+import { createSupabaseService, type SupabaseService } from './infra/supabase';
 import {
+  createAuthService,
   createGroupService,
   createTripService,
+  type AuthRepository,
+  type AuthService,
   type Clock,
   type Entitlements,
   type GroupRepository,
@@ -27,11 +32,18 @@ const QUERY_CACHE_STORE_ID = 'encrypted-query-cache';
 /** Name, in the keychain, of the AES-256 key of the query cache store. */
 const QUERY_CACHE_KEY_NAME = 'query-cache-key';
 
+/** Id of the device store that keeps the session and the sign-in proof between two launches. */
+const SESSION_STORE_ID = 'encrypted-session';
+
+/** Name, in the keychain, of the AES-256 key of the session store. */
+const SESSION_KEY_NAME = 'session-key';
+
 /** 16 random bytes written as 32 hex digits: the 32-byte string an AES-256 store needs. */
-const QUERY_CACHE_KEY_BYTES = 16;
+const ENCRYPTION_KEY_BYTES = 16;
 
 /** Services exposed to the state layer. Implementations stay private to this file. */
 export interface ServiceContainer {
+  authService: AuthService;
   clock: Clock;
   entitlements: Entitlements;
   groupService: GroupService;
@@ -42,6 +54,7 @@ export interface ServiceContainer {
 
 /** Fake ports for tests: each one given replaces its technical implementation. */
 export interface ServiceOverrides {
+  authRepository?: AuthRepository;
   clock?: Clock;
   entitlements?: Entitlements;
   groupRepository?: GroupRepository;
@@ -59,39 +72,50 @@ export interface ServiceContainerParams {
  */
 export const createServiceContainer = (params: ServiceContainerParams): ServiceContainer => {
   const overrides = params.overrides ?? {};
+  const cryptoService = createCryptoService();
+  const secureStoreService = createSecureStoreService();
 
-  // The Supabase client is only built when a repository needs it, so that a
-  // test giving every fake port never touches it.
-  const createGroupRepositoryOverSupabase = () =>
-    createGroupRepository({
-      supabaseService: createSupabaseService({
-        url: params.env.supabaseUrl,
-        publishableKey: params.env.supabasePublishableKey,
-      }),
-    });
-
-  const groupRepository = overrides.groupRepository ?? createGroupRepositoryOverSupabase();
-
-  // The query cache holds personal data: it is encrypted on disk, with a key created on first
-  // launch and kept in the keychain.
-  const createQueryCacheStorage = (): StorageService => {
-    const cryptoService = createCryptoService();
-    const secureStoreService = createSecureStoreService();
-
-    return createStorageService({
-      id: QUERY_CACHE_STORE_ID,
+  // Personal data is encrypted on disk, with a key created on first launch and kept in the
+  // keychain. The store is opened on first use.
+  const createEncryptedStorage = (id: string, keyName: string): StorageService =>
+    createStorageService({
+      id,
       readEncryptionKey: () =>
-        secureStoreService.readOrCreateSecret(QUERY_CACHE_KEY_NAME, () =>
-          cryptoService.randomHex(QUERY_CACHE_KEY_BYTES),
+        secureStoreService.readOrCreateSecret(keyName, () =>
+          cryptoService.randomHex(ENCRYPTION_KEY_BYTES),
         ),
     });
+
+  // The Supabase client is built once, and only when a repository needs it, so that a test
+  // giving every fake port never touches it.
+  let supabaseService: SupabaseService | null = null;
+  const getSupabaseService = (): SupabaseService => {
+    supabaseService ??= createSupabaseService({
+      url: params.env.supabaseUrl,
+      publishableKey: params.env.supabasePublishableKey,
+      sessionStorage: createEncryptedStorage(SESSION_STORE_ID, SESSION_KEY_NAME),
+    });
+
+    return supabaseService;
   };
 
+  const authRepository =
+    overrides.authRepository ??
+    createAuthRepository({
+      supabaseService: getSupabaseService(),
+      redirectUrl: SIGN_IN_REDIRECT_URL,
+    });
+  const groupRepository =
+    overrides.groupRepository ?? createGroupRepository({ supabaseService: getSupabaseService() });
+
   return {
+    authService: createAuthService({ authRepository }),
     clock: overrides.clock ?? createClockService(),
     entitlements: overrides.entitlements ?? createEntitlementsRepository(),
     groupService: createGroupService({ groupRepository }),
     tripService: createTripService(),
-    queryCacheStorage: overrides.queryCacheStorage ?? createQueryCacheStorage(),
+    queryCacheStorage:
+      overrides.queryCacheStorage ??
+      createEncryptedStorage(QUERY_CACHE_STORE_ID, QUERY_CACHE_KEY_NAME),
   };
 };
