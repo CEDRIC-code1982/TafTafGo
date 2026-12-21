@@ -5,6 +5,8 @@ import { createServiceContainer } from '@/services/serviceContainer';
 import { toGroupId } from '@taftafgo/domain/types';
 
 jest.mock('@supabase/supabase-js', () => ({ createClient: jest.fn(() => ({ rpc: jest.fn() })) }));
+// The device store loads its native module on import, which Jest does not have.
+jest.mock('react-native-mmkv', () => ({ createMMKV: jest.fn() }));
 
 const ENV = {
   supabaseUrl: 'https://example.supabase.co',
@@ -23,6 +25,7 @@ describe('createServiceContainer', () => {
     expect(services.groupService.joinGroup).toEqual(expect.any(Function));
     expect(services.clock.today).toEqual(expect.any(Function));
     expect(services.entitlements.canUse).toEqual(expect.any(Function));
+    expect(services.queryCacheStorage.readString).toEqual(expect.any(Function));
   });
 
   it('builds the Supabase client from the environment', () => {

@@ -1,0 +1,38 @@
+import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
+import type { Persister } from '@tanstack/react-query-persist-client';
+
+import type { StorageService } from '../../services/serviceContainer';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** How long the query cache stays usable on the device: older, it is dropped at launch. */
+export const QUERY_CACHE_MAX_AGE_MS = 7 * DAY_MS;
+
+/**
+ * Version of the shape of the cached data. Bump it when the data a query returns changes
+ * shape: a cache written by an older version is then dropped instead of being read.
+ */
+export const QUERY_CACHE_BUSTER = '1';
+
+/** Key of the whole query cache in its device store. */
+const QUERY_CACHE_KEY = 'tanstack-query';
+
+/**
+ * Persister that writes the query cache to the device store, as JSON. Keeping the cache is a
+ * comfort, not a need: when the store fails, reading gives nothing and writing is dropped, and
+ * the app keeps working from the network.
+ */
+export const createQueryPersister = (storage: StorageService): Persister => {
+  return createSyncStoragePersister({
+    key: QUERY_CACHE_KEY,
+    storage: {
+      getItem: (key) => storage.readString(key).unwrapOr(null),
+      setItem: (key, value) => {
+        storage.writeString(key, value);
+      },
+      removeItem: (key) => {
+        storage.remove(key);
+      },
+    },
+  });
+};
