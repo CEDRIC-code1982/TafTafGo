@@ -1,21 +1,9 @@
-import { StatusBar } from 'expo-status-bar';
-import { Text, View } from 'react-native';
+import { HomeView } from './HomeView';
+import { useHomeViewModel } from './hooks/useHomeViewModel';
 
-import { getStyles } from './styles';
-import { useTheme } from '../../../../core/theme';
-import { FR } from '../../../../locales';
-
-const SCOPE = 'home';
-
+/** Container of the home screen: wires its ViewModel to its View. */
 export const HomeScreen = () => {
-  const theme = useTheme();
-  const styles = getStyles(theme);
+  const viewModel = useHomeViewModel();
 
-  return (
-    <View style={styles.mainContainer} testID={`${SCOPE}.screen`}>
-      <Text style={styles.title}>{FR.home.title}</Text>
-      <Text style={styles.subtitle}>{FR.home.subtitle}</Text>
-      <StatusBar style="auto" />
-    </View>
-  );
+  return <HomeView state={viewModel.state} />;
 };
