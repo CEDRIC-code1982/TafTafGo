@@ -1,3 +1,5 @@
+import { err, ok } from 'neverthrow';
+
 import { createStorageService } from '@/services/infra/storage';
 
 const mockCreateMMKV = jest.fn();
@@ -76,6 +78,34 @@ describe('createStorageService', () => {
     expect(storage.readString('a')._unsafeUnwrapErr()).toEqual({ message: 'disk full' });
     expect(storage.writeString('a', 'value')._unsafeUnwrapErr()).toEqual({ message: 'disk full' });
     expect(storage.remove('a')._unsafeUnwrapErr()).toEqual({ message: 'disk full' });
+  });
+
+  it('opens an encrypted store with the key it is given, read once', () => {
+    mockCreateMMKV.mockReturnValue(createFakeMMKV());
+    const readEncryptionKey = jest.fn(() => ok('k'.repeat(32)));
+    const storage = createStorageService({ id: 'query-cache', readEncryptionKey });
+
+    storage.writeString('a', 'value');
+    storage.readString('a');
+
+    expect(readEncryptionKey).toHaveBeenCalledTimes(1);
+    expect(mockCreateMMKV).toHaveBeenCalledWith({
+      id: 'query-cache',
+      encryptionKey: 'k'.repeat(32),
+      encryptionType: 'AES-256',
+    });
+  });
+
+  it('never opens an encrypted store in clear when its key cannot be read', () => {
+    const storage = createStorageService({
+      id: 'query-cache',
+      readEncryptionKey: () => err({ message: 'keychain locked' }),
+    });
+
+    expect(storage.writeString('a', 'value')._unsafeUnwrapErr()).toEqual({
+      message: 'keychain locked',
+    });
+    expect(mockCreateMMKV).not.toHaveBeenCalled();
   });
 
   it('turns a store that cannot be opened into an error', () => {

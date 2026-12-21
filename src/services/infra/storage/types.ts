@@ -3,6 +3,11 @@ import type { Result } from 'neverthrow';
 export interface StorageServiceParams {
   /** Name of the store on the device: two services with different ids never share a key. */
   id: string;
+  /**
+   * Gives the AES-256 key of the store, 32 bytes long: when set, the store is encrypted on
+   * disk. Read once, at first use.
+   */
+  readEncryptionKey?: () => Result<string, StorageError>;
 }
 
 export interface StorageError {
