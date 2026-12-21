@@ -8,8 +8,12 @@
  *                 ports it needs in types.ts)
  *   technical     src/services/data, src/services/infra (implement those ports)
  * src/services/serviceContainer.ts is the only place that wires ports to implementations.
+ *
+ * Inside presentation, a screen is split in three: <Name>View.tsx renders its props and nothing
+ * else, hooks/use<Name>ViewModel.ts reads the state layer, <Name>Screen.tsx wires the two.
  */
 const PRESENTATION = '^src/(features|components|hooks|navigation)/';
+const VIEW = '^src/(features|components)/.+View\\.tsx$';
 const DOMAIN = '^packages/domain/src/';
 const DOMAIN_ENTRY = '^packages/domain/src/index\\.ts$';
 const DOMAIN_TYPES = '^packages/domain/src/types\\.ts$';
@@ -74,6 +78,23 @@ module.exports = {
       severity: 'error',
       from: { path: PRESENTATION },
       to: { path: ['^src/services/'] },
+    },
+    {
+      name: 'views-stay-pure',
+      comment:
+        'A View renders the props its Screen hands it: it imports no state or data hook, no ' +
+        'ViewModel and no navigation. The Screen wires its ViewModel to it.',
+      severity: 'error',
+      from: { path: VIEW },
+      to: {
+        path: [
+          '^src/state/',
+          '^src/navigation/',
+          '/hooks/use[^/]*ViewModel\\.ts$',
+          '^node_modules/@tanstack/',
+          '^node_modules/@react-navigation/',
+        ],
+      },
     },
     {
       name: 'state-knows-no-ui',
