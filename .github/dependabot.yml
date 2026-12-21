@@ -21,6 +21,14 @@ updates:
         update-types: [version-update:semver-major, version-update:semver-minor]
       - dependency-name: react
         update-types: [version-update:semver-major]
+      # Native modules whose version the Expo SDK (reanimated, worklets) or MMKV (nitro) pins:
+      # a newer minor breaks `npm ci` or the native build. They move with the SDK, by hand.
+      - dependency-name: react-native-reanimated
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: react-native-worklets
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: react-native-nitro-modules
+        update-types: [version-update:semver-major, version-update:semver-minor]
   - package-ecosystem: github-actions
     directory: /
     target-branch: develop

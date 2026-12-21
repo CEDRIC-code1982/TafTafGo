@@ -124,6 +124,21 @@ module.exports = {
       to: { path: '^node_modules/expo-secure-store/' },
     },
     {
+      name: 'only-infra-touches-mmkv',
+      comment:
+        'One technical service per technology: react-native-mmkv is imported by infra/ only.',
+      severity: 'error',
+      from: { path: '^src/', pathNot: INFRA },
+      to: { path: '^node_modules/react-native-mmkv/' },
+    },
+    {
+      name: 'only-infra-touches-crypto',
+      comment: 'One technical service per technology: expo-crypto is imported by infra/ only.',
+      severity: 'error',
+      from: { path: '^src/', pathNot: INFRA },
+      to: { path: '^node_modules/expo-crypto/' },
+    },
+    {
       name: 'no-circular',
       severity: 'error',
       from: {},
