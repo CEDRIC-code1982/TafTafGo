@@ -56,6 +56,7 @@ Sens des dépendances : `features → state → @taftafgo/domain ← services/da
 - `data/<domaine>/` : `<domaine>Repository.ts`, `tables.ts`, `mappers.ts`, `apiSchemas.ts` (schémas Zod des DTO, jamais exposés hors de `data/`). Interfaces en vocabulaire métier, aucune règle métier.
 - Services créés par factory : `createXService(params): XService`, méthodes privées dans la closure.
 - Chaque méthode de service renvoie un `Result` ; aucune exception ne traverse une frontière de couche.
+- Le cache des requêtes est gardé 7 jours sur l'appareil (`state/persistence/queryPersister.ts`), dans le stockage MMKV d'`infra/storage`, seul importeur de `react-native-mmkv`. Il est chiffré en AES-256 avec une clé tirée par `infra/crypto` au premier lancement et gardée dans le trousseau par `infra/secureStore` ; sans clé lisible, le cache n'est pas ouvert, jamais écrit en clair. Les données d'une requête restent sérialisables en JSON (ni `Date`, ni classe) ; incrémenter `QUERY_CACHE_BUSTER` quand leur forme change.
 - Les frontières sont vérifiées par `npm run check:arch` (`.dependency-cruiser.cjs`).
 
 ### Écrans : View, Screen, ViewModel

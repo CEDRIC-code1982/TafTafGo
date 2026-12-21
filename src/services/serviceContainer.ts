@@ -2,6 +2,8 @@ import type { Env } from '../core/env';
 import { createEntitlementsRepository } from './data/entitlements';
 import { createGroupRepository } from './data/group';
 import { createClockService } from './infra/clock';
+import { createCryptoService } from './infra/crypto';
+import { createSecureStoreService } from './infra/secureStore';
 import { createStorageService, type StorageService } from './infra/storage';
 import { createSupabaseService } from './infra/supabase';
 import {
@@ -16,8 +18,17 @@ import {
 
 export type { StorageService } from './infra/storage';
 
-/** Id of the device store that keeps the query cache between two launches. */
-const QUERY_CACHE_STORE_ID = 'query-cache';
+/**
+ * Id of the device store that keeps the query cache between two launches. Not the 'query-cache'
+ * of the first, unencrypted version: an encrypted store cannot open a file written in clear.
+ */
+const QUERY_CACHE_STORE_ID = 'encrypted-query-cache';
+
+/** Name, in the keychain, of the AES-256 key of the query cache store. */
+const QUERY_CACHE_KEY_NAME = 'query-cache-key';
+
+/** 16 random bytes written as 32 hex digits: the 32-byte string an AES-256 store needs. */
+const QUERY_CACHE_KEY_BYTES = 16;
 
 /** Services exposed to the state layer. Implementations stay private to this file. */
 export interface ServiceContainer {
@@ -61,12 +72,26 @@ export const createServiceContainer = (params: ServiceContainerParams): ServiceC
 
   const groupRepository = overrides.groupRepository ?? createGroupRepositoryOverSupabase();
 
+  // The query cache holds personal data: it is encrypted on disk, with a key created on first
+  // launch and kept in the keychain.
+  const createQueryCacheStorage = (): StorageService => {
+    const cryptoService = createCryptoService();
+    const secureStoreService = createSecureStoreService();
+
+    return createStorageService({
+      id: QUERY_CACHE_STORE_ID,
+      readEncryptionKey: () =>
+        secureStoreService.readOrCreateSecret(QUERY_CACHE_KEY_NAME, () =>
+          cryptoService.randomHex(QUERY_CACHE_KEY_BYTES),
+        ),
+    });
+  };
+
   return {
     clock: overrides.clock ?? createClockService(),
     entitlements: overrides.entitlements ?? createEntitlementsRepository(),
     groupService: createGroupService({ groupRepository }),
     tripService: createTripService(),
-    queryCacheStorage:
-      overrides.queryCacheStorage ?? createStorageService({ id: QUERY_CACHE_STORE_ID }),
+    queryCacheStorage: overrides.queryCacheStorage ?? createQueryCacheStorage(),
   };
 };

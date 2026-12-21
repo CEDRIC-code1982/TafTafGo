@@ -15,10 +15,22 @@ describe('useHomeViewModel', () => {
     const today = jest.fn(() => ok(aLocalDate('2026-12-18')));
     const wrapper = createStateWrapper(createFakeServices({ today }));
 
-    const { result } = await renderHook(() => useHomeViewModel(), { wrapper });
+    const statuses: string[] = [];
 
-    expect(result.current.state.status).toBe(ScreenStatus.LOADING);
+    // The async render may let the query settle before it returns: record every rendered status
+    // instead of reading only the current one.
+    const { result } = await renderHook(
+      () => {
+        const viewModel = useHomeViewModel();
+        statuses.push(viewModel.state.status);
+
+        return viewModel;
+      },
+      { wrapper },
+    );
+
     await waitFor(() => expect(result.current.state.status).toBe(ScreenStatus.READY));
+    expect(statuses[0]).toBe(ScreenStatus.LOADING);
   });
 
   it('hands the view the day label of today in the device time zone', async () => {
