@@ -1,11 +1,16 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { errAsync, ResultAsync } from 'neverthrow';
+import { errAsync, okAsync, ResultAsync } from 'neverthrow';
 
-import { createAuthStateWrapper } from '../../../../../utils/fakeServices';
+import { aSession, createAuthStateWrapper } from '../../../../../utils/fakeServices';
 import { useSignInViewModel } from '@/features/auth/screens/SignInScreen/hooks/useSignInViewModel';
-import { SignInStatus } from '@/features/auth/screens/SignInScreen/types';
+import { SignInStatus, type SignInViewModel } from '@/features/auth/screens/SignInScreen/types';
 import { FR } from '@/locales';
-import { AuthErrorCode, DomainErrorCode, type AuthError } from '@taftafgo/domain/types';
+import {
+  AuthErrorCode,
+  DomainErrorCode,
+  type AuthError,
+  type AuthSession,
+} from '@taftafgo/domain/types';
 
 const renderViewModel = async () => {
   const { authService, wrapper } = createAuthStateWrapper();
@@ -130,5 +135,96 @@ describe('useSignInViewModel', () => {
 
     await waitFor(() => expect(result.current.status).toBe(SignInStatus.EDITING));
     expect(result.current.email).toBe('lea@example.com');
+  });
+
+  describe('code of the e-mail', () => {
+    const sendCode = async (result: { current: SignInViewModel }) => {
+      await act(async () => {
+        result.current.onChangeEmail('lea@example.com');
+      });
+      await act(async () => {
+        result.current.onSubmit();
+      });
+      await waitFor(() => expect(result.current.status).toBe(SignInStatus.SENT));
+    };
+
+    it('signs in as soon as the code is complete, keeping only its digits', async () => {
+      const { authService, result } = await renderViewModel();
+      authService.signInWithEmailCode.mockReturnValue(okAsync(aSession()));
+      await sendCode(result);
+
+      await act(async () => {
+        result.current.onChangeCode('012 345');
+      });
+
+      expect(result.current.code).toBe('012345');
+      expect(authService.signInWithEmailCode).toHaveBeenCalledWith('lea@example.com', '012345');
+    });
+
+    it('waits for the whole code before signing in', async () => {
+      const { authService, result } = await renderViewModel();
+      await sendCode(result);
+
+      await act(async () => {
+        result.current.onChangeCode('0123');
+      });
+
+      expect(result.current.code).toBe('0123');
+      expect(result.current.codeLength).toBe(6);
+      expect(authService.signInWithEmailCode).not.toHaveBeenCalled();
+    });
+
+    it('is checking the code until the server answers', async () => {
+      const { authService, result } = await renderViewModel();
+      authService.signInWithEmailCode.mockReturnValue(
+        new ResultAsync<AuthSession, AuthError>(new Promise(() => undefined)),
+      );
+      await sendCode(result);
+
+      await act(async () => {
+        result.current.onChangeCode('012345');
+      });
+
+      await waitFor(() => expect(result.current.status).toBe(SignInStatus.VERIFYING));
+    });
+
+    it('explains a refused code, and forgets it once the code changes', async () => {
+      const { authService, result } = await renderViewModel();
+      authService.signInWithEmailCode.mockReturnValue(
+        errAsync({ code: AuthErrorCode.INVALID_CODE }),
+      );
+      await sendCode(result);
+
+      await act(async () => {
+        result.current.onChangeCode('0123');
+      });
+      await act(async () => {
+        result.current.onVerify();
+      });
+      await waitFor(() => expect(result.current.codeError).toBe(FR.signIn.codeInvalid));
+      expect(authService.signInWithEmailCode).toHaveBeenCalledWith('lea@example.com', '0123');
+      expect(result.current.status).toBe(SignInStatus.SENT);
+
+      await act(async () => {
+        result.current.onChangeCode('01234');
+      });
+
+      await waitFor(() => expect(result.current.codeError).toBeUndefined());
+    });
+
+    it('forgets the code when going back to change the address', async () => {
+      const { result } = await renderViewModel();
+      await sendCode(result);
+      await act(async () => {
+        result.current.onChangeCode('0123');
+      });
+
+      await act(async () => {
+        result.current.onChangeAddress();
+      });
+
+      await waitFor(() => expect(result.current.status).toBe(SignInStatus.EDITING));
+      expect(result.current.code).toBe('');
+    });
   });
 });

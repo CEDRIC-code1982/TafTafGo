@@ -50,7 +50,7 @@ export const getStyles = (theme: Theme) =>
       textAlign: 'center',
     },
     sentContainer: {
-      gap: theme.space[2],
+      gap: theme.space[4],
     },
     sentCard: {
       flexDirection: 'row',

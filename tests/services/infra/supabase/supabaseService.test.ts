@@ -27,6 +27,7 @@ const mockRpc = jest.fn();
 const mockAuth = {
   signInWithOtp: jest.fn(),
   exchangeCodeForSession: jest.fn(),
+  verifyOtp: jest.fn(),
   getSession: jest.fn(),
   signOut: jest.fn(),
   startAutoRefresh: jest.fn(),
@@ -198,6 +199,43 @@ describe('supabaseService', () => {
       const result = await supabaseService.exchangeAuthCode('code-1');
 
       expect(result._unsafeUnwrapErr().kind).toBe(SupabaseErrorKind.DATABASE);
+    });
+  });
+
+  describe('verifyEmailOtp', () => {
+    it('returns the account the e-mail code signed in', async () => {
+      mockAuth.verifyOtp.mockResolvedValue({ data: { user: USER, session: {} }, error: null });
+      const supabaseService = createSupabaseService(PARAMS);
+
+      const result = await supabaseService.verifyEmailOtp('lea@example.com', '012345');
+
+      expect(mockAuth.verifyOtp).toHaveBeenCalledWith({
+        email: 'lea@example.com',
+        token: '012345',
+        type: 'email',
+      });
+      expect(result._unsafeUnwrap()).toEqual(USER);
+    });
+
+    it('reports a wrong or expired code', async () => {
+      mockAuth.verifyOtp.mockResolvedValue({
+        data: { user: null, session: null },
+        error: new AuthApiError('Token has expired or is invalid', 403, 'otp_expired'),
+      });
+      const supabaseService = createSupabaseService(PARAMS);
+
+      const result = await supabaseService.verifyEmailOtp('lea@example.com', '012345');
+
+      expect(result._unsafeUnwrapErr().code).toBe('otp_expired');
+    });
+
+    it('reports a rejected call as a network error instead of throwing', async () => {
+      mockAuth.verifyOtp.mockRejectedValue(new Error('aborted'));
+      const supabaseService = createSupabaseService(PARAMS);
+
+      const result = await supabaseService.verifyEmailOtp('lea@example.com', '012345');
+
+      expect(result._unsafeUnwrapErr().kind).toBe(SupabaseErrorKind.NETWORK);
     });
   });
 

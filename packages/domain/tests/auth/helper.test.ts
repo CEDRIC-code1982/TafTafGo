@@ -1,4 +1,4 @@
-import { checkSignInCode, normalizeEmail } from '../../src/auth/helper';
+import { checkEmailCode, checkSignInCode, normalizeEmail } from '../../src/auth/helper';
 import { AuthErrorCode, MAX_EMAIL_LENGTH } from '../../src/auth/types';
 
 describe('normalizeEmail', () => {
@@ -42,6 +42,22 @@ describe('checkSignInCode', () => {
   it.each(['', '   '])('refuses %p', (code) => {
     expect(checkSignInCode(code)._unsafeUnwrapErr()).toEqual({
       code: AuthErrorCode.INVALID_LINK,
+    });
+  });
+});
+
+describe('checkEmailCode', () => {
+  it('keeps a code of six digits', () => {
+    expect(checkEmailCode('012345')._unsafeUnwrap()).toBe('012345');
+  });
+
+  it('removes the spaces a copy and paste brings', () => {
+    expect(checkEmailCode(' 012 345\n')._unsafeUnwrap()).toBe('012345');
+  });
+
+  it.each(['', '12345', '1234567', '12a456', '12-456'])('refuses %p', (code) => {
+    expect(checkEmailCode(code)._unsafeUnwrapErr()).toEqual({
+      code: AuthErrorCode.INVALID_CODE,
     });
   });
 });

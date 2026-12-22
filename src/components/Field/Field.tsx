@@ -16,6 +16,8 @@ interface FieldProps {
   keyboardType?: TextInputProps['keyboardType'];
   autoComplete?: TextInputProps['autoComplete'];
   textContentType?: TextInputProps['textContentType'];
+  /** Characters the input takes at most, e.g. the digits of a code. */
+  maxLength?: number;
   onChangeText: (value: string) => void;
   onBlur?: () => void;
   onSubmitEditing?: () => void;
@@ -61,6 +63,7 @@ export const Field = (props: FieldProps) => {
         autoCorrect={false}
         editable={props.isDisabled !== true}
         keyboardType={props.keyboardType}
+        maxLength={props.maxLength}
         onBlur={handleBlur}
         onChangeText={props.onChangeText}
         onFocus={() => setIsFocused(true)}

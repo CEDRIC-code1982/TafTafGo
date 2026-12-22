@@ -109,6 +109,55 @@ describe('authRepository', () => {
     );
   });
 
+  describe('verifyEmailCode', () => {
+    it('returns the session of the account', async () => {
+      const { supabaseService, authRepository } = createRepository();
+      supabaseService.verifyEmailOtp.mockReturnValue(okAsync(USER));
+
+      const result = await authRepository.verifyEmailCode('lea@example.com', '012345');
+
+      expect(supabaseService.verifyEmailOtp).toHaveBeenCalledWith('lea@example.com', '012345');
+      expect(result._unsafeUnwrap()).toEqual({ userId: 'user-1', email: 'lea@example.com' });
+    });
+
+    it('reads a wrong, expired or used code as an invalid code', async () => {
+      const { supabaseService, authRepository } = createRepository();
+      supabaseService.verifyEmailOtp.mockReturnValue(
+        errAsync({ kind: SupabaseErrorKind.DATABASE, code: 'otp_expired', message: '' }),
+      );
+
+      const result = await authRepository.verifyEmailCode('lea@example.com', '012345');
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code: AuthErrorCode.INVALID_CODE });
+    });
+
+    it('reads too many attempts as such', async () => {
+      const { supabaseService, authRepository } = createRepository();
+      supabaseService.verifyEmailOtp.mockReturnValue(
+        errAsync({
+          kind: SupabaseErrorKind.DATABASE,
+          code: 'over_request_rate_limit',
+          message: '',
+        }),
+      );
+
+      const result = await authRepository.verifyEmailCode('lea@example.com', '012345');
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code: AuthErrorCode.TOO_MANY_REQUESTS });
+    });
+
+    it('reads a network failure as offline', async () => {
+      const { supabaseService, authRepository } = createRepository();
+      supabaseService.verifyEmailOtp.mockReturnValue(
+        errAsync({ kind: SupabaseErrorKind.NETWORK, message: 'Network request failed' }),
+      );
+
+      const result = await authRepository.verifyEmailCode('lea@example.com', '012345');
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code: DomainErrorCode.OFFLINE });
+    });
+  });
+
   describe('getSession', () => {
     it('returns the session kept on the device', async () => {
       const { supabaseService, authRepository } = createRepository();

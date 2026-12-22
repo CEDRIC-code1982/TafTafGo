@@ -19,7 +19,25 @@ export const toEmailErrorMessage = (error: AuthError | null): string | undefined
   return undefined;
 };
 
-/** The message under the button for any other reason the link was not sent. */
+/** The message under the code field for any reason the code did not sign in. */
+export const toCodeErrorMessage = (error: AuthError | null): string | undefined => {
+  if (error === null) {
+    return undefined;
+  }
+  if (error.code === AuthErrorCode.INVALID_CODE) {
+    return FR.signIn.codeInvalid;
+  }
+  if (error.code === AuthErrorCode.TOO_MANY_REQUESTS) {
+    return FR.signIn.tooManyRequests;
+  }
+  if (error.code === DomainErrorCode.OFFLINE) {
+    return FR.signIn.offline;
+  }
+
+  return FR.signIn.signInFailed;
+};
+
+/** The message under the button for any other reason the code was not sent. */
 export const toSendErrorMessage = (error: AuthError | null): string | undefined => {
   if (error === null || error.code === AuthErrorCode.INVALID_EMAIL) {
     return undefined;

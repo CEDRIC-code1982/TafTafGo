@@ -19,6 +19,10 @@ const createFakeRepository = (): jest.Mocked<AuthRepository> => ({
     ReturnType<AuthRepository['completeSignIn']>,
     Parameters<AuthRepository['completeSignIn']>
   >(() => okAsync(SESSION)),
+  verifyEmailCode: jest.fn<
+    ReturnType<AuthRepository['verifyEmailCode']>,
+    Parameters<AuthRepository['verifyEmailCode']>
+  >(() => okAsync(SESSION)),
   getSession: jest.fn<
     ReturnType<AuthRepository['getSession']>,
     Parameters<AuthRepository['getSession']>
@@ -82,6 +86,50 @@ describe('authService', () => {
 
       expect(result._unsafeUnwrapErr()).toEqual({ code: AuthErrorCode.INVALID_LINK });
       expect(authRepository.completeSignIn).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('signInWithEmailCode', () => {
+    it('checks the code against the normalized address', async () => {
+      const authRepository = createFakeRepository();
+      const authService = createAuthService({ authRepository });
+
+      const result = await authService.signInWithEmailCode(' Lea@Example.com ', '012 345');
+
+      expect(result._unsafeUnwrap()).toEqual(SESSION);
+      expect(authRepository.verifyEmailCode).toHaveBeenCalledWith('lea@example.com', '012345');
+    });
+
+    it('refuses an invalid address without calling the server', async () => {
+      const authRepository = createFakeRepository();
+      const authService = createAuthService({ authRepository });
+
+      const result = await authService.signInWithEmailCode('lea@', '012345');
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code: AuthErrorCode.INVALID_EMAIL });
+      expect(authRepository.verifyEmailCode).not.toHaveBeenCalled();
+    });
+
+    it('refuses a malformed code without calling the server', async () => {
+      const authRepository = createFakeRepository();
+      const authService = createAuthService({ authRepository });
+
+      const result = await authService.signInWithEmailCode('lea@example.com', '1234');
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code: AuthErrorCode.INVALID_CODE });
+      expect(authRepository.verifyEmailCode).not.toHaveBeenCalled();
+    });
+
+    it('passes the server error on', async () => {
+      const authRepository = createFakeRepository();
+      authRepository.verifyEmailCode.mockReturnValueOnce(
+        errAsync({ code: AuthErrorCode.INVALID_CODE }),
+      );
+      const authService = createAuthService({ authRepository });
+
+      const result = await authService.signInWithEmailCode('lea@example.com', '012345');
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code: AuthErrorCode.INVALID_CODE });
     });
   });
 

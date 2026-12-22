@@ -1,6 +1,6 @@
 import { err, ok, type Result } from 'neverthrow';
 
-import { AUTH_SERVER_ERRORS } from './tables';
+import { AUTH_SERVER_ERRORS, EMAIL_CODE_SERVER_ERRORS } from './tables';
 import { SupabaseErrorKind, type SupabaseError, type SupabaseUser } from '../../infra/supabase';
 import {
   DomainErrorCode,
@@ -15,6 +15,15 @@ export const translateAuthError = (error: SupabaseError): AuthError => {
   }
 
   return { code: AUTH_SERVER_ERRORS.get(error.code ?? '') ?? DomainErrorCode.UNEXPECTED };
+};
+
+export const translateEmailCodeError = (error: SupabaseError): AuthError => {
+  const code = EMAIL_CODE_SERVER_ERRORS.get(error.code ?? '');
+  if (error.kind === SupabaseErrorKind.DATABASE && code !== undefined) {
+    return { code };
+  }
+
+  return translateAuthError(error);
 };
 
 /** Accounts are created by e-mail: one without an address or a valid id is a server bug. */
