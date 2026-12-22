@@ -1,14 +1,15 @@
-import { renderHook, waitFor } from '@testing-library/react-native';
-import { err, ok } from 'neverthrow';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { err, ok, ResultAsync } from 'neverthrow';
 
 import {
   aLocalDate,
+  createAuthStateWrapper,
   createFakeServices,
   createStateWrapper,
 } from '../../../../../utils/fakeServices';
 import { useHomeViewModel } from '@/features/home/screens/HomeScreen/hooks/useHomeViewModel';
 import { ScreenStatus } from '@/types/screenState';
-import { DomainErrorCode } from '@taftafgo/domain/types';
+import { DomainErrorCode, type AuthError } from '@taftafgo/domain/types';
 
 describe('useHomeViewModel', () => {
   it('is loading until the clock answers', async () => {
@@ -58,5 +59,21 @@ describe('useHomeViewModel', () => {
     expect(result.current.state).toEqual(
       expect.objectContaining({ error: { code: DomainErrorCode.OFFLINE }, cache: null }),
     );
+  });
+
+  it('signs out, and says so while it lasts', async () => {
+    const { authService, wrapper } = createAuthStateWrapper();
+    authService.signOut.mockReturnValue(
+      new ResultAsync<void, AuthError>(new Promise(() => undefined)),
+    );
+    const { result } = await renderHook(() => useHomeViewModel(), { wrapper });
+    expect(result.current.isSigningOut).toBe(false);
+
+    await act(async () => {
+      result.current.onSignOut();
+    });
+
+    await waitFor(() => expect(result.current.isSigningOut).toBe(true));
+    expect(authService.signOut).toHaveBeenCalled();
   });
 });

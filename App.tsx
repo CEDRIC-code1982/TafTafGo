@@ -3,8 +3,8 @@ import { useEffect } from 'react';
 
 import { bootstrap } from './src/bootstrap';
 import { useThemeFonts } from './src/core/theme';
-import { HomeScreen } from './src/features/home/screens/HomeScreen';
 import { ConfigErrorScreen } from './src/features/startup/screens/ConfigErrorScreen';
+import { RootNavigation } from './src/navigation';
 import { StateProvider } from './src/state';
 
 const bootstrapResult = bootstrap();
@@ -29,7 +29,7 @@ export const App = () => {
   return bootstrapResult.match(
     (context) => (
       <StateProvider services={context.services}>
-        <HomeScreen />
+        <RootNavigation />
       </StateProvider>
     ),
     (error) => <ConfigErrorScreen issues={error.issues} />,

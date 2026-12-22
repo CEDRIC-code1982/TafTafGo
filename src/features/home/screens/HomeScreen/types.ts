@@ -9,4 +9,6 @@ export interface HomeContent {
 /** What useHomeViewModel hands to HomeView. */
 export interface HomeViewModel {
   state: ScreenState<HomeContent, DomainError>;
+  isSigningOut: boolean;
+  onSignOut: () => void;
 }

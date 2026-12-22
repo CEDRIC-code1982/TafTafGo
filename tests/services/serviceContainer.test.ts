@@ -7,7 +7,12 @@ import { createMMKV } from 'react-native-mmkv';
 import { createServiceContainer } from '@/services/serviceContainer';
 import { toGroupId } from '@taftafgo/domain/types';
 
-jest.mock('@supabase/supabase-js', () => ({ createClient: jest.fn(() => ({ rpc: jest.fn() })) }));
+jest.mock('@supabase/supabase-js', () => ({
+  createClient: jest.fn(() => ({
+    rpc: jest.fn(),
+    auth: { startAutoRefresh: jest.fn(), stopAutoRefresh: jest.fn() },
+  })),
+}));
 // The device store loads its native module on import, which Jest does not have.
 jest.mock('react-native-mmkv', () => ({
   createMMKV: jest.fn(() => ({ getString: jest.fn(), set: jest.fn(), remove: jest.fn() })),
@@ -39,17 +44,41 @@ describe('createServiceContainer', () => {
     expect(services.queryCacheStorage.readString).toEqual(expect.any(Function));
   });
 
-  it('builds the Supabase client from the environment', () => {
+  it('builds one Supabase client from the environment, keeping the session', () => {
     createServiceContainer({ env: ENV });
 
+    expect(createClient).toHaveBeenCalledTimes(1);
     expect(createClient).toHaveBeenCalledWith(ENV.supabaseUrl, ENV.supabasePublishableKey, {
-      auth: expect.objectContaining({ persistSession: false }),
+      auth: expect.objectContaining({ persistSession: true }),
+    });
+  });
+
+  it('keeps the session in its own encrypted store', () => {
+    (getItem as jest.Mock).mockReturnValue('cd'.repeat(16));
+    createServiceContainer({ env: ENV });
+    const options = (createClient as jest.Mock).mock.calls[0]?.[2] as {
+      auth: { storage: { getItem: (key: string) => unknown } };
+    };
+
+    options.auth.storage.getItem('session');
+
+    expect(getItem).toHaveBeenCalledWith('session-key', expect.any(Object));
+    expect(createMMKV).toHaveBeenCalledWith({
+      id: 'encrypted-session',
+      encryptionKey: 'cd'.repeat(16),
+      encryptionType: 'AES-256',
     });
   });
 
   it('uses the fake ports it is given, without building a Supabase client', async () => {
     const clock = { today: jest.fn() };
     const entitlements = { canUse: jest.fn() };
+    const authRepository = {
+      sendSignInLink: jest.fn(),
+      completeSignIn: jest.fn(),
+      getSession: jest.fn(),
+      signOut: jest.fn(),
+    };
     const groupRepository = {
       create: jest.fn(),
       preview: jest.fn(),
@@ -58,7 +87,7 @@ describe('createServiceContainer', () => {
 
     const services = createServiceContainer({
       env: ENV,
-      overrides: { clock, entitlements, groupRepository },
+      overrides: { authRepository, clock, entitlements, groupRepository },
     });
     const joined = await services.groupService.joinGroup('ABCD2345', 'device-1');
 

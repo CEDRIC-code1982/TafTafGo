@@ -67,7 +67,7 @@ describe('ScreenStateView', () => {
       { exact: false },
     );
     expect(screen.queryByTestId('sample.cache_banner')).toBeNull();
-    fireEvent.press(screen.getByTestId('sample.retry_button'));
+    await fireEvent.press(screen.getByTestId('sample.retry_button'));
     expect(retry).toHaveBeenCalledTimes(1);
   });
 

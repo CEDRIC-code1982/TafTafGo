@@ -1,46 +1,117 @@
 import { createClient } from '@supabase/supabase-js';
 import { ResultAsync, errAsync, okAsync } from 'neverthrow';
+import { AppState } from 'react-native';
 
+import { toAuthFailure, toAuthStorage, toNetworkError, toSupabaseUser } from './helper';
 import {
   SupabaseErrorKind,
   type SupabaseError,
   type SupabaseService,
   type SupabaseServiceParams,
+  type SupabaseUser,
 } from './types';
 
 // PostgREST reports a request that never reached the server with status 0.
 const NO_RESPONSE_STATUS = 0;
 
-/**
- * The only module of the app that imports @supabase/*. Sessions are not kept
- * yet: signing in comes with its own pull request, which plugs in a secure
- * storage for them.
- */
+/** The only module of the app that imports @supabase/*. */
 export const createSupabaseService = (params: SupabaseServiceParams): SupabaseService => {
+  // PKCE: the link carries a code that only this device, which kept the matching proof in
+  // the session storage, can exchange. The app reads the code itself from the deep link.
   const client = createClient(params.url, params.publishableKey, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    auth: {
+      flowType: 'pkce',
+      storage: toAuthStorage(params.sessionStorage),
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+    },
   });
 
-  const callRpc: SupabaseService['callRpc'] = (name, args) =>
-    ResultAsync.fromPromise(Promise.resolve(client.rpc(name, args)), (cause): SupabaseError => ({
-      kind: SupabaseErrorKind.NETWORK,
-      message: String(cause),
-    })).andThen((response) => {
-      if (response.error !== null) {
-        const kind =
-          response.status === NO_RESPONSE_STATUS
-            ? SupabaseErrorKind.NETWORK
-            : SupabaseErrorKind.DATABASE;
+  // Outside a browser the client does not know when the app is in the foreground: the
+  // session is refreshed only while it is. The state is unknown (null) before the first
+  // change on some platforms.
+  const syncAutoRefresh = (state: string | null | undefined) => {
+    if (state === 'active') {
+      void client.auth.startAutoRefresh();
+    } else {
+      void client.auth.stopAutoRefresh();
+    }
+  };
+  syncAutoRefresh(AppState.currentState);
+  AppState.addEventListener('change', syncAutoRefresh);
 
-        return errAsync<unknown, SupabaseError>({
-          kind,
-          code: response.error.code,
-          message: response.error.message,
-        });
+  const callRpc: SupabaseService['callRpc'] = (name, args) =>
+    ResultAsync.fromPromise(Promise.resolve(client.rpc(name, args)), toNetworkError).andThen(
+      (response) => {
+        if (response.error !== null) {
+          const kind =
+            response.status === NO_RESPONSE_STATUS
+              ? SupabaseErrorKind.NETWORK
+              : SupabaseErrorKind.DATABASE;
+
+          return errAsync<unknown, SupabaseError>({
+            kind,
+            code: response.error.code,
+            message: response.error.message,
+          });
+        }
+
+        return okAsync<unknown, SupabaseError>(response.data);
+      },
+    );
+
+  const sendEmailLink: SupabaseService['sendEmailLink'] = (email, redirectTo) =>
+    ResultAsync.fromPromise(
+      client.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: redirectTo, shouldCreateUser: true },
+      }),
+      toNetworkError,
+    ).andThen((response) => {
+      if (response.error !== null) {
+        return errAsync<void, SupabaseError>(toAuthFailure(response.error));
       }
 
-      return okAsync<unknown, SupabaseError>(response.data);
+      return okAsync<void, SupabaseError>(undefined);
     });
 
-  return { callRpc };
+  const exchangeAuthCode: SupabaseService['exchangeAuthCode'] = (code) =>
+    ResultAsync.fromPromise(client.auth.exchangeCodeForSession(code), toNetworkError).andThen(
+      (response) => {
+        if (response.error !== null) {
+          return errAsync<SupabaseUser, SupabaseError>(toAuthFailure(response.error));
+        }
+        if (response.data.user === null) {
+          return errAsync<SupabaseUser, SupabaseError>({
+            kind: SupabaseErrorKind.DATABASE,
+            message: 'The exchange returned no user',
+          });
+        }
+
+        return okAsync<SupabaseUser, SupabaseError>(toSupabaseUser(response.data.user));
+      },
+    );
+
+  const getCurrentUser: SupabaseService['getCurrentUser'] = () =>
+    ResultAsync.fromPromise(client.auth.getSession(), toNetworkError).andThen((response) => {
+      if (response.error !== null) {
+        return errAsync<SupabaseUser | null, SupabaseError>(toAuthFailure(response.error));
+      }
+      const session = response.data.session;
+      if (session === null) {
+        return okAsync<SupabaseUser | null, SupabaseError>(null);
+      }
+
+      return okAsync<SupabaseUser | null, SupabaseError>(toSupabaseUser(session.user));
+    });
+
+  // The local scope removes the session from this device before calling the server, which
+  // only revokes the refresh token: a failure of that call does not keep anybody signed in.
+  const signOut: SupabaseService['signOut'] = () =>
+    ResultAsync.fromPromise(client.auth.signOut({ scope: 'local' }), toNetworkError).map(
+      () => undefined,
+    );
+
+  return { callRpc, sendEmailLink, exchangeAuthCode, getCurrentUser, signOut };
 };

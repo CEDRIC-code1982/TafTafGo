@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import { getStyles } from './styles';
 import type { HomeContent, HomeViewModel } from './types';
+import { Button, ButtonVariant } from '../../../../components/Button';
 import { ScreenStateView } from '../../../../components/ScreenStateView';
 import { Skeleton } from '../../../../components/Skeleton';
 import { useTheme } from '../../../../core/theme';
@@ -41,6 +42,13 @@ export const HomeView = (props: HomeViewProps) => {
       />
       <Text style={styles.title}>{FR.home.title}</Text>
       <Text style={styles.subtitle}>{FR.home.subtitle}</Text>
+      <Button
+        isLoading={props.isSigningOut}
+        label={FR.account.signOut}
+        onPress={props.onSignOut}
+        testID={`${SCOPE}.sign_out_button`}
+        variant={ButtonVariant.TEXT}
+      />
       <StatusBar style="auto" />
     </View>
   );

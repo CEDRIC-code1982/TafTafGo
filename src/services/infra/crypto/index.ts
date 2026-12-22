@@ -1,2 +1,2 @@
 export { createCryptoService } from './cryptoService';
-export type { CryptoError, CryptoService } from './types';
+export type { CryptoError, CryptoService, WebCryptoShape, WebCryptoTarget } from './types';

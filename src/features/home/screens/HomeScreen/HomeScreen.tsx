@@ -5,5 +5,5 @@ import { useHomeViewModel } from './hooks/useHomeViewModel';
 export const HomeScreen = () => {
   const viewModel = useHomeViewModel();
 
-  return <HomeView state={viewModel.state} />;
+  return <HomeView {...viewModel} />;
 };
