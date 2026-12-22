@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.taftafgo.app",
+      "bundleIdentifier": "com.cedricpineau.taftafgo",
       "icon": {
         "light": "./assets/icon.png",
         "dark": "./assets/ios-icon-dark.png",
@@ -24,7 +24,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.taftafgo.app"
+      "package": "com.cedricpineau.taftafgo"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -33,6 +33,12 @@
       "expo-secure-store",
       "expo-font",
       "expo-localization",
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
       [
         "expo-splash-screen",
         {

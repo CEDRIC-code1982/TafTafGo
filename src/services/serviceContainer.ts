@@ -90,6 +90,12 @@ export const createServiceContainer = (params: ServiceContainerParams): ServiceC
   // giving every fake port never touches it.
   let supabaseService: SupabaseService | null = null;
   const getSupabaseService = (): SupabaseService => {
+    if (supabaseService === null) {
+      // supabase-js reads crypto.subtle when it signs in: the native module stands in for it.
+      // Should the install fail, the library falls back to its "plain" PKCE challenge, which
+      // still signs in: the error is not worth stopping the app for.
+      cryptoService.installWebCrypto();
+    }
     supabaseService ??= createSupabaseService({
       url: params.env.supabaseUrl,
       publishableKey: params.env.supabasePublishableKey,
