@@ -4,6 +4,7 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { getStyles } from './styles';
 import type { TodayContent, TodayViewModel, TripSection } from './types';
 import { Button, ButtonVariant } from '../../../../components/Button';
+import { LaunchReveal } from '../../../../components/LaunchReveal';
 import { ScreenStateView } from '../../../../components/ScreenStateView';
 import { Skeleton } from '../../../../components/Skeleton';
 import { useTheme } from '../../../../core/theme';
@@ -123,7 +124,7 @@ export const TodayView = (props: TodayViewProps) => {
         }
         testID={`${SCOPE}.scroll`}
       >
-        <View style={styles.headerContainer}>
+        <LaunchReveal order={0} style={styles.headerContainer}>
           {props.dayLabel !== null && (
             <Text style={styles.dayLabel} testID={`${SCOPE}.day_label`}>
               {props.dayLabel}
@@ -132,7 +133,7 @@ export const TodayView = (props: TodayViewProps) => {
           <Text accessibilityRole="header" style={styles.title}>
             {FR.today.title}
           </Text>
-        </View>
+        </LaunchReveal>
         {props.proposedMessage !== null && (
           <Pressable
             accessibilityLiveRegion="polite"
@@ -153,20 +154,24 @@ export const TodayView = (props: TodayViewProps) => {
             <Text style={styles.actionErrorText}>{props.actionError}</Text>
           </View>
         )}
-        <ScreenStateView
-          renderEmpty={renderEmpty}
-          renderLoading={renderLoading}
-          renderReady={renderReady}
-          scope={SCOPE}
-          state={props.state}
-        />
-        <Button
-          isLoading={props.isSigningOut}
-          label={FR.account.signOut}
-          onPress={props.onSignOut}
-          testID={`${SCOPE}.sign_out_button`}
-          variant={ButtonVariant.TEXT}
-        />
+        <LaunchReveal order={1}>
+          <ScreenStateView
+            renderEmpty={renderEmpty}
+            renderLoading={renderLoading}
+            renderReady={renderReady}
+            scope={SCOPE}
+            state={props.state}
+          />
+        </LaunchReveal>
+        <LaunchReveal order={2}>
+          <Button
+            isLoading={props.isSigningOut}
+            label={FR.account.signOut}
+            onPress={props.onSignOut}
+            testID={`${SCOPE}.sign_out_button`}
+            variant={ButtonVariant.TEXT}
+          />
+        </LaunchReveal>
       </ScrollView>
       <StatusBar style="auto" />
     </View>
