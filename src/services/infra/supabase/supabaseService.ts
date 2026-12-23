@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type AuthError, type User } from '@supabase/supabase-js';
 import { ResultAsync, errAsync, okAsync } from 'neverthrow';
 import { AppState } from 'react-native';
 
@@ -10,6 +10,12 @@ import {
   type SupabaseServiceParams,
   type SupabaseUser,
 } from './types';
+
+/** What the sign-in calls of supabase-js answer, reduced to what the app reads. */
+interface SignInResponse {
+  data: { user: User | null };
+  error: AuthError | null;
+}
 
 // PostgREST reports a request that never reached the server with status 0.
 const NO_RESPONSE_STATUS = 0;
@@ -76,22 +82,33 @@ export const createSupabaseService = (params: SupabaseServiceParams): SupabaseSe
       return okAsync<void, SupabaseError>(undefined);
     });
 
+  // Both ways of opening a session answer with the account, or with why they refused.
+  const toSignedInUser = (response: SignInResponse) => {
+    if (response.error !== null) {
+      return errAsync<SupabaseUser, SupabaseError>(toAuthFailure(response.error));
+    }
+    if (response.data.user === null) {
+      return errAsync<SupabaseUser, SupabaseError>({
+        kind: SupabaseErrorKind.DATABASE,
+        message: 'The sign-in returned no user',
+      });
+    }
+
+    return okAsync<SupabaseUser, SupabaseError>(toSupabaseUser(response.data.user));
+  };
+
   const exchangeAuthCode: SupabaseService['exchangeAuthCode'] = (code) =>
     ResultAsync.fromPromise(client.auth.exchangeCodeForSession(code), toNetworkError).andThen(
-      (response) => {
-        if (response.error !== null) {
-          return errAsync<SupabaseUser, SupabaseError>(toAuthFailure(response.error));
-        }
-        if (response.data.user === null) {
-          return errAsync<SupabaseUser, SupabaseError>({
-            kind: SupabaseErrorKind.DATABASE,
-            message: 'The exchange returned no user',
-          });
-        }
-
-        return okAsync<SupabaseUser, SupabaseError>(toSupabaseUser(response.data.user));
-      },
+      toSignedInUser,
     );
+
+  // The code of the e-mail is checked against the address alone: no PKCE proof is involved, so
+  // it works whichever device asked for it.
+  const verifyEmailOtp: SupabaseService['verifyEmailOtp'] = (email, token) =>
+    ResultAsync.fromPromise(
+      client.auth.verifyOtp({ email, token, type: 'email' }),
+      toNetworkError,
+    ).andThen(toSignedInUser);
 
   const getCurrentUser: SupabaseService['getCurrentUser'] = () =>
     ResultAsync.fromPromise(client.auth.getSession(), toNetworkError).andThen((response) => {
@@ -113,5 +130,5 @@ export const createSupabaseService = (params: SupabaseServiceParams): SupabaseSe
       () => undefined,
     );
 
-  return { callRpc, sendEmailLink, exchangeAuthCode, getCurrentUser, signOut };
+  return { callRpc, sendEmailLink, exchangeAuthCode, verifyEmailOtp, getCurrentUser, signOut };
 };

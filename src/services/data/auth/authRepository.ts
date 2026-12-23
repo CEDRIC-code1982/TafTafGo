@@ -1,4 +1,9 @@
-import { toAuthSession, toOptionalAuthSession, translateAuthError } from './mappers';
+import {
+  toAuthSession,
+  toOptionalAuthSession,
+  translateAuthError,
+  translateEmailCodeError,
+} from './mappers';
 import type { SupabaseService } from '../../infra/supabase';
 import type { AuthRepository } from '@taftafgo/domain/types';
 
@@ -16,6 +21,12 @@ export const createAuthRepository = (params: AuthRepositoryParams): AuthReposito
   const completeSignIn: AuthRepository['completeSignIn'] = (code) =>
     params.supabaseService.exchangeAuthCode(code).mapErr(translateAuthError).andThen(toAuthSession);
 
+  const verifyEmailCode: AuthRepository['verifyEmailCode'] = (email, code) =>
+    params.supabaseService
+      .verifyEmailOtp(email, code)
+      .mapErr(translateEmailCodeError)
+      .andThen(toAuthSession);
+
   const getSession: AuthRepository['getSession'] = () =>
     params.supabaseService
       .getCurrentUser()
@@ -25,5 +36,5 @@ export const createAuthRepository = (params: AuthRepositoryParams): AuthReposito
   const signOut: AuthRepository['signOut'] = () =>
     params.supabaseService.signOut().mapErr(translateAuthError);
 
-  return { sendSignInLink, completeSignIn, getSession, signOut };
+  return { sendSignInLink, completeSignIn, verifyEmailCode, getSession, signOut };
 };

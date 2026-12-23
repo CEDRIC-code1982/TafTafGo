@@ -48,6 +48,25 @@ export const SignInView = (props: SignInViewProps) => {
           <Text style={styles.caption}>{FR.signIn.sentText}</Text>
         </View>
       </View>
+      <Field
+        autoComplete="one-time-code"
+        error={props.codeError}
+        isDisabled={props.status === SignInStatus.VERIFYING}
+        keyboardType="number-pad"
+        label={FR.signIn.codeLabel}
+        maxLength={props.codeLength}
+        onChangeText={props.onChangeCode}
+        onSubmitEditing={props.onVerify}
+        testID={`${SCOPE}.code`}
+        textContentType="oneTimeCode"
+        value={props.code}
+      />
+      <Button
+        isLoading={props.status === SignInStatus.VERIFYING}
+        label={FR.signIn.verify}
+        onPress={props.onVerify}
+        testID={`${SCOPE}.verify_button`}
+      />
       <Button
         label={FR.signIn.resend}
         onPress={props.onChangeAddress}
@@ -74,9 +93,9 @@ export const SignInView = (props: SignInViewProps) => {
     </View>
   );
 
-  // Once the link is sent, its confirmation takes the place of the button.
+  // Once the code is sent, the field to type it takes the place of the button.
   const renderAction = () => {
-    if (props.status === SignInStatus.SENT) {
+    if (props.status === SignInStatus.SENT || props.status === SignInStatus.VERIFYING) {
       return renderSent();
     }
 

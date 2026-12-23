@@ -76,6 +76,7 @@ describe('createServiceContainer', () => {
     const authRepository = {
       sendSignInLink: jest.fn(),
       completeSignIn: jest.fn(),
+      verifyEmailCode: jest.fn(),
       getSession: jest.fn(),
       signOut: jest.fn(),
     };

@@ -14,6 +14,10 @@ export const createFakeSupabaseService = (): jest.Mocked<SupabaseService> => ({
     ReturnType<SupabaseService['exchangeAuthCode']>,
     Parameters<SupabaseService['exchangeAuthCode']>
   >(),
+  verifyEmailOtp: jest.fn<
+    ReturnType<SupabaseService['verifyEmailOtp']>,
+    Parameters<SupabaseService['verifyEmailOtp']>
+  >(),
   getCurrentUser: jest.fn<
     ReturnType<SupabaseService['getCurrentUser']>,
     Parameters<SupabaseService['getCurrentUser']>

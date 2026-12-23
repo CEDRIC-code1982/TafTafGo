@@ -47,6 +47,10 @@ export const createFakeAuthService = (): jest.Mocked<AuthService> => ({
     ReturnType<AuthService['completeSignIn']>,
     Parameters<AuthService['completeSignIn']>
   >(),
+  signInWithEmailCode: jest.fn<
+    ReturnType<AuthService['signInWithEmailCode']>,
+    Parameters<AuthService['signInWithEmailCode']>
+  >(),
   getSession: jest.fn<ReturnType<AuthService['getSession']>, Parameters<AuthService['getSession']>>(
     () => okAsync(null),
   ),

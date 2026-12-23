@@ -1,5 +1,6 @@
 import {
   SIGN_IN_FORM_SCHEMA,
+  toCodeErrorMessage,
   toEmailErrorMessage,
   toSendErrorMessage,
 } from '@/features/auth/screens/SignInScreen/helper';
@@ -46,5 +47,20 @@ describe('toSendErrorMessage', () => {
 
   it.each([null, { code: AuthErrorCode.INVALID_EMAIL }])('leaves %p to the field', (error) => {
     expect(toSendErrorMessage(error)).toBeUndefined();
+  });
+});
+
+describe('toCodeErrorMessage', () => {
+  it.each([
+    [AuthErrorCode.INVALID_CODE, FR.signIn.codeInvalid],
+    [AuthErrorCode.TOO_MANY_REQUESTS, FR.signIn.tooManyRequests],
+    [DomainErrorCode.OFFLINE, FR.signIn.offline],
+    [DomainErrorCode.UNEXPECTED, FR.signIn.signInFailed],
+  ])('explains %p', (code, message) => {
+    expect(toCodeErrorMessage({ code })).toBe(message);
+  });
+
+  it('says nothing before any attempt', () => {
+    expect(toCodeErrorMessage(null)).toBeUndefined();
   });
 });

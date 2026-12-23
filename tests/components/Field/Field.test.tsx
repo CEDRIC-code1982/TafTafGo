@@ -30,6 +30,12 @@ describe('Field', () => {
     expect(screen.queryByText('Un lien valable 15 minutes.')).toBeNull();
   });
 
+  it('caps the length of the input when asked to', async () => {
+    await renderField({ maxLength: 6 });
+
+    expect(screen.getByTestId('sign_in.email_input')).toHaveProp('maxLength', 6);
+  });
+
   it('hands every change of the value, then the end of the input', async () => {
     const onChangeText = jest.fn();
     const onBlur = jest.fn();
