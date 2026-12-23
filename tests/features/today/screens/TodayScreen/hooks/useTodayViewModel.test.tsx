@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { err, errAsync, okAsync, ResultAsync } from 'neverthrow';
 
 import {
+  aLocalDate,
   createAccountStateWrapper,
   createFakeServices,
   createStateWrapper,
@@ -47,6 +48,18 @@ describe('useTodayViewModel', () => {
 
     const { result } = await renderHook(() => useTodayViewModel(), { wrapper });
 
+    await waitFor(() => expect(result.current.state.status).toBe(ScreenStatus.EMPTY));
+    expect(result.current.proposedMessage).toBeNull();
+  });
+
+  it('confirms the day of the trip just offered', async () => {
+    const { wrapper } = createAccountStateWrapper();
+
+    const { result } = await renderHook(() => useTodayViewModel(aLocalDate('2026-12-21')), {
+      wrapper,
+    });
+
+    expect(result.current.proposedMessage).toBe('Trajet proposé pour lundi 21 décembre.');
     await waitFor(() => expect(result.current.state.status).toBe(ScreenStatus.EMPTY));
   });
 

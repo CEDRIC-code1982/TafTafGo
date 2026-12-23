@@ -5,11 +5,14 @@ import { createTripRepository } from '@/services/data/trip';
 import { SupabaseErrorKind } from '@/services/infra/supabase';
 import {
   DomainErrorCode,
+  toGroupId,
   toLocalDate,
+  toMoney,
   toTripId,
   TripErrorCode,
   type LocalDate,
   type TripId,
+  type TripProposal,
 } from '@taftafgo/domain/types';
 
 const TRIP_ID = '0c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f';
@@ -139,6 +142,53 @@ describe('tripRepository', () => {
       ['INVALID_PERIOD', DomainErrorCode.UNEXPECTED],
     ])('translates %s', async (message, code) => {
       const result = await createRepositoryRaising(message).leave(aTripId());
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code });
+    });
+  });
+
+  describe('create', () => {
+    const proposal: TripProposal = {
+      groupId: toGroupId(GROUP_ID)._unsafeUnwrap(),
+      date: aDate('2026-12-24'),
+      departureTime: '08:00',
+      returnTime: '18:00',
+      priceCents: toMoney(800)._unsafeUnwrap(),
+      seats: 3,
+    };
+
+    it('calls create_trip with the proposal and returns the id of the trip', async () => {
+      const { supabaseService, tripRepository } = createRepositoryAnswering(TRIP_ID);
+
+      const result = await tripRepository.create(proposal);
+
+      expect(supabaseService.callRpc).toHaveBeenCalledWith('create_trip', {
+        p_group_id: GROUP_ID,
+        p_date: '2026-12-24',
+        p_price_cents: 800,
+        p_seats: 3,
+        p_departure_time: '08:00',
+        p_return_time: '18:00',
+      });
+      expect(result._unsafeUnwrap()).toBe(TRIP_ID);
+    });
+
+    it('reads an answer that is not an id as unexpected', async () => {
+      const { tripRepository } = createRepositoryAnswering({ trip_id: TRIP_ID });
+
+      const result = await tripRepository.create(proposal);
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code: DomainErrorCode.UNEXPECTED });
+    });
+
+    it.each([
+      ['ALREADY_DRIVING', TripErrorCode.ALREADY_DRIVING],
+      ['ALREADY_RIDING', TripErrorCode.ALREADY_RIDING],
+      ['TRIP_PAST', TripErrorCode.TRIP_PAST],
+      ['NOT_MEMBER', DomainErrorCode.FORBIDDEN],
+      ['INVALID_TRIP_PRICE', DomainErrorCode.UNEXPECTED],
+    ])('translates %s', async (message, code) => {
+      const result = await createRepositoryRaising(message).create(proposal);
 
       expect(result._unsafeUnwrapErr()).toEqual({ code });
     });

@@ -14,6 +14,10 @@ export const MAX_TRIP_PRICE_CENTS = 3000;
 /** Driver included. */
 export const MAX_TRIP_PARTICIPANTS = 9;
 
+/** Passenger seats a driver offers, the driver's excluded (checked again by the server). */
+export const MIN_TRIP_SEATS = 1;
+export const MAX_TRIP_SEATS = MAX_TRIP_PARTICIPANTS - 1;
+
 /** A period of trips read at once runs over 31 days at most (checked again by the server). */
 export const MAX_TRIP_PERIOD_DAYS = 31;
 
@@ -29,6 +33,10 @@ export const TripErrorCode = {
   NOT_ON_TRIP: 'notOnTrip',
   /** The day of the trip is over: what the month will settle no longer changes. */
   TRIP_PAST: 'tripPast',
+  /** The caller already drives a trip that day, in one of their groups. */
+  ALREADY_DRIVING: 'alreadyDriving',
+  /** The caller already rides a trip that day as a passenger, in one of their groups. */
+  ALREADY_RIDING: 'alreadyRiding',
 } as const;
 export type TripErrorCode = (typeof TripErrorCode)[keyof typeof TripErrorCode];
 
@@ -90,6 +98,28 @@ export interface TripSplitPreview {
   isEven: boolean;
 }
 
+/**
+ * What each participant would pay once every seat is taken: the driver's share
+ * as well, which the driver sees before offering the trip.
+ */
+export interface FullCarPreview extends TripSplitPreview {
+  driverShareCents: Money;
+}
+
+/**
+ * A trip the signed-in user offers to drive. Times are 'HH:MM' in the group's
+ * time zone, the return after the departure.
+ */
+export interface TripProposal {
+  groupId: GroupId;
+  date: LocalDate;
+  departureTime: string;
+  returnTime: string;
+  priceCents: Money;
+  /** Passenger seats, the driver's excluded. */
+  seats: number;
+}
+
 /** A trip with what a screen needs to show it at a glance. */
 export interface TripOverview extends Trip {
   freeSeats: number;
@@ -106,6 +136,8 @@ export interface TripRepository {
   join: (tripId: TripId) => ResultAsync<void, TripError>;
   /** Gives up the seat of the signed-in user, outbound and return alike. */
   leave: (tripId: TripId) => ResultAsync<void, TripError>;
+  /** Offers a trip driven by the signed-in user; returns its id. */
+  create: (proposal: TripProposal) => ResultAsync<TripId, TripError>;
 }
 
 export interface TripServiceParams {
@@ -117,4 +149,8 @@ export interface TripService {
   listTrips: (from: LocalDate, to: LocalDate) => ResultAsync<TripOverview[], TripError>;
   joinTrip: (tripId: TripId) => ResultAsync<void, TripError>;
   leaveTrip: (tripId: TripId) => ResultAsync<void, TripError>;
+  /** What each participant would pay at this price once the seats are all taken. */
+  previewFullCar: (priceCents: Money, seats: number) => Result<FullCarPreview, TripError>;
+  /** Checks the proposal, then offers the trip; the server checks the day and the driver. */
+  proposeTrip: (proposal: TripProposal) => ResultAsync<TripId, TripError>;
 }

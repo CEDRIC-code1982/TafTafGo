@@ -1,9 +1,13 @@
-import { listMyTripsResponseSchema, voidResponseSchema } from './apiSchemas';
+import {
+  createTripResponseSchema,
+  listMyTripsResponseSchema,
+  voidResponseSchema,
+} from './apiSchemas';
 import { toTrips } from './mappers';
 import { TRIP_SERVER_ERRORS, TripRpc } from './tables';
 import type { SupabaseService } from '../../infra/supabase';
 import { callRpc } from '../shared/callRpc';
-import type { TripRepository } from '@taftafgo/domain/types';
+import { toTripId, type TripRepository } from '@taftafgo/domain/types';
 
 export interface TripRepositoryParams {
   supabaseService: SupabaseService;
@@ -41,5 +45,21 @@ export const createTripRepository = (params: TripRepositoryParams): TripReposito
       serverErrors,
     }).map(() => undefined);
 
-  return { listBetween, join, leave };
+  const create: TripRepository['create'] = (proposal) =>
+    callRpc({
+      supabaseService,
+      name: TripRpc.CREATE,
+      args: {
+        p_group_id: proposal.groupId,
+        p_date: proposal.date,
+        p_price_cents: proposal.priceCents,
+        p_seats: proposal.seats,
+        p_departure_time: proposal.departureTime,
+        p_return_time: proposal.returnTime,
+      },
+      schema: createTripResponseSchema,
+      serverErrors,
+    }).andThen(toTripId);
+
+  return { listBetween, join, leave, create };
 };

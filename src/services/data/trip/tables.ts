@@ -5,14 +5,17 @@ export const TripRpc = {
   LIST_MINE: 'list_my_trips',
   JOIN: 'join_trip',
   LEAVE: 'leave_trip',
+  CREATE: 'create_trip',
 } as const;
 export type TripRpc = (typeof TripRpc)[keyof typeof TripRpc];
 
 /**
- * Exceptions the trip functions raise, as domain codes. INVALID_PERIOD is left
- * out on purpose: the trip service checks the period before calling, so it can
- * only mean a bug and reads as unexpected. A trip of another group is reported
- * as missing by the server, and reads as not found.
+ * Exceptions the trip functions raise, as domain codes. INVALID_PERIOD,
+ * INVALID_TRIP_DATE, INVALID_TRIP_PRICE, INVALID_SEATS and INVALID_TRIP_TIMES
+ * are left out on purpose: the trip service checks the period and the proposal
+ * before calling, so they can only mean a bug and read as unexpected. A trip of
+ * another group is reported as missing by the server, and reads as not found;
+ * offering a trip in a group the caller left reads as forbidden.
  */
 export const TRIP_SERVER_ERRORS: ReadonlyMap<string, TripErrorCode | DomainErrorCode> = new Map<
   string,
@@ -22,4 +25,7 @@ export const TRIP_SERVER_ERRORS: ReadonlyMap<string, TripErrorCode | DomainError
   ['NOT_ON_TRIP', TripErrorCode.NOT_ON_TRIP],
   ['TRIP_NOT_FOUND', DomainErrorCode.NOT_FOUND],
   ['TRIP_PAST', TripErrorCode.TRIP_PAST],
+  ['ALREADY_DRIVING', TripErrorCode.ALREADY_DRIVING],
+  ['ALREADY_RIDING', TripErrorCode.ALREADY_RIDING],
+  ['NOT_MEMBER', DomainErrorCode.FORBIDDEN],
 ]);

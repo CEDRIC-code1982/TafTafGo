@@ -1,18 +1,20 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { isValidElement } from 'react';
+import { isValidElement, type ComponentProps } from 'react';
 import type { RefreshControlProps } from 'react-native';
 
 import { aTripOverview } from '../../../../utils/tripFixtures';
 import { toTodayContent } from '@/features/today/screens/TodayScreen/helper';
 import { TodayView } from '@/features/today/screens/TodayScreen/TodayView';
-import type { TodayViewModel } from '@/features/today/screens/TodayScreen/types';
 import { ScreenStatus } from '@/types/screenState';
 import { DomainErrorCode, toGroupId, toTripId } from '@taftafgo/domain/types';
 
-const aViewModel = (overrides: Partial<TodayViewModel> = {}): TodayViewModel => ({
+type TodayViewProps = ComponentProps<typeof TodayView>;
+
+const aViewModel = (overrides: Partial<TodayViewProps> = {}): TodayViewProps => ({
   dayLabel: 'Vendredi 18 décembre',
   state: { status: ScreenStatus.READY, data: toTodayContent([aTripOverview()]) },
   actionError: null,
+  proposedMessage: null,
   pendingTripId: null,
   isRefreshing: false,
   isSigningOut: false,
@@ -20,6 +22,8 @@ const aViewModel = (overrides: Partial<TodayViewModel> = {}): TodayViewModel => 
   onJoin: jest.fn(),
   onLeave: jest.fn(),
   onSignOut: jest.fn(),
+  onPropose: jest.fn(),
+  onDismissProposed: jest.fn(),
   ...overrides,
 });
 
@@ -45,6 +49,35 @@ describe('TodayView', () => {
     await render(<TodayView {...aViewModel({ state: { status: ScreenStatus.EMPTY } })} />);
 
     expect(screen.getByTestId('today.empty')).toHaveTextContent(/Personne ne roule aujourd’hui/);
+  });
+
+  it('offers to drive, from an empty day as from a day with cars', async () => {
+    const emptyDay = aViewModel({ state: { status: ScreenStatus.EMPTY } });
+    await render(<TodayView {...emptyDay} />);
+    await fireEvent.press(screen.getByTestId('today.drive_button'));
+    expect(emptyDay.onPropose).toHaveBeenCalledTimes(1);
+
+    const dayWithCars = aViewModel();
+    await render(<TodayView {...dayWithCars} />);
+    await fireEvent.press(screen.getByTestId('today.drive_button'));
+    expect(dayWithCars.onPropose).toHaveBeenCalledTimes(1);
+  });
+
+  it('confirms the trip just offered, until the user taps the banner', async () => {
+    const viewModel = aViewModel({ proposedMessage: 'Trajet proposé pour lundi 21 décembre.' });
+    await render(<TodayView {...viewModel} />);
+
+    const banner = screen.getByTestId('today.proposed_banner_button');
+    expect(banner).toHaveTextContent('Trajet proposé pour lundi 21 décembre.');
+    await fireEvent.press(banner);
+
+    expect(viewModel.onDismissProposed).toHaveBeenCalled();
+  });
+
+  it('shows no confirmation when no trip was just offered', async () => {
+    await render(<TodayView {...aViewModel()} />);
+
+    expect(screen.queryByTestId('today.proposed_banner_button')).toBeNull();
   });
 
   it('shows the cars of the day and gets the user in a car', async () => {

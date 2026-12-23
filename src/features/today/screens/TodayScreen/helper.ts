@@ -137,6 +137,8 @@ export const toActionErrorMessage = (error: TripError): string | null => {
       return FR.today.tripFull;
     case TripErrorCode.TRIP_PAST:
       return FR.today.tripPast;
+    case TripErrorCode.ALREADY_DRIVING:
+      return FR.today.alreadyDriving;
     case DomainErrorCode.OFFLINE:
       return FR.today.offline;
     case TripErrorCode.ALREADY_ON_TRIP:
