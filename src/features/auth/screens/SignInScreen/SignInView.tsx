@@ -7,6 +7,7 @@ import { SignInStatus, type SignInViewModel } from './types';
 import { AppMark } from '../../../../components/AppMark';
 import { Button, ButtonVariant } from '../../../../components/Button';
 import { Field } from '../../../../components/Field';
+import { LaunchReveal } from '../../../../components/LaunchReveal';
 import { useTheme } from '../../../../core/theme';
 import { FR } from '../../../../locales';
 
@@ -108,14 +109,14 @@ export const SignInView = (props: SignInViewProps) => {
       style={styles.mainContainer}
       testID={`${SCOPE}.screen`}
     >
-      <View style={styles.introContainer}>
+      <LaunchReveal order={0} style={styles.introContainer}>
         <AppMark size={MARK_SIZE} />
         <Text accessibilityRole="header" style={styles.title}>
           {FR.signIn.title}
         </Text>
         <Text style={styles.subtitle}>{FR.signIn.subtitle}</Text>
-      </View>
-      <View style={styles.formContainer}>
+      </LaunchReveal>
+      <LaunchReveal order={1} style={styles.formContainer}>
         <Field
           autoComplete="email"
           error={props.emailError}
@@ -130,7 +131,7 @@ export const SignInView = (props: SignInViewProps) => {
           value={props.email}
         />
         {renderAction()}
-      </View>
+      </LaunchReveal>
       <StatusBar style="light" />
     </KeyboardAvoidingView>
   );

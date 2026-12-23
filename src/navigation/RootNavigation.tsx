@@ -82,13 +82,18 @@ const SignedInNavigator = () => {
   );
 };
 
+interface RootNavigationProps {
+  /** The session is known and the first screen is mounted: the splash can open on it. */
+  onReady?: () => void;
+}
+
 /**
  * Root of the navigation. The screens depend on the session: signed out, only sign-in and the
  * screen its link opens exist; signed in, only the app's screens, whose account queries never
  * run while signed out. Signing in or out swaps them without any navigation call. Nothing shows
  * until the session is known, so that a link that opened the app reaches the right screen.
  */
-export const RootNavigation = () => {
+export const RootNavigation = (props: RootNavigationProps) => {
   const session = useSession();
 
   if (session.data === undefined && !session.isError) {
@@ -97,5 +102,9 @@ export const RootNavigation = () => {
   const isSignedIn = session.data !== undefined && session.data !== null;
   const navigator = isSignedIn ? <SignedInNavigator /> : <SignedOutNavigator />;
 
-  return <NavigationContainer linking={LINKING}>{navigator}</NavigationContainer>;
+  return (
+    <NavigationContainer linking={LINKING} onReady={props.onReady}>
+      {navigator}
+    </NavigationContainer>
+  );
 };

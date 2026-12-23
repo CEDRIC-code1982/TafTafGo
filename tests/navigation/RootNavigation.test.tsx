@@ -33,6 +33,28 @@ describe('RootNavigation', () => {
     expect(await screen.findByTestId('sign_in.screen')).toBeTruthy();
   });
 
+  it('tells when its first screen is mounted, for the splash to open on it', async () => {
+    const onReady = jest.fn();
+    const { wrapper } = createAuthStateWrapper();
+
+    await render(<RootNavigation onReady={onReady} />, { wrapper });
+    await screen.findByTestId('sign_in.screen');
+
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not ready while the session is unknown', async () => {
+    const onReady = jest.fn();
+    const { authService, wrapper } = createAuthStateWrapper();
+    // A session that is never read.
+    authService.getSession.mockReturnValue(new ResultAsync(new Promise(() => undefined)));
+
+    await render(<RootNavigation onReady={onReady} />, { wrapper });
+
+    expect(onReady).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('sign_in.screen')).toBeNull();
+  });
+
   it('waits for the account of a signed-in user', async () => {
     const { profileService, wrapper } = createAccountStateWrapper();
     // A profile request that never answers.
