@@ -13,6 +13,7 @@ import {
   type GroupService,
   type LocalDate,
   type ProfileService,
+  type TripService,
 } from '@taftafgo/domain/types';
 
 /** A local date for tests, from a string known to be valid. */
@@ -93,6 +94,14 @@ export const createFakeProfileService = (): jest.Mocked<ProfileService> => ({
   >(),
 });
 
+/** A trip service whose every method is a mock without implementation. */
+export const createFakeTripService = (): jest.Mocked<TripService> => ({
+  splitCost: jest.fn<ReturnType<TripService['splitCost']>, Parameters<TripService['splitCost']>>(),
+  listTrips: jest.fn<ReturnType<TripService['listTrips']>, Parameters<TripService['listTrips']>>(),
+  joinTrip: jest.fn<ReturnType<TripService['joinTrip']>, Parameters<TripService['joinTrip']>>(),
+  leaveTrip: jest.fn<ReturnType<TripService['leaveTrip']>, Parameters<TripService['leaveTrip']>>(),
+});
+
 /**
  * A service container whose ports and services are fakes: only the clock is given, plus the auth
  * service and the query cache store when a test needs them set up.
@@ -107,7 +116,7 @@ export const createFakeServices = (
   entitlements: { canUse: jest.fn() },
   groupService: createFakeGroupService(),
   profileService: createFakeProfileService(),
-  tripService: { splitCost: jest.fn() },
+  tripService: createFakeTripService(),
   queryCacheStorage,
 });
 
@@ -147,8 +156,9 @@ export const createAuthStateWrapper = () => {
 };
 
 /**
- * The state layer over fake services, with the auth, profile and group services the test sets
- * up: by default someone is signed in, has a first name and belongs to no group.
+ * The state layer over fake services, with the auth, profile, group and trip services the test
+ * sets up: by default someone is signed in, has a first name, belongs to no group and sees no
+ * trip.
  */
 export const createAccountStateWrapper = () => {
   const authService = createFakeAuthService();
@@ -157,12 +167,21 @@ export const createAccountStateWrapper = () => {
   profileService.getMyProfile.mockReturnValue(okAsync({ firstName: 'Léa' }));
   const groupService = createFakeGroupService();
   groupService.listMyGroups.mockReturnValue(okAsync([]));
+  const tripService = createFakeTripService();
+  tripService.listTrips.mockReturnValue(okAsync([]));
   const clock: Clock = { today: () => ok(aLocalDate('2026-12-18')) };
   const services: ServiceContainer = {
     ...createFakeServices(clock, createMemoryStorage(), authService),
     groupService,
     profileService,
+    tripService,
   };
 
-  return { authService, groupService, profileService, wrapper: createStateWrapper(services) };
+  return {
+    authService,
+    groupService,
+    profileService,
+    tripService,
+    wrapper: createStateWrapper(services),
+  };
 };

@@ -25,3 +25,4 @@ export {
 export { useMyProfile, useSetFirstName } from './profile';
 export { mapScreenState, toScreenState } from './screenState';
 export { StateProvider } from './StateProvider';
+export { useJoinTrip, useLeaveTrip, useTrips, type TripPeriod } from './trip';

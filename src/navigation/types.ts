@@ -10,5 +10,6 @@ export type RootStackParamList = {
   CreateGroup: undefined;
   /** The group just created, with its invitation code to share. */
   GroupCreated: undefined;
-  Home: undefined;
+  /** The trips of the day, the first screen of a member of a group. */
+  Today: undefined;
 };

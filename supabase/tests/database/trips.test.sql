@@ -29,8 +29,8 @@ insert into member (mbr_id, mbr_group_id, mbr_user_id, mbr_role, mbr_joined_at, 
   ('b0000000-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000001', '44444444-4444-4444-4444-444444444444', 'ADMIN', '2026-09-01', null);
 
 -- Alice drives trip 1 (2 seats) in group A.
-insert into trip (trp_id, trp_group_id, trp_driver_id, trp_date, trp_price_cents, trp_seats) values
-  ('c1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', '2026-12-21', 800, 2);
+insert into trip (trp_id, trp_group_id, trp_driver_id, trp_date, trp_price_cents, trp_seats, trp_departure_time, trp_return_time) values
+  ('c1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', '2026-12-21', 800, 2, '08:00', '18:00');
 
 -- ---------------------------------------------------------------------------
 -- Signed out
@@ -40,7 +40,7 @@ set local request.jwt.claim.sub to '';
 set local request.jwt.claims to '';
 
 select throws_ok(
-  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 800, 3) $$,
+  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 800, 3, '08:00', '18:00') $$,
   'P0001', 'NOT_AUTHENTICATED',
   'offering a trip requires a signed-in user'
 );
@@ -59,7 +59,7 @@ set local request.jwt.claim.sub to '55555555-5555-5555-5555-555555555555';
 set local request.jwt.claims to '{"sub":"55555555-5555-5555-5555-555555555555","role":"authenticated"}';
 
 select throws_ok(
-  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 800, 3) $$,
+  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 800, 3, '08:00', '18:00') $$,
   'P0001', 'NOT_MEMBER',
   'a user outside the group cannot offer a trip in it'
 );
@@ -69,7 +69,7 @@ set local request.jwt.claim.sub to '33333333-3333-3333-3333-333333333333';
 set local request.jwt.claims to '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}';
 
 select throws_ok(
-  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 800, 3) $$,
+  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 800, 3, '08:00', '18:00') $$,
   'P0001', 'NOT_MEMBER',
   'a former member cannot offer a trip in the group'
 );
@@ -79,54 +79,54 @@ set local request.jwt.claim.sub to '11111111-1111-1111-1111-111111111111';
 set local request.jwt.claims to '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
 
 select throws_ok(
-  $$ select public.create_trip('bbbbbbbb-0000-0000-0000-000000000001', '2026-12-22', 800, 3) $$,
+  $$ select public.create_trip('bbbbbbbb-0000-0000-0000-000000000001', '2026-12-22', 800, 3, '08:00', '18:00') $$,
   'P0001', 'NOT_MEMBER',
   'a member of a group cannot offer a trip in another group'
 );
 
 select throws_ok(
-  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', null, 800, 3) $$,
+  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', null, 800, 3, '08:00', '18:00') $$,
   'P0001', 'INVALID_TRIP_DATE',
   'a trip has a date'
 );
 
 select throws_ok(
-  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 99, 3) $$,
+  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 99, 3, '08:00', '18:00') $$,
   'P0001', 'INVALID_TRIP_PRICE',
   'a trip costs 1 € at least'
 );
 
 select throws_ok(
-  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 3001, 3) $$,
+  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 3001, 3, '08:00', '18:00') $$,
   'P0001', 'INVALID_TRIP_PRICE',
   'a trip costs 30 € at most'
 );
 
 select throws_ok(
-  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', null, 3) $$,
+  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', null, 3, '08:00', '18:00') $$,
   'P0001', 'INVALID_TRIP_PRICE',
   'a trip has a price'
 );
 
 select throws_ok(
-  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 800, 0) $$,
+  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 800, 0, '08:00', '18:00') $$,
   'P0001', 'INVALID_SEATS',
   'a trip offers one passenger seat at least'
 );
 
 select throws_ok(
-  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 800, 9) $$,
+  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 800, 9, '08:00', '18:00') $$,
   'P0001', 'INVALID_SEATS',
   'a trip offers 8 passenger seats at most: 9 participants with the driver'
 );
 
 select lives_ok(
-  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 100, 1) $$,
+  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 100, 1, '08:00', '18:00') $$,
   'a trip at 1 € with one seat is accepted'
 );
 
 select lives_ok(
-  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-23', 3000, 8) $$,
+  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-23', 3000, 8, '08:00', '18:00') $$,
   'a trip at 30 € with 8 seats is accepted'
 );
 
@@ -150,7 +150,7 @@ select results_eq(
 -- The returned id is kept in a setting: a statement does not see the rows that
 -- a function it calls inserts.
 select lives_ok(
-  $$ select set_config('test.trip_id', public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-24', 800, 3)::text, true) $$,
+  $$ select set_config('test.trip_id', public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-24', 800, 3, '08:00', '18:00')::text, true) $$,
   'a member offers a trip'
 );
 
@@ -251,8 +251,8 @@ reset role;
 
 select throws_ok(
   $$
-    insert into trip (trp_group_id, trp_driver_id, trp_date, trp_price_cents, trp_seats)
-    values ('aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', '2026-12-22', 99, 3)
+    insert into trip (trp_group_id, trp_driver_id, trp_date, trp_price_cents, trp_seats, trp_departure_time, trp_return_time)
+    values ('aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', '2026-12-22', 99, 3, '08:00', '18:00')
   $$,
   '23514', null,
   'no trip below 1 €, whoever writes it'
@@ -260,8 +260,8 @@ select throws_ok(
 
 select throws_ok(
   $$
-    insert into trip (trp_group_id, trp_driver_id, trp_date, trp_price_cents, trp_seats)
-    values ('aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', '2026-12-22', 3001, 3)
+    insert into trip (trp_group_id, trp_driver_id, trp_date, trp_price_cents, trp_seats, trp_departure_time, trp_return_time)
+    values ('aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', '2026-12-22', 3001, 3, '08:00', '18:00')
   $$,
   '23514', null,
   'no trip above 30 €, whoever writes it'
@@ -269,8 +269,8 @@ select throws_ok(
 
 select throws_ok(
   $$
-    insert into trip (trp_group_id, trp_driver_id, trp_date, trp_price_cents, trp_seats)
-    values ('aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', '2026-12-22', 800, 9)
+    insert into trip (trp_group_id, trp_driver_id, trp_date, trp_price_cents, trp_seats, trp_departure_time, trp_return_time)
+    values ('aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', '2026-12-22', 800, 9, '08:00', '18:00')
   $$,
   '23514', null,
   'no trip with more than 8 passenger seats, whoever writes it'
@@ -278,8 +278,8 @@ select throws_ok(
 
 select throws_ok(
   $$
-    insert into trip (trp_group_id, trp_driver_id, trp_date, trp_price_cents, trp_seats)
-    values ('aaaaaaaa-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', '2026-12-22', 800, 3)
+    insert into trip (trp_group_id, trp_driver_id, trp_date, trp_price_cents, trp_seats, trp_departure_time, trp_return_time)
+    values ('aaaaaaaa-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', '2026-12-22', 800, 3, '08:00', '18:00')
   $$,
   '23503', null,
   'the driver of a trip belongs to the group of the trip'
@@ -325,7 +325,7 @@ reset role;
 set local role anon;
 
 select throws_ok(
-  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 800, 3) $$,
+  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 800, 3, '08:00', '18:00') $$,
   '42501', null,
   'an anonymous client cannot offer a trip'
 );

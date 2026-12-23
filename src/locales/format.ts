@@ -1,4 +1,4 @@
-import type { LocalDate } from '@taftafgo/domain/types';
+import type { LocalDate, Money } from '@taftafgo/domain/types';
 
 // A local date has no time zone: read at midnight UTC and formatted in UTC, it keeps its day.
 const DAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {
@@ -11,6 +11,15 @@ const DAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {
 const TIME_FORMAT = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
 const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
+
+// Whole euros only: the cents are appended as written, never computed.
+const EURO_FORMAT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+
+// Cents shown after the comma, always 2 digits.
+const CENT_DIGITS = 2;
+
+// A no-break space keeps the euro sign on the line of its amount.
+const EURO_SIGN = '\u00a0€';
 
 // An invitation code reads as two blocks of 4 characters.
 const CODE_BLOCK_LENGTH = 4;
@@ -30,6 +39,18 @@ export const formatTime = (date: Date): string => {
 /** « 30 décembre »: the day of an instant on the device, e.g. when an invitation expires. */
 export const formatDate = (date: Date): string => {
   return DATE_FORMAT.format(date);
+};
+
+/**
+ * « 8,00 € »: an amount in cents, for display only. The digits are split as text rather than
+ * divided, so that no float ever stands for an amount (cents rule).
+ */
+export const formatMoney = (amount: Money): string => {
+  const digits = String(amount).padStart(CENT_DIGITS + 1, '0');
+  const euros = Number(digits.slice(0, -CENT_DIGITS));
+  const cents = digits.slice(-CENT_DIGITS);
+
+  return `${EURO_FORMAT.format(euros)},${cents}${EURO_SIGN}`;
 };
 
 /** « K7QM-4XRP »: an invitation code, or the start of one, as it reads and is typed. */

@@ -1,0 +1,93 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { ChipVariant } from '@/components/Chip';
+import { TripAction, TripCard, type TripCardItem } from '@/features/today/components/TripCard';
+
+const CARD = 'today.trip_trip-1';
+
+const anItem = (overrides: Partial<TripCardItem> = {}): TripCardItem => ({
+  id: 'trip-1',
+  title: 'Léa conduit',
+  times: 'Départ 08:05 · retour 17:45',
+  driver: { id: 'lea', initial: 'L', name: 'Léa' },
+  isMine: false,
+  chip: null,
+  passengers: [{ id: 'tom', initial: 'T', name: 'Tom' }],
+  freeSeatCount: 2,
+  seatsLabel: '2 places libres',
+  cost: { text: '8,00\u00a0€ le trajet' },
+  action: TripAction.JOIN,
+  actionLabel: 'Monter dans la voiture de Léa',
+  ...overrides,
+});
+
+const renderCard = async (item: TripCardItem, isPending = false) => {
+  const onJoin = jest.fn();
+  const onLeave = jest.fn();
+  await render(
+    <TripCard isPending={isPending} item={item} onJoin={onJoin} onLeave={onLeave} scope="today" />,
+  );
+
+  return { onJoin, onLeave };
+};
+
+describe('TripCard', () => {
+  it('shows who drives, who rides, the free seats and the price', async () => {
+    await renderCard(anItem());
+
+    expect(screen.getByTestId(`${CARD}.title`)).toHaveTextContent('Léa conduit');
+    expect(screen.getByText('Départ 08:05 · retour 17:45')).toBeTruthy();
+    expect(screen.getByLabelText('Léa')).toBeTruthy();
+    expect(screen.getByTestId(`${CARD}.passenger_tom`)).toHaveTextContent('T');
+    expect(screen.getByTestId(`${CARD}.seats_label`)).toHaveTextContent('2 places libres');
+    expect(screen.getByTestId(`${CARD}.cost`)).toHaveTextContent('8,00\u00a0€ le trajet');
+    expect(screen.queryByTestId(`${CARD}.chip`)).toBeNull();
+  });
+
+  it('gets the user in on « Monter », a button named after the driver', async () => {
+    const { onJoin, onLeave } = await renderCard(anItem());
+
+    await fireEvent.press(screen.getByTestId(`${CARD}.join_button`));
+
+    expect(onJoin).toHaveBeenCalled();
+    expect(onLeave).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Monter dans la voiture de Léa')).toBeTruthy();
+  });
+
+  it('gets the user out of their car on « Me retirer », and shows the split in full', async () => {
+    const item = anItem({
+      isMine: true,
+      chip: { label: 'Ta voiture', variant: ChipVariant.PASSENGER },
+      cost: { text: '8,00\u00a0€ ÷ 4 = ', emphasis: '2,00\u00a0€ chacun' },
+      action: TripAction.LEAVE,
+      actionLabel: 'Me retirer de la voiture de Léa',
+    });
+    const { onJoin, onLeave } = await renderCard(item);
+
+    await fireEvent.press(screen.getByTestId(`${CARD}.leave_button`));
+
+    expect(onLeave).toHaveBeenCalled();
+    expect(onJoin).not.toHaveBeenCalled();
+    expect(screen.getByTestId(`${CARD}.chip`)).toHaveTextContent('Ta voiture');
+    expect(screen.getByTestId(`${CARD}.cost`)).toHaveTextContent(
+      '8,00\u00a0€ ÷ 4 = 2,00\u00a0€ chacun',
+    );
+  });
+
+  it('shows no button on a full car, nor on the car the user drives', async () => {
+    await renderCard(anItem({ action: TripAction.NONE, freeSeatCount: 0, seatsLabel: 'Complet' }));
+
+    expect(screen.queryByTestId(`${CARD}.join_button`)).toBeNull();
+    expect(screen.queryByTestId(`${CARD}.leave_button`)).toBeNull();
+    expect(screen.getByTestId(`${CARD}.seats_label`)).toHaveTextContent('Complet');
+  });
+
+  it('spins and ignores presses while its action is under way', async () => {
+    const { onJoin } = await renderCard(anItem(), true);
+
+    await fireEvent.press(screen.getByTestId(`${CARD}.join_button`));
+
+    expect(screen.getByTestId(`${CARD}.join_button.spinner`)).toBeTruthy();
+    expect(onJoin).not.toHaveBeenCalled();
+  });
+});
