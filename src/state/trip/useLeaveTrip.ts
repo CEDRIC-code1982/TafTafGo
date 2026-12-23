@@ -6,10 +6,10 @@ import { useServices } from '../StateProvider';
 import type { TripError, TripId } from '@taftafgo/domain/types';
 
 /**
- * Gives up a seat on a trip, on its day at the latest. The mutation stays pending until the trips
- * are loaded again, so that the button keeps spinning until the card no longer shows the seat.
- * The trips are loaded again on a failure too: a trip that is over or a seat already given up
- * must show it.
+ * Gives up a seat on a trip, before it leaves at the latest. The mutation stays pending until the
+ * trips are loaded again, so that the button keeps spinning until the card no longer shows the
+ * seat. The trips are loaded again on a failure too: a trip that has left or a seat already given
+ * up must show it.
  */
 export const useLeaveTrip = (): UseMutationResult<void, TripError, TripId> => {
   const services = useServices();

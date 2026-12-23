@@ -46,11 +46,11 @@ insert into member (mbr_id, mbr_group_id, mbr_user_id, mbr_role, mbr_joined_at, 
   ('d0000000-0000-0000-0000-000000000001', 'dddddddd-0000-0000-0000-000000000001', '44444444-4444-4444-4444-444444444444', 'ADMIN', '2026-09-01', null);
 
 -- Tomorrow in group A: Bob drives Alice, Chloé drives nobody yet.
--- Today in group B: Erin drives nobody yet.
+-- Tonight in group B: Erin drives nobody yet.
 insert into trip (trp_id, trp_group_id, trp_driver_id, trp_date, trp_price_cents, trp_seats, trp_departure_time, trp_return_time) values
   ('e1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000002', current_setting('test.today')::date + 1, 800, 3, '08:00', '18:00'),
   ('e1000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000003', current_setting('test.today')::date + 1, 800, 3, '08:00', '18:00'),
-  ('e2000000-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000002', current_setting('test.today')::date, 600, 3, '08:00', '18:00');
+  ('e2000000-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000002', current_setting('test.today')::date, 600, 3, '23:00', '23:30');
 
 insert into trip_member (tmb_trip_id, tmb_group_id, tmb_member_id) values
   ('e1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001');

@@ -10,6 +10,7 @@ import {
   TripErrorCode,
   type FullCarPreview,
   type Trip,
+  type TripAttendance,
   type TripError,
   type TripOverview,
   type TripService,
@@ -17,10 +18,11 @@ import {
   type TripShare,
   type TripSplitPreview,
   type TripTerms,
+  type TripValidation,
 } from './types';
 import { toMemberId } from '../shared/ids';
 import { addDays, compareLocalDates } from '../shared/localDate';
-import { DomainErrorCode, type LocalDate, type Money } from '../shared/types';
+import { DomainErrorCode, type LocalDate, type MemberId, type Money } from '../shared/types';
 
 /** 'HH:MM', from 00:00 to 23:59. */
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -60,7 +62,23 @@ export const createTripService = (params: TripServiceParams): TripService => {
     });
   };
 
-  const previewSplit = (trip: Trip): Result<TripSplitPreview | null, TripError> => {
+  // The amounts the server booked are shown as they are, never computed again.
+  const toBookedSplit = (trip: Trip, validation: TripValidation): TripSplitPreview | null => {
+    if (validation.passengerShareCents === null) {
+      return null;
+    }
+
+    return {
+      participantCount: trip.passengers.length + 1,
+      passengerShareCents: validation.passengerShareCents,
+      isEven: validation.driverShareCents === validation.passengerShareCents,
+    };
+  };
+
+  const toSplit = (trip: Trip): Result<TripSplitPreview | null, TripError> => {
+    if (trip.validation !== null) {
+      return ok(toBookedSplit(trip, trip.validation));
+    }
     if (trip.isCancelled || trip.passengers.length === 0) {
       return ok(null);
     }
@@ -102,7 +120,7 @@ export const createTripService = (params: TripServiceParams): TripService => {
   };
 
   const countFreeSeats = (trip: Trip): number => {
-    if (trip.isCancelled) {
+    if (trip.isCancelled || trip.validation !== null) {
       return 0;
     }
 
@@ -110,7 +128,7 @@ export const createTripService = (params: TripServiceParams): TripService => {
   };
 
   const toOverview = (trip: Trip): Result<TripOverview, TripError> =>
-    previewSplit(trip).map((split) => ({
+    toSplit(trip).map((split) => ({
       ...trip,
       freeSeats: countFreeSeats(trip),
       split,
@@ -159,6 +177,32 @@ export const createTripService = (params: TripServiceParams): TripService => {
   const cancelTrip: TripService['cancelTrip'] = (tripId, passengerIds) =>
     params.tripRepository.cancel(tripId, passengerIds);
 
+  // Someone added by a past validation is shown on the trip: they are a rider or an absentee
+  // like the others, and only a colleague the trip does not show yet is added.
+  const toAttendance = (trip: Trip, aboardIds: MemberId[]): TripAttendance => {
+    const shownIds = [...trip.passengers, ...trip.absentees].map((person) => person.memberId);
+
+    return {
+      priceCents: trip.priceCents,
+      validatedAt: trip.validation?.validatedAt ?? null,
+      riderIds: shownIds.filter((id) => aboardIds.includes(id)),
+      absenteeIds: shownIds.filter((id) => !aboardIds.includes(id)),
+      addedIds: aboardIds.filter((id) => !shownIds.includes(id)),
+    };
+  };
+
+  // Splitting the price first refuses what the server would refuse: too many people aboard, the
+  // same one twice, or the driver counted as their own passenger.
+  const validateTrip: TripService['validateTrip'] = (trip, aboardIds) =>
+    splitCost({
+      priceCents: trip.priceCents,
+      driverId: trip.driver.memberId,
+      passengerIds: aboardIds,
+    }).asyncAndThen(() => params.tripRepository.validate(trip.id, toAttendance(trip, aboardIds)));
+
+  const listCandidates: TripService['listCandidates'] = (tripId) =>
+    params.tripRepository.listCandidates(tripId);
+
   return {
     splitCost,
     listTrips,
@@ -168,5 +212,7 @@ export const createTripService = (params: TripServiceParams): TripService => {
     proposeTrip,
     updateTrip,
     cancelTrip,
+    validateTrip,
+    listCandidates,
   };
 };

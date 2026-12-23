@@ -95,7 +95,8 @@ const toActionLabel = (action: TripAction, driverName: string): string => {
 };
 
 const toSeatsLabel = (trip: TripOverview): string | null => {
-  if (trip.isCancelled) {
+  // A validated trip offers no seat any more, which does not mean that its car was full.
+  if (trip.isCancelled || trip.validation !== null) {
     return null;
   }
 

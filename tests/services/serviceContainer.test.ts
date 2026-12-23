@@ -99,6 +99,8 @@ describe('createServiceContainer', () => {
       create: jest.fn(),
       update: jest.fn(),
       cancel: jest.fn(),
+      validate: jest.fn(),
+      listCandidates: jest.fn(),
     };
 
     const services = createServiceContainer({
