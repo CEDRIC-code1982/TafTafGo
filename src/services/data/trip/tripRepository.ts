@@ -76,11 +76,11 @@ export const createTripRepository = (params: TripRepositoryParams): TripReposito
       serverErrors,
     }).map(() => undefined);
 
-  const cancel: TripRepository['cancel'] = (tripId) =>
+  const cancel: TripRepository['cancel'] = (tripId, passengerIds) =>
     callRpc({
       supabaseService,
       name: TripRpc.CANCEL,
-      args: { p_trip_id: tripId },
+      args: { p_trip_id: tripId, p_passenger_ids: passengerIds },
       schema: voidResponseSchema,
       serverErrors,
     }).map(() => undefined);

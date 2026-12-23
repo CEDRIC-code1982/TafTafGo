@@ -96,6 +96,9 @@ export const FR = {
     tripGone: 'Ce trajet n’existe plus.',
     priceJustLocked: 'Quelqu’un vient de monter : le prix ne change plus.',
     seatsTaken: 'Quelqu’un vient de monter : garde une place pour chaque passager.',
+    departurePast: 'Cette heure de départ est déjà passée.',
+    passengerJoined:
+      'Quelqu’un vient de monter dans ta voiture. Relis les passagers, puis annule à nouveau.',
     forbidden: 'Tu ne peux pas modifier ce trajet.',
     offline: 'Pas de réseau : réessaie une fois connecté.',
     unexpected: 'Ça n’a pas marché. Réessaie dans un instant.',

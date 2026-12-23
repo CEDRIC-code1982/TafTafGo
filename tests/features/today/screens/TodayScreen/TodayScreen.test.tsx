@@ -103,7 +103,7 @@ describe('TodayScreen', () => {
     expect(await screen.findByTestId('today.confirmation_banner_button')).toHaveTextContent(
       'Trajet annulé pour vendredi 18 décembre.',
     );
-    expect(tripService.cancelTrip).toHaveBeenCalledWith('trip-1');
+    expect(tripService.cancelTrip).toHaveBeenCalledWith('trip-1', ['claire', 'paul']);
     expect(screen.queryByTestId('today.trip_trip-1')).toBeNull();
     alert.mockRestore();
   });

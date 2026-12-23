@@ -163,6 +163,9 @@ const isComeBackAfterDeparture = (form: { departureTime: string; returnTime: str
 /** The fields of the form, checked on submit. The buttons keep the seats within their bounds. */
 export const TRIP_FORM_SCHEMA = z
   .object({
+    // The trip to change, never shown: two trips on the same terms are still two forms, so that
+    // what was typed for one is not kept for the other.
+    tripId: z.string().optional(),
     seats: z.int(),
     departureTime: z
       .string()
@@ -192,6 +195,7 @@ export const DEFAULT_TRIP_FORM: TripForm = {
 
 /** The form filled with a trip to change; the price reads as it would be typed, « 8,00 ». */
 export const toTripForm = (trip: TripOverview): TripForm => ({
+  tripId: trip.id,
   departureTime: trip.departureTime,
   returnTime: trip.returnTime,
   price: formatMoney(trip.priceCents).replace(/[\s€]/g, ''),
@@ -258,6 +262,10 @@ export const toEditErrorMessage = (error: TripError | null): string | null => {
       return FR.editTrip.priceJustLocked;
     case TripErrorCode.SEATS_TAKEN:
       return FR.editTrip.seatsTaken;
+    case TripErrorCode.DEPARTURE_PAST:
+      return FR.editTrip.departurePast;
+    case TripErrorCode.PASSENGER_JOINED:
+      return FR.editTrip.passengerJoined;
     case DomainErrorCode.FORBIDDEN:
       return FR.editTrip.forbidden;
     case DomainErrorCode.OFFLINE:

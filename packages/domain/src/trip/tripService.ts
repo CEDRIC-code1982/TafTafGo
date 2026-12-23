@@ -155,7 +155,8 @@ export const createTripService = (params: TripServiceParams): TripService => {
   const updateTrip: TripService['updateTrip'] = (tripId, terms) =>
     checkTerms(terms).asyncAndThen(() => params.tripRepository.update(tripId, terms));
 
-  const cancelTrip: TripService['cancelTrip'] = (tripId) => params.tripRepository.cancel(tripId);
+  const cancelTrip: TripService['cancelTrip'] = (tripId, passengerIds) =>
+    params.tripRepository.cancel(tripId, passengerIds);
 
   return {
     splitCost,

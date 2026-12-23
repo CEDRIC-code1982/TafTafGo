@@ -46,6 +46,10 @@ export const TripErrorCode = {
   PRICE_LOCKED: 'priceLocked',
   /** Fewer seats asked for than passengers aboard. */
   SEATS_TAKEN: 'seatsTaken',
+  /** The new departure of a trip that has not left yet is already past. */
+  DEPARTURE_PAST: 'departurePast',
+  /** Someone got in since the driver read who is aboard: they cancel knowing it, or not at all. */
+  PASSENGER_JOINED: 'passengerJoined',
 } as const;
 export type TripErrorCode = (typeof TripErrorCode)[keyof typeof TripErrorCode];
 
@@ -156,8 +160,11 @@ export interface TripRepository {
   create: (proposal: TripProposal) => ResultAsync<TripId, TripError>;
   /** Changes a trip the signed-in user drives. */
   update: (tripId: TripId, terms: TripTerms) => ResultAsync<void, TripError>;
-  /** Cancels a trip the signed-in user drives; its passengers still see it, as cancelled. */
-  cancel: (tripId: TripId) => ResultAsync<void, TripError>;
+  /**
+   * Cancels a trip the signed-in user drives; its passengers still see it, as cancelled. Takes the
+   * passengers the driver was told about: the server refuses when someone else is aboard.
+   */
+  cancel: (tripId: TripId, passengerIds: MemberId[]) => ResultAsync<void, TripError>;
 }
 
 export interface TripServiceParams {
@@ -175,5 +182,6 @@ export interface TripService {
   proposeTrip: (proposal: TripProposal) => ResultAsync<TripId, TripError>;
   /** Checks the terms, then changes the trip; the server checks its driver, passengers and time. */
   updateTrip: (tripId: TripId, terms: TripTerms) => ResultAsync<void, TripError>;
-  cancelTrip: (tripId: TripId) => ResultAsync<void, TripError>;
+  /** Cancels the trip for the passengers the driver was told about, and no one else. */
+  cancelTrip: (tripId: TripId, passengerIds: MemberId[]) => ResultAsync<void, TripError>;
 }

@@ -174,9 +174,9 @@ export const createAuthStateWrapper = () => {
 /**
  * The state layer over fake services, with the auth, profile, group and trip services the test
  * sets up: by default someone is signed in, has a first name, belongs to no group and sees no
- * trip.
+ * trip. Today is Friday 18 December, the last working day of its week, unless a day is given.
  */
-export const createAccountStateWrapper = () => {
+export const createAccountStateWrapper = (today = '2026-12-18') => {
   const authService = createFakeAuthService();
   authService.getSession.mockReturnValue(okAsync(aSession()));
   const profileService = createFakeProfileService();
@@ -185,7 +185,7 @@ export const createAccountStateWrapper = () => {
   groupService.listMyGroups.mockReturnValue(okAsync([]));
   const tripService = createFakeTripService();
   tripService.listTrips.mockReturnValue(okAsync([]));
-  const clock: Clock = { today: () => ok(aLocalDate('2026-12-18')) };
+  const clock: Clock = { today: () => ok(aLocalDate(today)) };
   const services: ServiceContainer = {
     ...createFakeServices(clock, createMemoryStorage(), authService),
     groupService,

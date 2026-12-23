@@ -7,6 +7,7 @@ import {
   DomainErrorCode,
   toGroupId,
   toLocalDate,
+  toMemberId,
   toMoney,
   toTripId,
   TripErrorCode,
@@ -232,6 +233,7 @@ describe('tripRepository', () => {
     it.each([
       ['PRICE_LOCKED', TripErrorCode.PRICE_LOCKED],
       ['SEATS_TAKEN', TripErrorCode.SEATS_TAKEN],
+      ['DEPARTURE_PAST', TripErrorCode.DEPARTURE_PAST],
       ['TRIP_PAST', TripErrorCode.TRIP_PAST],
       ['TRIP_CANCELLED', TripErrorCode.TRIP_CANCELLED],
       ['NOT_DRIVER', DomainErrorCode.FORBIDDEN],
@@ -245,21 +247,27 @@ describe('tripRepository', () => {
   });
 
   describe('cancel', () => {
-    it('calls cancel_trip with the trip', async () => {
+    const passengerId = toMemberId(PASSENGER_ID)._unsafeUnwrap();
+
+    it('calls cancel_trip with the trip and the passengers the driver knows of', async () => {
       const { supabaseService, tripRepository } = createRepositoryAnswering(null);
 
-      const result = await tripRepository.cancel(aTripId());
+      const result = await tripRepository.cancel(aTripId(), [passengerId]);
 
-      expect(supabaseService.callRpc).toHaveBeenCalledWith('cancel_trip', { p_trip_id: TRIP_ID });
+      expect(supabaseService.callRpc).toHaveBeenCalledWith('cancel_trip', {
+        p_trip_id: TRIP_ID,
+        p_passenger_ids: [PASSENGER_ID],
+      });
       expect(result.isOk()).toBe(true);
     });
 
     it.each([
+      ['PASSENGER_JOINED', TripErrorCode.PASSENGER_JOINED],
       ['TRIP_CANCELLED', TripErrorCode.TRIP_CANCELLED],
       ['TRIP_PAST', TripErrorCode.TRIP_PAST],
       ['NOT_DRIVER', DomainErrorCode.FORBIDDEN],
     ])('translates %s', async (message, code) => {
-      const result = await createRepositoryRaising(message).cancel(aTripId());
+      const result = await createRepositoryRaising(message).cancel(aTripId(), [passengerId]);
 
       expect(result._unsafeUnwrapErr()).toEqual({ code });
     });

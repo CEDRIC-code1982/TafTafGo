@@ -3,15 +3,23 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(41);
+select plan(49);
 
 select set_config('test.today', (now() at time zone 'Europe/Paris')::date::text, true);
+-- A zone where it is between 6:00 and 18:00 whenever the tests run: midnight of
+-- its today is always past there, and 22:00 never yet.
+select set_config(
+  'test.daytime_zone',
+  case when extract(hour from now() at time zone 'UTC') between 6 and 17 then 'UTC' else 'Etc/GMT-12' end,
+  true
+);
 -- Pago Pago (UTC-11) is 25 hours behind Kiritimati (UTC+14): midnight of its
 -- tomorrow is always past in Kiritimati, and never yet in Pago Pago.
 select set_config('test.pago_pago_today', (now() at time zone 'Pacific/Pago_Pago')::date::text, true);
 
 -- Fixtures, written as the table owner: group A (Alice, Bob, Chloé, Frank),
--- group B (Erin), group K in Kiritimati and group P in Pago Pago (Dan).
+-- group B (Erin), group K in Kiritimati and group P in Pago Pago (Dan), group D
+-- where it is daytime (Erin).
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'alice@exemple.fr'),
   ('22222222-2222-2222-2222-222222222222', 'bob@exemple.fr'),
@@ -24,7 +32,8 @@ insert into carpool_group (cpg_id, cpg_name, cpg_time_zone) values
   ('aaaaaaaa-0000-0000-0000-000000000001', 'Groupe A', 'Europe/Paris'),
   ('bbbbbbbb-0000-0000-0000-000000000001', 'Groupe B', 'Europe/Paris'),
   ('cccccccc-0000-0000-0000-000000000001', 'Groupe K', 'Pacific/Kiritimati'),
-  ('dddddddd-0000-0000-0000-000000000001', 'Groupe P', 'Pacific/Pago_Pago');
+  ('dddddddd-0000-0000-0000-000000000001', 'Groupe P', 'Pacific/Pago_Pago'),
+  ('ffffffff-0000-0000-0000-000000000001', 'Groupe D', current_setting('test.daytime_zone'));
 
 insert into member (mbr_id, mbr_group_id, mbr_user_id, mbr_role, mbr_joined_at, mbr_left_at) values
   ('a0000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'ADMIN', '2026-09-01', null),
@@ -33,12 +42,14 @@ insert into member (mbr_id, mbr_group_id, mbr_user_id, mbr_role, mbr_joined_at, 
   ('a0000000-0000-0000-0000-000000000004', 'aaaaaaaa-0000-0000-0000-000000000001', '66666666-6666-6666-6666-666666666666', 'MEMBER', '2026-09-01', null),
   ('b0000000-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000001', '55555555-5555-5555-5555-555555555555', 'ADMIN', '2026-09-01', null),
   ('c0000000-0000-0000-0000-000000000001', 'cccccccc-0000-0000-0000-000000000001', '44444444-4444-4444-4444-444444444444', 'ADMIN', '2026-09-01', null),
-  ('d0000000-0000-0000-0000-000000000001', 'dddddddd-0000-0000-0000-000000000001', '44444444-4444-4444-4444-444444444444', 'ADMIN', '2026-09-01', null);
+  ('d0000000-0000-0000-0000-000000000001', 'dddddddd-0000-0000-0000-000000000001', '44444444-4444-4444-4444-444444444444', 'ADMIN', '2026-09-01', null),
+  ('f0000000-0000-0000-0000-000000000001', 'ffffffff-0000-0000-0000-000000000001', '55555555-5555-5555-5555-555555555555', 'ADMIN', '2026-09-01', null);
 
 -- Trip 1, tomorrow: Alice drives Bob and Chloé. Trip 2, in 2 days: Alice drives
 -- nobody yet. Trip 3, today at midnight: Alice has already left. Trip 4,
 -- tomorrow, and trip 5, yesterday: Frank drives nobody.
--- Dan drives at midnight of the same day in Kiritimati and in Pago Pago.
+-- Dan drives at midnight of the same day in Kiritimati and in Pago Pago. Erin
+-- drives tonight in group D.
 insert into trip (trp_id, trp_group_id, trp_driver_id, trp_date, trp_price_cents, trp_seats, trp_departure_time, trp_return_time) values
   ('e1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', current_setting('test.today')::date + 1, 800, 3, '08:00', '18:00'),
   ('e1000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', current_setting('test.today')::date + 2, 800, 3, '08:00', '18:00'),
@@ -46,7 +57,8 @@ insert into trip (trp_id, trp_group_id, trp_driver_id, trp_date, trp_price_cents
   ('e1000000-0000-0000-0000-000000000004', 'aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000004', current_setting('test.today')::date + 1, 600, 3, '09:00', '17:00'),
   ('e1000000-0000-0000-0000-000000000005', 'aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000004', current_setting('test.today')::date - 1, 600, 3, '09:00', '17:00'),
   ('e3000000-0000-0000-0000-000000000001', 'cccccccc-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', current_setting('test.pago_pago_today')::date + 1, 800, 3, '00:00', '18:00'),
-  ('e4000000-0000-0000-0000-000000000001', 'dddddddd-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001', current_setting('test.pago_pago_today')::date + 1, 800, 3, '00:00', '18:00');
+  ('e4000000-0000-0000-0000-000000000001', 'dddddddd-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001', current_setting('test.pago_pago_today')::date + 1, 800, 3, '00:00', '18:00'),
+  ('e5000000-0000-0000-0000-000000000001', 'ffffffff-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000001', (now() at time zone current_setting('test.daytime_zone'))::date, 800, 3, '23:00', '23:30');
 
 insert into trip_member (tmb_trip_id, tmb_group_id, tmb_member_id) values
   ('e1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000002'),
@@ -66,7 +78,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$ select public.cancel_trip('e1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.cancel_trip('e1000000-0000-0000-0000-000000000001', '{}') $$,
   'P0001', 'NOT_AUTHENTICATED',
   'cancelling a trip requires a signed-in user'
 );
@@ -84,7 +96,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$ select public.cancel_trip('e1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.cancel_trip('e1000000-0000-0000-0000-000000000001', '{}') $$,
   'P0001', 'NOT_DRIVER',
   'a passenger does not cancel the trip'
 );
@@ -111,9 +123,23 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$ select public.cancel_trip('e1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.cancel_trip('e1000000-0000-0000-0000-000000000001', '{}') $$,
   'P0001', 'TRIP_NOT_FOUND',
   'a member of another group does not find the trip to cancel'
+);
+
+-- ---------------------------------------------------------------------------
+-- Erin moves her trip of tonight, in group D
+-- ---------------------------------------------------------------------------
+select throws_ok(
+  $$ select public.update_trip('e5000000-0000-0000-0000-000000000001', 800, 3, '00:00', '23:30') $$,
+  'P0001', 'DEPARTURE_PAST',
+  'a trip that has not left yet is not moved to a time already past'
+);
+
+select lives_ok(
+  $$ select public.update_trip('e5000000-0000-0000-0000-000000000001', 800, 3, '22:00', '23:30') $$,
+  'a trip of today leaves earlier, as long as that time is to come'
 );
 
 -- ---------------------------------------------------------------------------
@@ -204,7 +230,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$ select public.cancel_trip('e1000000-0000-0000-0000-000000000003') $$,
+  $$ select public.cancel_trip('e1000000-0000-0000-0000-000000000003', '{}') $$,
   'P0001', 'TRIP_PAST',
   'a trip is no longer cancelled once it has left, even on its day'
 );
@@ -232,13 +258,36 @@ select lives_ok(
 set local request.jwt.claim.sub to '11111111-1111-1111-1111-111111111111';
 set local request.jwt.claims to '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
 
+select throws_ok(
+  $$
+    select public.cancel_trip(
+      'e1000000-0000-0000-0000-000000000001',
+      '{a0000000-0000-0000-0000-000000000002}'
+    )
+  $$,
+  'P0001', 'PASSENGER_JOINED',
+  'a driver does not cancel their trip when someone they do not name is aboard'
+);
+
+select throws_ok(
+  $$ select public.cancel_trip('e1000000-0000-0000-0000-000000000001', null) $$,
+  'P0001', 'PASSENGER_JOINED',
+  'a driver does not cancel their trip without naming its passengers'
+);
+
+-- Frank is named although he is not aboard: he could have left since.
 select lives_ok(
-  $$ select public.cancel_trip('e1000000-0000-0000-0000-000000000001') $$,
+  $$
+    select public.cancel_trip(
+      'e1000000-0000-0000-0000-000000000001',
+      '{a0000000-0000-0000-0000-000000000002,a0000000-0000-0000-0000-000000000003,a0000000-0000-0000-0000-000000000004}'
+    )
+  $$,
   'a driver cancels their trip, even with passengers aboard'
 );
 
 select throws_ok(
-  $$ select public.cancel_trip('e1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.cancel_trip('e1000000-0000-0000-0000-000000000001', '{}') $$,
   'P0001', 'TRIP_CANCELLED',
   'a trip is cancelled once'
 );
@@ -283,6 +332,18 @@ select results_eq(
   $$,
   $$ values (true, 2) $$,
   'a passenger reads that their trip is cancelled'
+);
+
+select is(
+  (select count(*) from trip where trp_id = 'e1000000-0000-0000-0000-000000000001'),
+  1::bigint,
+  'a passenger still reads the cancelled trip in its table'
+);
+
+select is(
+  (select count(*) from trip_member where tmb_trip_id = 'e1000000-0000-0000-0000-000000000001'),
+  2::bigint,
+  'a passenger still reads who was aboard the cancelled trip'
 );
 
 select results_eq(
@@ -330,6 +391,16 @@ select is_empty(
   'a member who was not aboard no longer reads a cancelled trip'
 );
 
+select is_empty(
+  $$ select trp_id from trip where trp_id = 'e1000000-0000-0000-0000-000000000001' $$,
+  'nor do they read it in its table'
+);
+
+select is_empty(
+  $$ select tmb_member_id from trip_member where tmb_trip_id = 'e1000000-0000-0000-0000-000000000001' $$,
+  'nor do they read who was aboard'
+);
+
 select throws_ok(
   $$ select public.join_trip('e1000000-0000-0000-0000-000000000001') $$,
   'P0001', 'TRIP_CANCELLED',
@@ -355,7 +426,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$ select public.cancel_trip('e1000000-0000-0000-0000-000000000002') $$,
+  $$ select public.cancel_trip('e1000000-0000-0000-0000-000000000002', '{}') $$,
   '42501', null,
   'an anonymous client cannot cancel a trip'
 );

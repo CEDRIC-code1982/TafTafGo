@@ -68,6 +68,7 @@ describe('toDefaultDate', () => {
 describe('toTripForm', () => {
   it('fills the form with the trip, the price as it would be typed', () => {
     expect(toTripForm(aTripOverview({ priceCents: aMoney(1205), seats: 2 }))).toEqual({
+      tripId: 'trip-1',
       departureTime: '08:05',
       returnTime: '17:45',
       price: '12,05',
@@ -228,6 +229,11 @@ describe('toEditErrorMessage', () => {
     [
       TripErrorCode.SEATS_TAKEN,
       'Quelqu’un vient de monter : garde une place pour chaque passager.',
+    ],
+    [TripErrorCode.DEPARTURE_PAST, 'Cette heure de départ est déjà passée.'],
+    [
+      TripErrorCode.PASSENGER_JOINED,
+      'Quelqu’un vient de monter dans ta voiture. Relis les passagers, puis annule à nouveau.',
     ],
     [DomainErrorCode.FORBIDDEN, 'Tu ne peux pas modifier ce trajet.'],
     [DomainErrorCode.OFFLINE, 'Pas de réseau : réessaie une fois connecté.'],

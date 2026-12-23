@@ -46,7 +46,7 @@ describe('useProposeTrip', () => {
     await waitFor(() => expect(result.current.trips.data).toEqual([myTrip]));
   });
 
-  it('exposes the refusal of the server and reloads nothing', async () => {
+  it('exposes the refusal of the server and loads the trips again', async () => {
     const { tripService, wrapper } = createAccountStateWrapper();
     tripService.proposeTrip.mockReturnValue(errAsync({ code: TripErrorCode.ALREADY_DRIVING }));
 
@@ -59,6 +59,7 @@ describe('useProposeTrip', () => {
     await waitFor(() =>
       expect(result.current.propose.error).toEqual({ code: TripErrorCode.ALREADY_DRIVING }),
     );
-    expect(tripService.listTrips).toHaveBeenCalledTimes(1);
+    // The day may hold a trip offered from another device.
+    expect(tripService.listTrips).toHaveBeenCalledTimes(2);
   });
 });
