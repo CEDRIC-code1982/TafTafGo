@@ -31,9 +31,9 @@ insert into member (mbr_id, mbr_group_id, mbr_user_id, mbr_role, mbr_joined_at, 
   ('a0000000-0000-0000-0000-000000000005', 'aaaaaaaa-0000-0000-0000-000000000001', '77777777-7777-7777-7777-777777777777', 'MEMBER', '2026-09-01', null),
   ('b0000000-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000001', '44444444-4444-4444-4444-444444444444', 'ADMIN', '2026-09-01', null);
 
--- Alice drives trip 1 (2 seats) in group A.
+-- Alice drives trip 1 (2 seats) in group A, on a coming day: join_trip refuses a past one.
 insert into trip (trp_id, trp_group_id, trp_driver_id, trp_date, trp_price_cents, trp_seats, trp_departure_time, trp_return_time) values
-  ('c1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', '2026-12-21', 800, 2, '08:00', '18:00');
+  ('c1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', current_setting('test.today')::date + 4, 800, 2, '08:00', '18:00');
 
 -- ---------------------------------------------------------------------------
 -- Signed out
