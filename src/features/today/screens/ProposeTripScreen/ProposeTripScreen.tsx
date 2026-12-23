@@ -16,7 +16,8 @@ type ProposeTripScreenProps = NativeStackScreenProps<RootStackParamList, 'Propos
 export const ProposeTripScreen = (props: ProposeTripScreenProps) => {
   const viewModel = useProposeTripViewModel({
     initialDate: props.route.params?.date,
-    onDone: (tripChange) => props.navigation.popTo('Today', { tripChange }),
+    onDone: (tripChange) =>
+      props.navigation.popTo('Tabs', { screen: 'Today', params: { tripChange } }),
   });
 
   const handleCancelTrip = () => {

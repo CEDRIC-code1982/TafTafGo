@@ -1,5 +1,3 @@
-import type { ColorValue } from 'react-native';
-
 import type { COLOR_SCHEMES, RADIUS, SHADOWS, SIZE, SPACE, TYPOGRAPHY } from '../core/theme/tokens';
 
 export type ColorScheme = keyof typeof COLOR_SCHEMES;
@@ -9,7 +7,8 @@ export type ColorToken = keyof (typeof COLOR_SCHEMES)[ColorScheme];
 
 export type ShadowToken = keyof (typeof SHADOWS)[ColorScheme];
 
-export type ThemeColors = Readonly<Record<ColorToken, ColorValue>>;
+/** Every colour is a CSS string: the tab bar takes nothing else. */
+export type ThemeColors = Readonly<Record<ColorToken, string>>;
 
 /** Box shadows in CSS syntax, for the `boxShadow` style prop. */
 export type ThemeShadows = Readonly<Record<ShadowToken, string>>;

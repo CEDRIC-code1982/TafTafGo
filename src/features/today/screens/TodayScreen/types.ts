@@ -32,10 +32,8 @@ export interface TodayViewModel {
   pendingTripId: string | null;
   /** True only while a pull-to-refresh loads the trips again. */
   isRefreshing: boolean;
-  isSigningOut: boolean;
   onRefresh: () => void;
   onJoin: (tripId: string) => void;
   onLeave: (tripId: string) => void;
   onEdit: (tripId: string) => void;
-  onSignOut: () => void;
 }

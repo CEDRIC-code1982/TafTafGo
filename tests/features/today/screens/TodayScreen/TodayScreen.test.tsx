@@ -7,7 +7,7 @@ import { Alert } from 'react-native';
 import { createAccountStateWrapper } from '../../../../utils/fakeServices';
 import { aMoney, aParticipant, aTripOverview } from '../../../../utils/tripFixtures';
 import { ProposeTripScreen } from '@/features/today/screens/ProposeTripScreen';
-import { TodayScreen } from '@/features/today/screens/TodayScreen';
+import { TabNavigation } from '@/navigation/TabNavigation';
 import type { RootStackParamList } from '@/navigation/types';
 import { DomainErrorCode, MemberRole, toGroupId, toTripId } from '@taftafgo/domain/types';
 
@@ -17,7 +17,7 @@ const renderTodayStack = async (wrapper: ReturnType<typeof createAccountStateWra
   render(
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        <Stack.Screen component={TodayScreen} name="Today" />
+        <Stack.Screen component={TabNavigation} name="Tabs" />
         <Stack.Screen component={ProposeTripScreen} name="ProposeTrip" />
       </Stack.Navigator>
     </NavigationContainer>,

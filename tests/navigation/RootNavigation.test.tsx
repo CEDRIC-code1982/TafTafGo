@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { errAsync, okAsync, ResultAsync } from 'neverthrow';
 
 import { createAccountStateWrapper, createAuthStateWrapper } from '../utils/fakeServices';
+import { aGroupDetails } from '../utils/groupFixtures';
 import { RootNavigation } from '@/navigation';
 import { DomainErrorCode, MemberRole, toGroupId } from '@taftafgo/domain/types';
 
@@ -83,7 +84,7 @@ describe('RootNavigation', () => {
     expect(await screen.findByTestId('join_group.screen')).toBeTruthy();
   });
 
-  it('shows the app to a member of a group', async () => {
+  it('shows the app to a member of a group, on the trips of the day', async () => {
     const { groupService, wrapper } = createAccountStateWrapper();
     groupService.listMyGroups.mockReturnValue(okAsync(MY_GROUPS));
 
@@ -91,5 +92,22 @@ describe('RootNavigation', () => {
 
     expect(await screen.findByTestId('today.screen')).toBeTruthy();
     expect(screen.queryByTestId('join_group.screen')).toBeNull();
+    expect(screen.queryByTestId('group.screen')).toBeNull();
+  });
+
+  it('goes from the trips of the day to the group, and back', async () => {
+    const { groupService, wrapper } = createAccountStateWrapper();
+    groupService.listMyGroups.mockReturnValue(okAsync(MY_GROUPS));
+    groupService.getGroupDetails.mockReturnValue(okAsync(aGroupDetails()));
+    await render(<RootNavigation />, { wrapper });
+
+    await fireEvent.press(await screen.findByTestId('tabs.group_tab'));
+
+    expect(await screen.findByTestId('group.screen')).toBeTruthy();
+    expect(screen.queryByTestId('today.screen')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('tabs.today_tab'));
+
+    expect(await screen.findByTestId('today.screen')).toBeTruthy();
   });
 });

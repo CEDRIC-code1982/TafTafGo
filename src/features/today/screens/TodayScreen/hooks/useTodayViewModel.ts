@@ -6,7 +6,6 @@ import {
   toScreenState,
   useJoinTrip,
   useLeaveTrip,
-  useSignOut,
   useToday,
   useTrips,
 } from '../../../../../state';
@@ -35,7 +34,6 @@ export const useTodayViewModel = (params: TodayViewModelParams): TodayViewModel 
   const trips = useTrips(period);
   const join = useJoinTrip();
   const leave = useLeaveTrip();
-  const signOut = useSignOut();
 
   const todayState = toScreenState(today, () => false);
   const state =
@@ -97,11 +95,9 @@ export const useTodayViewModel = (params: TodayViewModelParams): TodayViewModel 
     confirmation,
     pendingTripId,
     isRefreshing,
-    isSigningOut: signOut.isPending,
     onRefresh: handleRefresh,
     onJoin: handleJoin,
     onLeave: handleLeave,
     onEdit: handleEdit,
-    onSignOut: () => signOut.mutate(),
   };
 };

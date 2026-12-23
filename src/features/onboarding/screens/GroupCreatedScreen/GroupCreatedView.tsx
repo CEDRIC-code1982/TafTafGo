@@ -20,7 +20,7 @@ export const GroupCreatedView = (props: GroupCreatedViewProps) => {
     <OnboardingLayout scope={SCOPE} text={props.content?.text} title={FR.groupCreated.title}>
       {props.content !== null && (
         <View style={styles.codeContainer}>
-          <Text style={styles.codeLabel}>{FR.groupCreated.codeLabel}</Text>
+          <Text style={styles.codeLabel}>{FR.invitation.codeLabel}</Text>
           <Text selectable style={styles.code} testID={`${SCOPE}.code`}>
             {props.content.code}
           </Text>
@@ -31,7 +31,7 @@ export const GroupCreatedView = (props: GroupCreatedViewProps) => {
       )}
       <Button
         isDisabled={props.content === null}
-        label={FR.groupCreated.share}
+        label={FR.invitation.share}
         onPress={props.onShare}
         testID={`${SCOPE}.share_button`}
       />

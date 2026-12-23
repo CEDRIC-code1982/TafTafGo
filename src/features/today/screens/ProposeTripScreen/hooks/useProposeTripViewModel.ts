@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { useTripForm } from './useTripForm';
+import type { GroupOption } from '../../../../../components/GroupPicker';
 import { FR } from '../../../../../locales';
 import {
   useCancelTrip,
@@ -23,7 +24,7 @@ import {
   toSubmitErrorMessage,
   toWeekDates,
 } from '../helper';
-import type { GroupOption, ProposeTripViewModel } from '../types';
+import type { ProposeTripViewModel } from '../types';
 import type { GroupId, LocalDate, TripOverview, TripTerms } from '@taftafgo/domain/types';
 
 interface ProposeTripViewModelParams {

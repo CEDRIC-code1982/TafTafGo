@@ -1,10 +1,19 @@
 import {
   createGroupResponseSchema,
+  groupDetailsResponseSchema,
   joinGroupResponseSchema,
   listMyGroupsResponseSchema,
   previewGroupResponseSchema,
+  regenerateInvitationResponseSchema,
 } from './apiSchemas';
-import { toCreatedGroup, toGroupPreview, toJoinedGroupId, toMyGroups } from './mappers';
+import {
+  toCreatedGroup,
+  toGroupDetails,
+  toGroupPreview,
+  toInvitation,
+  toJoinedGroupId,
+  toMyGroups,
+} from './mappers';
 import { GROUP_SERVER_ERRORS, GroupRpc } from './tables';
 import type { SupabaseService } from '../../infra/supabase';
 import { callRpc } from '../shared/callRpc';
@@ -54,5 +63,23 @@ export const createGroupRepository = (params: GroupRepositoryParams): GroupRepos
       serverErrors,
     }).andThen(toMyGroups);
 
-  return { create, preview, join, listMine };
+  const findDetails: GroupRepository['findDetails'] = (groupId) =>
+    callRpc({
+      supabaseService,
+      name: GroupRpc.GET_DETAILS,
+      args: { p_group_id: groupId },
+      schema: groupDetailsResponseSchema,
+      serverErrors,
+    }).andThen(([row]) => toGroupDetails(row));
+
+  const regenerateInvitation: GroupRepository['regenerateInvitation'] = (groupId, expiresInDays) =>
+    callRpc({
+      supabaseService,
+      name: GroupRpc.REGENERATE_INVITATION,
+      args: { p_group_id: groupId, p_expires_in_days: expiresInDays },
+      schema: regenerateInvitationResponseSchema,
+      serverErrors,
+    }).map(([row]) => toInvitation(row));
+
+  return { create, preview, join, listMine, findDetails, regenerateInvitation };
 };

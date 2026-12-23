@@ -1,10 +1,11 @@
 # Button
 
-Bouton en pilule pour toute action, en cinq variantes selon son poids dans l'écran.
+Bouton en pilule pour toute action, en six variantes selon son poids dans l'écran.
 
 | Variante | Fond / texte | Quand |
 |---|---|---|
 | `primary` | `primary` / `on-primary` | L'action principale de l'écran, une seule. |
+| `accent` | `accent` / `on-accent` | Action principale posée sur une carte à fond `primary` (« Partager le code »). |
 | `tonal` | `primary-soft` / `on-primary-soft` | Action fréquente mais secondaire (« Monter »). |
 | `outline` | transparent, contour 2 px `primary` | Alternative à l'action principale (« Créer un nouveau groupe »). |
 | `text` | transparent / `primary` | Action discrète, lien d'action. |

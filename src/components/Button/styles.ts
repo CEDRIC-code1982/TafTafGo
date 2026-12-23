@@ -22,6 +22,12 @@ const getVariantColors = (theme: Theme, variant: ButtonVariant): VariantColors =
         label: theme.color.onPrimary,
         border: 'transparent',
       };
+    case ButtonVariant.ACCENT:
+      return {
+        background: theme.color.accent,
+        label: theme.color.onAccent,
+        border: 'transparent',
+      };
     case ButtonVariant.TONAL:
       return {
         background: theme.color.primarySoft,

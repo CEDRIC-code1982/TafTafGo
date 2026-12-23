@@ -16,9 +16,11 @@ export { useToday } from './clock/useToday';
 export {
   useCreatedGroup,
   useCreateGroup,
+  useGroupDetails,
   useJoinGroup,
   useMyGroups,
   usePreviewGroup,
+  useRegenerateInvitation,
   type CreatedGroupState,
   type NewGroup,
 } from './group';

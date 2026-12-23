@@ -5,6 +5,7 @@ import {
 } from '@react-navigation/native-stack';
 
 import { LINKING } from './linking';
+import { TabNavigation } from './TabNavigation';
 import type { RootStackParamList } from './types';
 import { useTheme } from '../core/theme';
 import { SignInCallbackScreen } from '../features/auth/screens/SignInCallbackScreen';
@@ -15,7 +16,6 @@ import { FirstNameScreen } from '../features/onboarding/screens/FirstNameScreen'
 import { GroupCreatedScreen } from '../features/onboarding/screens/GroupCreatedScreen';
 import { JoinGroupScreen } from '../features/onboarding/screens/JoinGroupScreen';
 import { ProposeTripScreen } from '../features/today/screens/ProposeTripScreen';
-import { TodayScreen } from '../features/today/screens/TodayScreen';
 import { AccountSetupStep, useAccountSetup, useSession } from '../state';
 import type { Theme } from '../types/theme';
 
@@ -64,7 +64,7 @@ const SignedInNavigator = () => {
     if (setup.step === AccountSetupStep.READY) {
       return (
         <>
-          <Stack.Screen component={TodayScreen} name="Today" />
+          <Stack.Screen component={TabNavigation} name="Tabs" />
           <Stack.Screen
             component={ProposeTripScreen}
             name="ProposeTrip"

@@ -1,6 +1,6 @@
 import type { ResultAsync } from 'neverthrow';
 
-import type { DeviceIdentity, DomainErrorCode, GroupId } from '../shared/types';
+import type { DeviceIdentity, DomainErrorCode, GroupId, MemberId } from '../shared/types';
 
 /** A group name, once trimmed, has 1 to 80 characters (checked again by the server). */
 export const MAX_GROUP_NAME_LENGTH = 80;
@@ -22,6 +22,8 @@ export const GroupErrorCode = {
   GROUP_LIMIT_REACHED: 'groupLimitReached',
   /** A first name must be set before creating or joining a group. */
   PROFILE_REQUIRED: 'profileRequired',
+  /** Only the admin of a group replaces its invitation code. */
+  NOT_ADMIN: 'notAdmin',
 } as const;
 export type GroupErrorCode = (typeof GroupErrorCode)[keyof typeof GroupErrorCode];
 
@@ -63,6 +65,24 @@ export interface MyGroup {
   memberCount: number;
 }
 
+/** Someone who currently belongs to a group. */
+export interface GroupMember {
+  id: MemberId;
+  /** Null once the member deleted their account. */
+  firstName: string | null;
+  role: MemberRole;
+  isMe: boolean;
+}
+
+/** A group as its members see it: who belongs to it, and the code to invite colleagues. */
+export interface GroupDetails {
+  id: GroupId;
+  name: string;
+  members: GroupMember[];
+  /** The code that was not replaced, expired or not; null when the group has none. */
+  invitation: Invitation | null;
+}
+
 /**
  * Port to the groups stored on the server. The device id lets the server limit
  * wrong codes per device as well as per account.
@@ -73,6 +93,13 @@ export interface GroupRepository {
   join: (code: string, deviceId: string) => ResultAsync<GroupId, GroupError>;
   /** Active memberships of the signed-in user, oldest first. */
   listMine: () => ResultAsync<MyGroup[], GroupError>;
+  /** A group the signed-in user currently belongs to, its members in no particular order. */
+  findDetails: (groupId: GroupId) => ResultAsync<GroupDetails, GroupError>;
+  /** Replaces the invitation code: the previous one stops working at once. */
+  regenerateInvitation: (
+    groupId: GroupId,
+    expiresInDays: number,
+  ) => ResultAsync<Invitation, GroupError>;
 }
 
 export interface GroupServiceParams {
@@ -85,4 +112,7 @@ export interface GroupService {
   previewGroup: (code: string) => ResultAsync<GroupPreview, GroupError>;
   joinGroup: (code: string) => ResultAsync<GroupId, GroupError>;
   listMyGroups: () => ResultAsync<MyGroup[], GroupError>;
+  /** Members come sorted: the admin, the signed-in user, then the others by first name. */
+  getGroupDetails: (groupId: GroupId) => ResultAsync<GroupDetails, GroupError>;
+  regenerateInvitation: (groupId: GroupId) => ResultAsync<Invitation, GroupError>;
 }

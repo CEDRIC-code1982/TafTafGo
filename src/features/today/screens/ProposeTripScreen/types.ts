@@ -1,3 +1,5 @@
+import type { GroupOption } from '../../../../components/GroupPicker';
+
 /** A weekday the driver can pick, as its button shows it. */
 export interface DayOption {
   /** The date, as the server reads it (« 2026-12-18 »). */
@@ -10,13 +12,6 @@ export interface DayOption {
   accessibilityLabel: string;
   /** Before today: shown greyed out, it cannot be picked. */
   isPast: boolean;
-  isSelected: boolean;
-}
-
-/** A group the trip can be offered to, when the driver belongs to several. */
-export interface GroupOption {
-  id: string;
-  name: string;
   isSelected: boolean;
 }
 
