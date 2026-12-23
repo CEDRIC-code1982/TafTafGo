@@ -7,7 +7,7 @@ import type { GroupCreatedContent, GroupCreatedViewModel } from '../types';
 const toContent = (group: NewGroup): GroupCreatedContent => ({
   text: FR.groupCreated.text(group.name),
   code: formatInvitationCode(group.invitation.code),
-  expiryLabel: FR.groupCreated.expiry(formatDate(new Date(group.invitation.expiresAt))),
+  expiryLabel: FR.invitation.expiry(formatDate(new Date(group.invitation.expiresAt))),
 });
 
 /**
@@ -22,7 +22,7 @@ export const useGroupCreatedViewModel = (): GroupCreatedViewModel => {
     if (group === null) {
       return;
     }
-    const message = FR.groupCreated.shareMessage(
+    const message = FR.invitation.shareMessage(
       group.name,
       formatInvitationCode(group.invitation.code),
     );

@@ -1,6 +1,12 @@
 import { err, ok, type Result } from 'neverthrow';
 
-import { GroupErrorCode, MAX_GROUP_NAME_LENGTH, type GroupError } from './types';
+import {
+  GroupErrorCode,
+  MAX_GROUP_NAME_LENGTH,
+  MemberRole,
+  type GroupError,
+  type GroupMember,
+} from './types';
 
 // Same alphabet as the server: no 0, 1, I, L nor O, which read alike.
 const INVITATION_CODE_PATTERN = /^[2-9A-HJKMNP-Z]{8}$/;
@@ -29,3 +35,31 @@ export const normalizeInvitationCode = (code: string): Result<string, GroupError
 
   return ok(invitationCode);
 };
+
+const getMemberRank = (member: GroupMember): number => {
+  if (member.role === MemberRole.ADMIN) {
+    return 0;
+  }
+  if (member.isMe) {
+    return 1;
+  }
+  if (member.firstName !== null) {
+    return 2;
+  }
+
+  return 3;
+};
+
+/**
+ * Members in the order a group shows them: the admin, the signed-in user, then the others by
+ * first name in French order (« Élodie » next to « Emma »), deleted accounts last.
+ */
+export const sortMembers = (members: GroupMember[]): GroupMember[] =>
+  [...members].sort((a, b) => {
+    const rankGap = getMemberRank(a) - getMemberRank(b);
+    if (rankGap !== 0) {
+      return rankGap;
+    }
+
+    return (a.firstName ?? '').localeCompare(b.firstName ?? '', 'fr');
+  });

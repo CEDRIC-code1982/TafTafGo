@@ -6,6 +6,8 @@ export const GroupRpc = {
   PREVIEW: 'preview_group',
   JOIN: 'join_group',
   LIST_MINE: 'list_my_groups',
+  GET_DETAILS: 'get_group_details',
+  REGENERATE_INVITATION: 'regenerate_invitation_code',
 } as const;
 export type GroupRpc = (typeof GroupRpc)[keyof typeof GroupRpc];
 
@@ -26,5 +28,6 @@ export const GROUP_SERVER_ERRORS: ReadonlyMap<string, GroupErrorCode> = new Map(
   ['ALREADY_MEMBER', GroupErrorCode.ALREADY_MEMBER],
   ['GROUP_LIMIT_REACHED', GroupErrorCode.GROUP_LIMIT_REACHED],
   ['INVALID_GROUP_NAME', GroupErrorCode.INVALID_GROUP_NAME],
+  ['NOT_ADMIN', GroupErrorCode.NOT_ADMIN],
   ['PROFILE_REQUIRED', GroupErrorCode.PROFILE_REQUIRED],
 ]);

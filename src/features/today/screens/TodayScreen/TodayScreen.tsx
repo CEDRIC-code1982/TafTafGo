@@ -1,11 +1,16 @@
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { useTodayViewModel } from './hooks/useTodayViewModel';
 import { TodayView } from './TodayView';
-import type { RootStackParamList } from '../../../../navigation/types';
+import type { RootStackParamList, TabParamList } from '../../../../navigation/types';
 import type { LocalDate } from '@taftafgo/domain/types';
 
-type TodayScreenProps = NativeStackScreenProps<RootStackParamList, 'Today'>;
+type TodayScreenProps = CompositeScreenProps<
+  BottomTabScreenProps<TabParamList, 'Today'>,
+  NativeStackScreenProps<RootStackParamList>
+>;
 
 /** Container of the screen of the day: wires its ViewModel to its View and to the navigation. */
 export const TodayScreen = (props: TodayScreenProps) => {

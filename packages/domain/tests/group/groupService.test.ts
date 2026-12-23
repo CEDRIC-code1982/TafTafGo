@@ -8,7 +8,7 @@ import {
   type GroupRepository,
 } from '../../src/group/types';
 import { DomainErrorCode, type DeviceIdentity } from '../../src/shared/types';
-import { groupId } from '../fixtures';
+import { groupId, memberId } from '../fixtures';
 
 const GROUP_ID = groupId('group-1');
 const DEVICE_ID = 'device-1';
@@ -31,6 +31,14 @@ const createFakeRepository = (): jest.Mocked<GroupRepository> => ({
     ReturnType<GroupRepository['listMine']>,
     Parameters<GroupRepository['listMine']>
   >(() => okAsync([{ id: GROUP_ID, name: 'Équipe', role: MemberRole.ADMIN, memberCount: 2 }])),
+  findDetails: jest.fn<
+    ReturnType<GroupRepository['findDetails']>,
+    Parameters<GroupRepository['findDetails']>
+  >(() => okAsync({ id: GROUP_ID, name: 'Équipe', members: [], invitation: null })),
+  regenerateInvitation: jest.fn<
+    ReturnType<GroupRepository['regenerateInvitation']>,
+    Parameters<GroupRepository['regenerateInvitation']>
+  >(() => okAsync({ code: 'EFGH6789', expiresAt: '2027-01-01T12:00:00Z' })),
 });
 
 const createFakeDeviceIdentity = (): jest.Mocked<DeviceIdentity> => ({
@@ -138,6 +146,70 @@ describe('groupService', () => {
       expect(result._unsafeUnwrap()).toEqual([
         { id: GROUP_ID, name: 'Équipe', role: MemberRole.ADMIN, memberCount: 2 },
       ]);
+    });
+  });
+
+  describe('getGroupDetails', () => {
+    it('gives the group with its admin first', async () => {
+      const { groupRepository, groupService } = setUp();
+      const member = {
+        id: memberId('member-1'),
+        firstName: 'Ana',
+        role: MemberRole.MEMBER,
+        isMe: false,
+      };
+      const admin = { ...member, id: memberId('member-2'), role: MemberRole.ADMIN };
+      const invitation = { code: 'ABCD2345', expiresAt: '2026-12-25T12:00:00Z' };
+      groupRepository.findDetails.mockReturnValueOnce(
+        okAsync({ id: GROUP_ID, name: 'Équipe', members: [member, admin], invitation }),
+      );
+
+      const result = await groupService.getGroupDetails(GROUP_ID);
+
+      expect(groupRepository.findDetails).toHaveBeenCalledWith(GROUP_ID);
+      expect(result._unsafeUnwrap()).toEqual({
+        id: GROUP_ID,
+        name: 'Équipe',
+        members: [admin, member],
+        invitation,
+      });
+    });
+
+    it('passes the error of the repository on', async () => {
+      const { groupRepository, groupService } = setUp();
+      groupRepository.findDetails.mockReturnValueOnce(errAsync({ code: DomainErrorCode.OFFLINE }));
+
+      const result = await groupService.getGroupDetails(GROUP_ID);
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code: DomainErrorCode.OFFLINE });
+    });
+  });
+
+  describe('regenerateInvitation', () => {
+    it('asks for a code valid for a week', async () => {
+      const { groupRepository, groupService } = setUp();
+
+      const result = await groupService.regenerateInvitation(GROUP_ID);
+
+      expect(groupRepository.regenerateInvitation).toHaveBeenCalledWith(
+        GROUP_ID,
+        INVITATION_VALIDITY_DAYS,
+      );
+      expect(result._unsafeUnwrap()).toEqual({
+        code: 'EFGH6789',
+        expiresAt: '2027-01-01T12:00:00Z',
+      });
+    });
+
+    it('passes the refusal of the server on', async () => {
+      const { groupRepository, groupService } = setUp();
+      groupRepository.regenerateInvitation.mockReturnValueOnce(
+        errAsync({ code: GroupErrorCode.NOT_ADMIN }),
+      );
+
+      const result = await groupService.regenerateInvitation(GROUP_ID);
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code: GroupErrorCode.NOT_ADMIN });
     });
   });
 });

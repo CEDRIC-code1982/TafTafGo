@@ -86,6 +86,8 @@ describe('createServiceContainer', () => {
       preview: jest.fn(),
       join: jest.fn(() => okAsync(toGroupId('group-1')._unsafeUnwrap())),
       listMine: jest.fn(),
+      findDetails: jest.fn(),
+      regenerateInvitation: jest.fn(),
     };
     const profileRepository = {
       findMine: jest.fn(() => okAsync({ firstName: 'Léa' })),
@@ -142,6 +144,8 @@ describe('createServiceContainer', () => {
           preview: jest.fn(),
           join: jest.fn(),
           listMine: jest.fn(),
+          findDetails: jest.fn(),
+          regenerateInvitation: jest.fn(),
         },
       },
     });

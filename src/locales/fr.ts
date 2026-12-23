@@ -200,12 +200,40 @@ export const FR = {
   groupCreated: {
     title: 'Ton groupe est prêt',
     text: (name: string) => `Partage ce code pour que tes collègues rejoignent « ${name} ».`,
+    next: 'Continuer',
+  },
+  invitation: {
     codeLabel: 'Code d’invitation',
     expiry: (date: string) => `Valable jusqu’au ${date}.`,
     share: 'Partager le code',
     shareMessage: (name: string, code: string) =>
       `Rejoins « ${name} » sur TafTafGo avec le code ${code}.`,
-    next: 'Continuer',
+    expired: 'Aucun code valable',
+    adminHint: 'Crée un nouveau code pour inviter tes collègues.',
+    askAdmin: (admin: string) => `Demande un nouveau code à ${admin}.`,
+    unnamedAdmin: 'l’admin du groupe',
+    renew: 'Créer un nouveau code',
+    replace: 'Remplacer le code',
+    replaceTitle: 'Remplacer le code ?',
+    replaceWarning:
+      'Le code actuel cesse de fonctionner tout de suite, même pour les collègues à qui tu l’as déjà envoyé.',
+    replaceDismiss: 'Garder ce code',
+    replaceConfirm: 'Remplacer',
+    notAdmin: 'Seul l’admin du groupe peut créer un nouveau code.',
+    notMember: 'Tu ne fais plus partie de ce groupe.',
+    offline: 'Pas de réseau : réessaie une fois connecté.',
+    unexpected: 'Le code n’a pas pu être créé. Réessaie dans un instant.',
+  },
+  tabs: {
+    today: 'Jour J',
+    group: 'Groupe',
+  },
+  group: {
+    title: 'Groupe',
+    memberCount: (count: number) => pluralize(count, 'membre', 'membres'),
+    members: 'Membres',
+    me: 'Toi',
+    admin: 'Admin',
   },
   startup: {
     configErrorTitle: 'Configuration invalide',

@@ -3,13 +3,13 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-na
 
 import { DayPicker } from './components/DayPicker';
 import { FormHeader } from './components/FormHeader';
-import { GroupPicker } from './components/GroupPicker';
 import { SeatStepper } from './components/SeatStepper';
 import { SplitPreviewCard } from './components/SplitPreviewCard';
 import { getStyles } from './styles';
 import type { ProposeTripViewModel } from './types';
 import { Button, ButtonVariant } from '../../../../components/Button';
 import { Field } from '../../../../components/Field';
+import { GroupPicker } from '../../../../components/GroupPicker';
 import { useTheme } from '../../../../core/theme';
 import { FR } from '../../../../locales';
 
@@ -53,6 +53,7 @@ export const ProposeTripView = (props: ProposeTripViewProps) => {
           <GroupPicker
             groups={props.groups}
             isDisabled={isBusy || props.isEditing}
+            legend={FR.proposeTrip.group}
             onSelect={props.onSelectGroup}
             scope={SCOPE}
           />

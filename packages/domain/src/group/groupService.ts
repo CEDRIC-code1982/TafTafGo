@@ -1,6 +1,6 @@
 import type { Result } from 'neverthrow';
 
-import { normalizeGroupName, normalizeInvitationCode } from './helper';
+import { normalizeGroupName, normalizeInvitationCode, sortMembers } from './helper';
 import {
   INVITATION_VALIDITY_DAYS,
   type GroupError,
@@ -37,5 +37,20 @@ export const createGroupService = (params: GroupServiceParams): GroupService => 
 
   const listMyGroups: GroupService['listMyGroups'] = () => params.groupRepository.listMine();
 
-  return { createGroup, previewGroup, joinGroup, listMyGroups };
+  const getGroupDetails: GroupService['getGroupDetails'] = (groupId) =>
+    params.groupRepository
+      .findDetails(groupId)
+      .map((details) => ({ ...details, members: sortMembers(details.members) }));
+
+  const regenerateInvitation: GroupService['regenerateInvitation'] = (groupId) =>
+    params.groupRepository.regenerateInvitation(groupId, INVITATION_VALIDITY_DAYS);
+
+  return {
+    createGroup,
+    previewGroup,
+    joinGroup,
+    listMyGroups,
+    getGroupDetails,
+    regenerateInvitation,
+  };
 };

@@ -1,26 +1,27 @@
 import { Pressable, Text, View } from 'react-native';
 
 import { getStyles } from './styles';
-import { useTheme } from '../../../../../../core/theme';
-import { FR } from '../../../../../../locales';
-import type { GroupOption } from '../../types';
+import type { GroupOption } from './types';
+import { useTheme } from '../../core/theme';
 
 interface GroupPickerProps {
   groups: GroupOption[];
   /** Scope of the screen: each group is `<scope>.group_<id>`. */
   scope: string;
+  /** What the groups are picked for, when the screen does not already say it. */
+  legend?: string;
   isDisabled?: boolean;
   onSelect: (groupId: string) => void;
 }
 
-/** The groups of the driver, one chip each, when the trip could go to more than one. */
+/** The groups of the user, one chip each, for someone who belongs to more than one. */
 export const GroupPicker = (props: GroupPickerProps) => {
   const theme = useTheme();
   const styles = getStyles(theme);
 
   return (
     <View style={styles.container}>
-      <Text style={styles.legend}>{FR.proposeTrip.group}</Text>
+      {props.legend !== undefined && <Text style={styles.legend}>{props.legend}</Text>}
       <View accessibilityRole="radiogroup" style={styles.groupsContainer}>
         {props.groups.map((group) => (
           <Pressable

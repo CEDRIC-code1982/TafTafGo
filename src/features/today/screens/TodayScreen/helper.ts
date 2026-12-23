@@ -1,4 +1,5 @@
 import type { TodayContent, TripSection } from './types';
+import { getInitial } from '../../../../components/Avatar';
 import { ChipVariant } from '../../../../components/Chip';
 import { FR, formatDayInSentence, formatMoney } from '../../../../locales';
 import { TripChangeKind, type TripChange } from '../../../../types/tripChange';
@@ -16,18 +17,11 @@ import {
   type TripParticipant,
 } from '@taftafgo/domain/types';
 
-// Shown in place of the initial of a member who deleted their account.
-const UNKNOWN_INITIAL = '?';
-
-const toMember = (participant: TripParticipant): TripMember => {
-  const name = participant.firstName ?? FR.today.formerMember;
-  const initial =
-    participant.firstName === null
-      ? UNKNOWN_INITIAL
-      : participant.firstName.charAt(0).toLocaleUpperCase('fr-FR');
-
-  return { id: participant.memberId, initial, name };
-};
+const toMember = (participant: TripParticipant): TripMember => ({
+  id: participant.memberId,
+  initial: getInitial(participant.firstName),
+  name: participant.firstName ?? FR.today.formerMember,
+});
 
 /**
  * The cost line. Aboard, the signed-in user sees the split: « 8,00 € ÷ 4 = 2,00 € chacun » when

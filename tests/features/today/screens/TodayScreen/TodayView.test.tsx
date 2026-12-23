@@ -17,12 +17,10 @@ const aViewModel = (overrides: Partial<TodayViewProps> = {}): TodayViewProps => 
   confirmation: null,
   pendingTripId: null,
   isRefreshing: false,
-  isSigningOut: false,
   onRefresh: jest.fn(),
   onJoin: jest.fn(),
   onLeave: jest.fn(),
   onEdit: jest.fn(),
-  onSignOut: jest.fn(),
   onPropose: jest.fn(),
   onDismissConfirmation: jest.fn(),
   ...overrides,
@@ -179,14 +177,5 @@ describe('TodayView', () => {
     });
 
     expect(viewModel.onRefresh).toHaveBeenCalled();
-  });
-
-  it('signs out', async () => {
-    const viewModel = aViewModel();
-    await render(<TodayView {...viewModel} />);
-
-    await fireEvent.press(screen.getByTestId('today.sign_out_button'));
-
-    expect(viewModel.onSignOut).toHaveBeenCalled();
   });
 });

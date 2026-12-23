@@ -12,15 +12,10 @@ import { toTodayContent } from '@/features/today/screens/TodayScreen/helper';
 import { useTodayViewModel } from '@/features/today/screens/TodayScreen/hooks/useTodayViewModel';
 import { ScreenStatus } from '@/types/screenState';
 import { TripChangeKind } from '@/types/tripChange';
-import {
-  DomainErrorCode,
-  TripErrorCode,
-  type AuthError,
-  type TripError,
-} from '@taftafgo/domain/types';
+import { DomainErrorCode, TripErrorCode, type TripError } from '@taftafgo/domain/types';
 
 /** A request that never answers, to look at what the screen shows meanwhile. */
-const aPendingResult = <E,>() => new ResultAsync<void, E>(new Promise(() => undefined));
+const aPendingResult = () => new ResultAsync<void, TripError>(new Promise(() => undefined));
 
 /** The ViewModel over one trip of Léa's, once the trips have loaded. */
 const renderWithOneTrip = async (trip = aTripOverview()) => {
@@ -103,7 +98,7 @@ describe('useTodayViewModel', () => {
 
   it('takes a seat, and spins that card while it lasts', async () => {
     const { result, tripService } = await renderWithOneTrip();
-    tripService.joinTrip.mockReturnValue(aPendingResult<TripError>());
+    tripService.joinTrip.mockReturnValue(aPendingResult());
 
     await act(async () => {
       result.current.onJoin('trip-1');
@@ -203,17 +198,5 @@ describe('useTodayViewModel', () => {
 
     await waitFor(() => expect(result.current.isRefreshing).toBe(false));
     expect(tripService.listTrips).toHaveBeenCalledTimes(2);
-  });
-
-  it('signs out, and says so while it lasts', async () => {
-    const { authService, result } = await renderWithOneTrip();
-    authService.signOut.mockReturnValue(aPendingResult<AuthError>());
-
-    await act(async () => {
-      result.current.onSignOut();
-    });
-
-    await waitFor(() => expect(result.current.isSigningOut).toBe(true));
-    expect(authService.signOut).toHaveBeenCalled();
   });
 });

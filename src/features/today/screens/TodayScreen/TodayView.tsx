@@ -166,15 +166,6 @@ export const TodayView = (props: TodayViewProps) => {
             state={props.state}
           />
         </LaunchReveal>
-        <LaunchReveal order={2}>
-          <Button
-            isLoading={props.isSigningOut}
-            label={FR.account.signOut}
-            onPress={props.onSignOut}
-            testID={`${SCOPE}.sign_out_button`}
-            variant={ButtonVariant.TEXT}
-          />
-        </LaunchReveal>
       </ScrollView>
       <StatusBar style="auto" />
     </View>

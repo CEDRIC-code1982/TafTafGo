@@ -1,5 +1,18 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
+
 import type { TripChange } from '../types/tripChange';
 import type { LocalDate } from '@taftafgo/domain/types';
+
+/** Tabs of the app and the params each one takes. */
+export type TabParamList = {
+  /**
+   * The trips of the day, the first screen of a member of a group. `tripChange` is what the user
+   * just did with their own trip, which the screen confirms.
+   */
+  Today: { tripChange?: TripChange } | undefined;
+  /** The members of the group and its invitation code. */
+  Group: undefined;
+};
 
 /** Screens of the root stack and the params each one takes. */
 export type RootStackParamList = {
@@ -13,13 +26,10 @@ export type RootStackParamList = {
   CreateGroup: undefined;
   /** The group just created, with its invitation code to share. */
   GroupCreated: undefined;
+  /** The app of a member of a group, one tab per screen. */
+  Tabs: NavigatorScreenParams<TabParamList> | undefined;
   /**
-   * The trips of the day, the first screen of a member of a group. `tripChange` is what the user
-   * just did with their own trip, which the screen confirms.
-   */
-  Today: { tripChange?: TripChange } | undefined;
-  /**
-   * « Je conduis », shown as a modal over the day: a trip to offer, or the one the user already
+   * « Je conduis », shown as a modal over the tabs: a trip to offer, or the one the user already
    * drives on `date`, to change or cancel.
    */
   ProposeTrip: { date?: LocalDate } | undefined;

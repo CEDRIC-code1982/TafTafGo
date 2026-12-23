@@ -40,13 +40,46 @@ export const joinGroupResponseSchema = z.tuple([
 ]);
 export type JoinGroupDto = z.infer<typeof joinGroupResponseSchema>[0];
 
+const memberRoleSchema = z.enum(['ADMIN', 'MEMBER']);
+export type MemberRoleDto = z.infer<typeof memberRoleSchema>;
+
 // This one returns a row per group, none when the user belongs to no group.
 export const listMyGroupsResponseSchema = z.array(
   z.object({
     group_id: z.uuid(),
     group_name: z.string().min(1),
-    member_role: z.enum(['ADMIN', 'MEMBER']),
+    member_role: memberRoleSchema,
     member_count: z.int().positive(),
   }),
 );
 export type MyGroupDto = z.infer<typeof listMyGroupsResponseSchema>[number];
+
+const groupMemberSchema = z.object({
+  member_id: z.uuid(),
+  // Null once the member deleted their account.
+  first_name: z.string().min(1).nullable(),
+  member_role: memberRoleSchema,
+  is_me: z.boolean(),
+});
+export type GroupMemberDto = z.infer<typeof groupMemberSchema>;
+
+// No row comes back for a group the user does not belong to: the app only asks for the groups it
+// has just listed, so this reads as unexpected.
+export const groupDetailsResponseSchema = z.tuple([
+  z.object({
+    group_id: z.uuid(),
+    group_name: z.string().min(1),
+    members: z.array(groupMemberSchema).min(1),
+    invitation_code: z.string().min(1).nullable(),
+    invitation_expires_at: z.iso.datetime({ offset: true }).nullable(),
+  }),
+]);
+export type GroupDetailsDto = z.infer<typeof groupDetailsResponseSchema>[0];
+
+export const regenerateInvitationResponseSchema = z.tuple([
+  z.object({
+    invitation_code: z.string().min(1),
+    expires_at: z.iso.datetime({ offset: true }),
+  }),
+]);
+export type InvitationDto = z.infer<typeof regenerateInvitationResponseSchema>[0];
