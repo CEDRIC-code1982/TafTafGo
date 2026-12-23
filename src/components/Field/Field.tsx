@@ -16,8 +16,12 @@ interface FieldProps {
   keyboardType?: TextInputProps['keyboardType'];
   autoComplete?: TextInputProps['autoComplete'];
   textContentType?: TextInputProps['textContentType'];
+  /** None by default, as for an e-mail; « words » for a first name or a group name. */
+  autoCapitalize?: TextInputProps['autoCapitalize'];
   /** Characters the input takes at most, e.g. the digits of a code. */
   maxLength?: number;
+  /** A code to type or read out: large, centered and spaced out. */
+  isCode?: boolean;
   onChangeText: (value: string) => void;
   onBlur?: () => void;
   onSubmitEditing?: () => void;
@@ -58,7 +62,7 @@ export const Field = (props: FieldProps) => {
       <TextInput
         accessibilityLabel={props.label}
         accessibilityLabelledBy={`${props.testID}_label`}
-        autoCapitalize="none"
+        autoCapitalize={props.autoCapitalize ?? 'none'}
         autoComplete={props.autoComplete}
         autoCorrect={false}
         editable={props.isDisabled !== true}
@@ -70,6 +74,7 @@ export const Field = (props: FieldProps) => {
         onSubmitEditing={props.onSubmitEditing}
         style={[
           styles.input,
+          props.isCode === true && styles.code,
           isFocused && styles.focused,
           hasError && styles.invalid,
           props.isDisabled === true && styles.disabled,

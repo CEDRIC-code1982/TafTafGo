@@ -39,3 +39,14 @@ export const joinGroupResponseSchema = z.tuple([
   }),
 ]);
 export type JoinGroupDto = z.infer<typeof joinGroupResponseSchema>[0];
+
+// This one returns a row per group, none when the user belongs to no group.
+export const listMyGroupsResponseSchema = z.array(
+  z.object({
+    group_id: z.uuid(),
+    group_name: z.string().min(1),
+    member_role: z.enum(['ADMIN', 'MEMBER']),
+    member_count: z.int().positive(),
+  }),
+);
+export type MyGroupDto = z.infer<typeof listMyGroupsResponseSchema>[number];

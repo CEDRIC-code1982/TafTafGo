@@ -4,6 +4,11 @@ import type { Theme } from '../../types/theme';
 
 const REST_BORDER_WIDTH = 1;
 const STRONG_BORDER_WIDTH = 2;
+// A code reads in large spaced characters (design/screens/RejoindreGroupe.html).
+const CODE_FONT_SIZE = 24;
+const CODE_LINE_HEIGHT = 30;
+const CODE_LETTER_SPACING = 4.8;
+const CODE_MIN_HEIGHT = 60;
 
 export const getStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -23,6 +28,14 @@ export const getStyles = (theme: Theme) =>
       borderColor: theme.color.borderControl,
       backgroundColor: theme.color.surfaceCard,
       color: theme.color.ink,
+    },
+    code: {
+      ...theme.typography.bodyStrong,
+      fontSize: CODE_FONT_SIZE,
+      lineHeight: CODE_LINE_HEIGHT,
+      letterSpacing: CODE_LETTER_SPACING,
+      minHeight: CODE_MIN_HEIGHT,
+      textAlign: 'center',
     },
     focused: {
       borderWidth: STRONG_BORDER_WIDTH,

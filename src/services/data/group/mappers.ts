@@ -1,15 +1,17 @@
-import { err, ok, type Result } from 'neverthrow';
+import { err, ok, Result } from 'neverthrow';
 
-import type { CreateGroupDto, JoinGroupDto, PreviewGroupDto } from './apiSchemas';
+import type { CreateGroupDto, JoinGroupDto, MyGroupDto, PreviewGroupDto } from './apiSchemas';
 import { CodeCheckStatus } from './tables';
 import {
   DomainErrorCode,
   GroupErrorCode,
+  MemberRole,
   toGroupId,
   type CreatedGroup,
   type GroupError,
   type GroupId,
   type GroupPreview,
+  type MyGroup,
 } from '@taftafgo/domain/types';
 
 interface CodeCheckDto {
@@ -63,3 +65,14 @@ export const toJoinedGroupId = (dto: JoinGroupDto): Result<GroupId, GroupError> 
 
   return toGroupId(dto.group_id);
 };
+
+const toMyGroup = (dto: MyGroupDto): Result<MyGroup, GroupError> =>
+  toGroupId(dto.group_id).map((id) => ({
+    id,
+    name: dto.group_name,
+    role: dto.member_role === 'ADMIN' ? MemberRole.ADMIN : MemberRole.MEMBER,
+    memberCount: dto.member_count,
+  }));
+
+export const toMyGroups = (dtos: MyGroupDto[]): Result<MyGroup[], GroupError> =>
+  Result.combine(dtos.map(toMyGroup));

@@ -1,5 +1,8 @@
 import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import {
+  createNativeStackNavigator,
+  type NativeStackNavigationOptions,
+} from '@react-navigation/native-stack';
 
 import { LINKING } from './linking';
 import type { RootStackParamList } from './types';
@@ -7,48 +10,82 @@ import { useTheme } from '../core/theme';
 import { SignInCallbackScreen } from '../features/auth/screens/SignInCallbackScreen';
 import { SignInScreen } from '../features/auth/screens/SignInScreen';
 import { HomeScreen } from '../features/home/screens/HomeScreen';
-import { useSession } from '../state';
+import { AccountSetupScreen } from '../features/onboarding/screens/AccountSetupScreen';
+import { CreateGroupScreen } from '../features/onboarding/screens/CreateGroupScreen';
+import { FirstNameScreen } from '../features/onboarding/screens/FirstNameScreen';
+import { GroupCreatedScreen } from '../features/onboarding/screens/GroupCreatedScreen';
+import { JoinGroupScreen } from '../features/onboarding/screens/JoinGroupScreen';
+import { AccountSetupStep, useAccountSetup, useSession } from '../state';
+import type { Theme } from '../types/theme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+const getScreenOptions = (theme: Theme): NativeStackNavigationOptions => ({
+  headerShown: false,
+  contentStyle: { backgroundColor: theme.color.surfaceApp },
+});
+
+/** Signed out: sign-in, and the screen its link opens. */
+const SignedOutNavigator = () => {
+  const theme = useTheme();
+
+  return (
+    <Stack.Navigator screenOptions={getScreenOptions(theme)}>
+      <Stack.Screen component={SignInScreen} name="SignIn" />
+      <Stack.Screen component={SignInCallbackScreen} name="SignInCallback" />
+    </Stack.Navigator>
+  );
+};
+
+/**
+ * Signed in: the screens of the step the account is at. A first name first, then a group to
+ * join or create, then the app. Each step reached swaps the screens without any navigation call.
+ */
+const SignedInNavigator = () => {
+  const theme = useTheme();
+  const setup = useAccountSetup();
+
+  const renderScreens = () => {
+    if (setup.step === AccountSetupStep.FIRST_NAME) {
+      return <Stack.Screen component={FirstNameScreen} name="FirstName" />;
+    }
+    if (setup.step === AccountSetupStep.GROUP) {
+      return (
+        <>
+          <Stack.Screen component={JoinGroupScreen} name="JoinGroup" />
+          <Stack.Screen component={CreateGroupScreen} name="CreateGroup" />
+        </>
+      );
+    }
+    if (setup.step === AccountSetupStep.GROUP_CREATED) {
+      return <Stack.Screen component={GroupCreatedScreen} name="GroupCreated" />;
+    }
+    if (setup.step === AccountSetupStep.READY) {
+      return <Stack.Screen component={HomeScreen} name="Home" />;
+    }
+
+    return <Stack.Screen component={AccountSetupScreen} name="AccountSetup" />;
+  };
+
+  return (
+    <Stack.Navigator screenOptions={getScreenOptions(theme)}>{renderScreens()}</Stack.Navigator>
+  );
+};
+
 /**
  * Root of the navigation. The screens depend on the session: signed out, only sign-in and the
- * screen its link opens exist; signed in, only the app's screens. Signing in or out swaps them
- * without any navigation call. Nothing shows until the session is known, so that a link that
- * opened the app reaches the right screen.
+ * screen its link opens exist; signed in, only the app's screens, whose account queries never
+ * run while signed out. Signing in or out swaps them without any navigation call. Nothing shows
+ * until the session is known, so that a link that opened the app reaches the right screen.
  */
 export const RootNavigation = () => {
-  const theme = useTheme();
   const session = useSession();
 
   if (session.data === undefined && !session.isError) {
     return null;
   }
   const isSignedIn = session.data !== undefined && session.data !== null;
+  const navigator = isSignedIn ? <SignedInNavigator /> : <SignedOutNavigator />;
 
-  const renderScreens = () => {
-    if (isSignedIn) {
-      return <Stack.Screen component={HomeScreen} name="Home" />;
-    }
-
-    return (
-      <>
-        <Stack.Screen component={SignInScreen} name="SignIn" />
-        <Stack.Screen component={SignInCallbackScreen} name="SignInCallback" />
-      </>
-    );
-  };
-
-  return (
-    <NavigationContainer linking={LINKING}>
-      <Stack.Navigator
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.color.surfaceApp },
-        }}
-      >
-        {renderScreens()}
-      </Stack.Navigator>
-    </NavigationContainer>
-  );
+  return <NavigationContainer linking={LINKING}>{navigator}</NavigationContainer>;
 };

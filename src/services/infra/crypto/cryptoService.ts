@@ -1,4 +1,10 @@
-import { CryptoDigestAlgorithm, digest, getRandomBytes, getRandomValues } from 'expo-crypto';
+import {
+  CryptoDigestAlgorithm,
+  digest,
+  getRandomBytes,
+  getRandomValues,
+  randomUUID,
+} from 'expo-crypto';
 import { Result } from 'neverthrow';
 
 import type { CryptoError, CryptoService, WebCryptoShape, WebCryptoTarget } from './types';
@@ -66,6 +72,8 @@ export const createCryptoService = (): CryptoService => {
     toCryptoError,
   );
 
+  const randomUuid = Result.fromThrowable((): string => randomUUID(), toCryptoError);
+
   // Hermes has no Web Crypto API: without it, supabase-js builds its PKCE challenge with the
   // "plain" method and a Math.random verifier instead of SHA-256 over secure random bytes.
   // A frozen or read-only crypto object throws on assignment: that becomes an error too.
@@ -74,5 +82,5 @@ export const createCryptoService = (): CryptoService => {
     toCryptoError,
   );
 
-  return { randomHex, installWebCrypto };
+  return { randomHex, randomUuid, installWebCrypto };
 };

@@ -54,6 +54,14 @@ export interface Clock {
   today: (timeZone: string) => Result<LocalDate, DomainError>;
 }
 
+/**
+ * Port to the id of this device: a UUID drawn on first use and kept on the device, so that the
+ * server limits wrong invitation codes per device as well as per account.
+ */
+export interface DeviceIdentity {
+  getDeviceId: () => Result<string, DomainError>;
+}
+
 /** Features that a plan may open or close. Screens ask for one, never for a plan. */
 export const Feature = {
   EMPLOYER_STATEMENT: 'employerStatement',

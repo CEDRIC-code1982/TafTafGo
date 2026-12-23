@@ -3,5 +3,12 @@ export type RootStackParamList = {
   SignIn: undefined;
   /** Opened by a sign-in link; `code` is missing when the server sends an error instead. */
   SignInCallback: { code?: string } | undefined;
+  /** The account is loading, or could not load and can be retried. */
+  AccountSetup: undefined;
+  FirstName: undefined;
+  JoinGroup: undefined;
+  CreateGroup: undefined;
+  /** The group just created, with its invitation code to share. */
+  GroupCreated: undefined;
   Home: undefined;
 };

@@ -1,9 +1,18 @@
 import { render, screen } from '@testing-library/react-native';
-import { errAsync, okAsync } from 'neverthrow';
+import { errAsync, okAsync, ResultAsync } from 'neverthrow';
 
-import { aSession, createAuthStateWrapper } from '../utils/fakeServices';
+import { createAccountStateWrapper, createAuthStateWrapper } from '../utils/fakeServices';
 import { RootNavigation } from '@/navigation';
-import { DomainErrorCode } from '@taftafgo/domain/types';
+import { DomainErrorCode, MemberRole, toGroupId } from '@taftafgo/domain/types';
+
+const MY_GROUPS = [
+  {
+    id: toGroupId('group-1')._unsafeUnwrap(),
+    name: 'Les Lève-tôt',
+    role: MemberRole.MEMBER,
+    memberCount: 3,
+  },
+];
 
 describe('RootNavigation', () => {
   it('shows the sign-in when nobody is signed in', async () => {
@@ -24,13 +33,41 @@ describe('RootNavigation', () => {
     expect(await screen.findByTestId('sign_in.screen')).toBeTruthy();
   });
 
-  it('shows the app to a signed-in user', async () => {
-    const { authService, wrapper } = createAuthStateWrapper();
-    authService.getSession.mockReturnValue(okAsync(aSession()));
+  it('waits for the account of a signed-in user', async () => {
+    const { profileService, wrapper } = createAccountStateWrapper();
+    // A profile request that never answers.
+    profileService.getMyProfile.mockReturnValue(new ResultAsync(new Promise(() => undefined)));
+
+    await render(<RootNavigation />, { wrapper });
+
+    expect(await screen.findByTestId('account_setup.screen')).toBeTruthy();
+    expect(screen.queryByTestId('sign_in.screen')).toBeNull();
+  });
+
+  it('asks a new user for a first name', async () => {
+    const { profileService, wrapper } = createAccountStateWrapper();
+    profileService.getMyProfile.mockReturnValue(okAsync(null));
+
+    await render(<RootNavigation />, { wrapper });
+
+    expect(await screen.findByTestId('first_name.screen')).toBeTruthy();
+  });
+
+  it('asks a user without a group to join or create one', async () => {
+    const { wrapper } = createAccountStateWrapper();
+
+    await render(<RootNavigation />, { wrapper });
+
+    expect(await screen.findByTestId('join_group.screen')).toBeTruthy();
+  });
+
+  it('shows the app to a member of a group', async () => {
+    const { groupService, wrapper } = createAccountStateWrapper();
+    groupService.listMyGroups.mockReturnValue(okAsync(MY_GROUPS));
 
     await render(<RootNavigation />, { wrapper });
 
     expect(await screen.findByTestId('home.screen')).toBeTruthy();
-    expect(screen.queryByTestId('sign_in.screen')).toBeNull();
+    expect(screen.queryByTestId('join_group.screen')).toBeNull();
   });
 });
