@@ -2,9 +2,11 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { JoinGroupView } from '@/features/onboarding/screens/JoinGroupScreen/JoinGroupView';
 import type { JoinGroupViewModel } from '@/features/onboarding/screens/JoinGroupScreen/types';
+import { FR } from '@/locales';
 
 interface JoinGroupViewProps extends JoinGroupViewModel {
   onCreateGroup: () => void;
+  onClose?: () => void;
 }
 
 const PREVIEW = {
@@ -42,6 +44,24 @@ describe('JoinGroupView', () => {
     expect(props.onChangeCode).toHaveBeenCalledWith('K7QM4');
     expect(props.onCreateGroup).toHaveBeenCalled();
     expect(props.onSignOut).toHaveBeenCalled();
+  });
+
+  it('is a step of the sign-in without a way to close it', async () => {
+    await render(<JoinGroupView {...createProps()} />);
+
+    expect(screen.getByTestId('join_group.title')).toHaveTextContent(FR.joinGroup.title);
+    expect(screen.queryByTestId('join_group.close_button')).toBeNull();
+  });
+
+  it('closes, in place of signing out, for a user who already has a group', async () => {
+    const onClose = jest.fn();
+    await render(<JoinGroupView {...createProps({ onClose })} />);
+
+    await fireEvent.press(screen.getByTestId('join_group.close_button'));
+
+    expect(screen.getByTestId('join_group.title')).toHaveTextContent(FR.joinGroup.otherTitle);
+    expect(screen.queryByTestId('join_group.sign_out_button')).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('shows a placeholder while the code is checked', async () => {

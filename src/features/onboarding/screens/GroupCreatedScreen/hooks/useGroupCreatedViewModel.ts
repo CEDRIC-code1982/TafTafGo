@@ -1,7 +1,7 @@
 import { Share } from 'react-native';
 
 import { formatDate, formatInvitationCode, FR } from '../../../../../locales';
-import { useCreatedGroup, type NewGroup } from '../../../../../state';
+import type { NewGroup } from '../../../../../state';
 import type { GroupCreatedContent, GroupCreatedViewModel } from '../types';
 
 const toContent = (group: NewGroup): GroupCreatedContent => ({
@@ -11,13 +11,10 @@ const toContent = (group: NewGroup): GroupCreatedContent => ({
 });
 
 /**
- * Logic of the screen that follows the creation of a group: shows its invitation code, hands it
- * to the share sheet of the phone, and moves on to the app once dismissed.
+ * Logic of the screen that follows the creation of `group`: shows its invitation code, and hands
+ * it to the share sheet of the phone.
  */
-export const useGroupCreatedViewModel = (): GroupCreatedViewModel => {
-  const created = useCreatedGroup();
-  const group = created.createdGroup;
-
+export const useGroupCreatedViewModel = (group: NewGroup | null): GroupCreatedViewModel => {
   const handleShare = () => {
     if (group === null) {
       return;
@@ -33,6 +30,5 @@ export const useGroupCreatedViewModel = (): GroupCreatedViewModel => {
   return {
     content: group === null ? null : toContent(group),
     onShare: handleShare,
-    onContinue: created.dismiss,
   };
 };

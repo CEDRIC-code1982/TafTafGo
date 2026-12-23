@@ -1,9 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { ComponentProps } from 'react';
 
 import { GroupCreatedView } from '@/features/onboarding/screens/GroupCreatedScreen/GroupCreatedView';
-import type { GroupCreatedViewModel } from '@/features/onboarding/screens/GroupCreatedScreen/types';
 
-const createProps = (props: Partial<GroupCreatedViewModel> = {}): GroupCreatedViewModel => ({
+type GroupCreatedViewProps = ComponentProps<typeof GroupCreatedView>;
+
+const createProps = (props: Partial<GroupCreatedViewProps> = {}): GroupCreatedViewProps => ({
   content: {
     text: 'Partage ce code pour que tes collègues rejoignent « Les Lève-tôt ».',
     code: 'ABCD-2345',

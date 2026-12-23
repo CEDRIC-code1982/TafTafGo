@@ -21,11 +21,17 @@ const SKELETONS = [
 ];
 
 type GroupViewProps = GroupViewModel & {
+  onSelectGroup: (groupId: string) => void;
+  /** Opens the way to join or create another group. */
+  onOpenOtherGroup: () => void;
   /** Asks to replace a code that still works, which needs a confirmation. */
   onReplace: () => void;
 };
 
-/** Pure view of a group: the code to invite colleagues, its members, and signing out. */
+/**
+ * Pure view of a group: the code to invite colleagues, its members, the way to another group, and
+ * signing out.
+ */
 export const GroupView = (props: GroupViewProps) => {
   const theme = useTheme();
   const styles = getStyles(theme);
@@ -98,6 +104,12 @@ export const GroupView = (props: GroupViewProps) => {
           renderReady={renderReady}
           scope={SCOPE}
           state={props.state}
+        />
+        <Button
+          label={FR.group.otherGroup}
+          onPress={props.onOpenOtherGroup}
+          testID={`${SCOPE}.other_group_button`}
+          variant={ButtonVariant.OUTLINE}
         />
         <Button
           isLoading={props.isSigningOut}

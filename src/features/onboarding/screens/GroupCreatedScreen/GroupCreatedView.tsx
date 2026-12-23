@@ -9,7 +9,9 @@ import { OnboardingLayout } from '../../components/OnboardingLayout';
 
 const SCOPE = 'group_created';
 
-type GroupCreatedViewProps = GroupCreatedViewModel;
+interface GroupCreatedViewProps extends GroupCreatedViewModel {
+  onContinue: () => void;
+}
 
 /** Pure view of the screen that shares the invitation code of the group just created. */
 export const GroupCreatedView = (props: GroupCreatedViewProps) => {

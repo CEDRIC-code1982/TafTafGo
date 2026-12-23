@@ -5,6 +5,7 @@ import type { CreateGroupViewModel } from '@/features/onboarding/screens/CreateG
 
 interface CreateGroupViewProps extends CreateGroupViewModel {
   onBack: () => void;
+  onClose?: () => void;
 }
 
 const createProps = (props: Partial<CreateGroupViewProps> = {}): CreateGroupViewProps => ({
@@ -31,6 +32,23 @@ describe('CreateGroupView', () => {
     expect(props.onChangeName).toHaveBeenCalledWith('Les Lève-tôt');
     expect(props.onSubmit).toHaveBeenCalled();
     expect(props.onBack).toHaveBeenCalled();
+  });
+
+  it('is a step of the sign-in without a way to close it', async () => {
+    await render(<CreateGroupView {...createProps()} />);
+
+    expect(screen.queryByTestId('create_group.close_button')).toBeNull();
+    expect(screen.queryByTestId('create_group.warning')).toBeNull();
+  });
+
+  it('closes, and warns that the group stays, for a user who already has one', async () => {
+    const onClose = jest.fn();
+    await render(<CreateGroupView {...createProps({ onClose })} />);
+
+    await fireEvent.press(screen.getByTestId('create_group.close_button'));
+
+    expect(screen.getByTestId('create_group.warning')).toBeTruthy();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('shows what is wrong under the field', async () => {

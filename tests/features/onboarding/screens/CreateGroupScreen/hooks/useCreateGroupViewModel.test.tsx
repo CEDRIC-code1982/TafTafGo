@@ -40,6 +40,25 @@ describe('useCreateGroupViewModel', () => {
     expect(result.current.maxLength).toBe(80);
   });
 
+  it('hands the group once it is created', async () => {
+    const onCreated = jest.fn();
+    const { groupService, wrapper } = createAccountStateWrapper();
+    groupService.createGroup.mockReturnValue(okAsync(CREATED_GROUP));
+
+    const { result } = await renderHook(() => useCreateGroupViewModel({ onCreated }), { wrapper });
+    await act(async () => {
+      result.current.onChangeName('Les Lève-tôt');
+    });
+    expect(onCreated).not.toHaveBeenCalled();
+    await act(async () => {
+      result.current.onSubmit();
+    });
+
+    await waitFor(() =>
+      expect(onCreated).toHaveBeenCalledWith({ ...CREATED_GROUP, name: 'Les Lève-tôt' }),
+    );
+  });
+
   it('shows the refusal of the server, then drops it once the name changes', async () => {
     const { groupService, wrapper } = createAccountStateWrapper();
     groupService.createGroup.mockReturnValue(

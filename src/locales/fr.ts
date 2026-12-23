@@ -7,6 +7,9 @@ const pluralize = (count: number, singular: string, plural: string): string => {
 
 /** French strings. A translation library will replace this object once a second language is needed. */
 export const FR = {
+  common: {
+    close: 'Fermer',
+  },
   today: {
     title: 'Qui roule aujourd’hui ?',
     subtitle: (carCount: number, freeSeatCount: number) =>
@@ -65,7 +68,6 @@ export const FR = {
   },
   proposeTrip: {
     title: 'Je conduis',
-    close: 'Fermer',
     day: 'Jour',
     group: 'Groupe',
     departure: 'Départ',
@@ -233,6 +235,7 @@ export const FR = {
   },
   joinGroup: {
     title: 'Rejoins ton équipage',
+    otherTitle: 'Rejoins un autre groupe',
     text: 'Entre le code qu’un collègue t’a partagé.',
     codeLabel: 'Code d’invitation',
     found: 'Groupe trouvé',
@@ -252,6 +255,7 @@ export const FR = {
       'Ce code ne mène à aucun groupe. Vérifie-le auprès de ton collègue : un code expire au bout de 7 jours.',
     tooManyAttempts: (minutes: number) => `Trop de codes erronés : réessaie dans ${minutes} min.`,
     alreadyMember: 'Tu fais déjà partie de ce groupe.',
+    groupFull: 'Ce groupe est complet : il compte déjà 50 membres.',
     offline: 'Pas de réseau : réessaie une fois connecté.',
     unexpected: 'La vérification a échoué. Réessaie dans un instant.',
   },
@@ -260,6 +264,7 @@ export const FR = {
     text: 'Donne-lui un nom que tes collègues reconnaîtront.',
     label: 'Nom du groupe',
     submit: 'Créer le groupe',
+    otherWarning: 'Tu ne pourras pas encore le supprimer.',
     back: 'J’ai un code d’invitation',
     required: 'Indique le nom du groupe.',
     tooLong: (max: number) => `Le nom tient en ${max} caractères au plus.`,
@@ -305,6 +310,7 @@ export const FR = {
     members: 'Membres',
     me: 'Toi',
     admin: 'Admin',
+    otherGroup: 'Rejoindre ou créer un autre groupe',
   },
   startup: {
     configErrorTitle: 'Configuration invalide',

@@ -1,18 +1,24 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useController, useForm } from 'react-hook-form';
 
-import { useCreateGroup } from '../../../../../state';
+import { useCreateGroup, type NewGroup } from '../../../../../state';
 import { CREATE_GROUP_FORM_SCHEMA, toCreateErrorMessage, type CreateGroupForm } from '../helper';
 import type { CreateGroupViewModel } from '../types';
 import { MAX_GROUP_NAME_LENGTH } from '@taftafgo/domain/types';
 
+interface CreateGroupParams {
+  /** Another group than the first one is created: called with it and its invitation code. */
+  onCreated?: (group: NewGroup) => void;
+}
+
 /**
  * Logic of the group creation screen: checks the name on submit, creates the group through the
- * state layer and turns a refusal into a message. Once created, the account moves on to the
- * screen that shares the invitation code.
+ * state layer and turns a refusal into a message. Once the first group is created, the account
+ * moves on by itself to the screen that shares the invitation code; for another group,
+ * `onCreated` leads there.
  */
-export const useCreateGroupViewModel = (): CreateGroupViewModel => {
-  const createGroup = useCreateGroup();
+export const useCreateGroupViewModel = (params: CreateGroupParams = {}): CreateGroupViewModel => {
+  const createGroup = useCreateGroup({ isOtherGroup: params.onCreated !== undefined });
   const form = useForm<CreateGroupForm>({
     resolver: zodResolver(CREATE_GROUP_FORM_SCHEMA),
     mode: 'onSubmit',
@@ -32,7 +38,9 @@ export const useCreateGroupViewModel = (): CreateGroupViewModel => {
   const handleSubmit = () => {
     form
       .handleSubmit((values) => {
-        createGroup.mutate(values.name);
+        createGroup.mutate(values.name, {
+          onSuccess: (created) => params.onCreated?.({ ...created, name: values.name }),
+        });
       })()
       .catch(() => undefined);
   };

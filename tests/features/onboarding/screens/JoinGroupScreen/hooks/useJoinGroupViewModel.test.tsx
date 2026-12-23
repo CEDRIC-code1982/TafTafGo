@@ -49,6 +49,44 @@ describe('useJoinGroupViewModel', () => {
     await waitFor(() => expect(groupService.joinGroup).toHaveBeenCalledWith('K7QM4XRP'));
   });
 
+  it('hands the group once it is joined', async () => {
+    const onJoined = jest.fn();
+    const { groupService, wrapper } = createAccountStateWrapper();
+    groupService.previewGroup.mockReturnValue(okAsync(GROUP_PREVIEW));
+    groupService.joinGroup.mockReturnValue(okAsync(GROUP_ID));
+
+    const { result } = await renderHook(() => useJoinGroupViewModel({ onJoined }), { wrapper });
+    await act(async () => {
+      result.current.onChangeCode('K7QM4XRP');
+    });
+    await waitFor(() => expect(result.current.preview).not.toBeNull());
+    expect(onJoined).not.toHaveBeenCalled();
+    await act(async () => {
+      result.current.onJoin();
+    });
+
+    await waitFor(() => expect(onJoined).toHaveBeenCalledWith(GROUP_ID));
+  });
+
+  it('hands nothing when the user is already in the group', async () => {
+    const onJoined = jest.fn();
+    const { groupService, wrapper } = createAccountStateWrapper();
+    groupService.previewGroup.mockReturnValue(okAsync(GROUP_PREVIEW));
+    groupService.joinGroup.mockReturnValue(errAsync({ code: GroupErrorCode.ALREADY_MEMBER }));
+
+    const { result } = await renderHook(() => useJoinGroupViewModel({ onJoined }), { wrapper });
+    await act(async () => {
+      result.current.onChangeCode('K7QM4XRP');
+    });
+    await waitFor(() => expect(result.current.preview).not.toBeNull());
+    await act(async () => {
+      result.current.onJoin();
+    });
+
+    await waitFor(() => expect(result.current.joinError).toBe(FR.joinGroup.alreadyMember));
+    expect(onJoined).not.toHaveBeenCalled();
+  });
+
   it('drops the outcome of a code once it changes', async () => {
     const { groupService, wrapper } = createAccountStateWrapper();
     groupService.previewGroup.mockReturnValue(errAsync({ code: GroupErrorCode.INVALID_CODE }));

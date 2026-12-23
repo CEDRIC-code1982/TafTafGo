@@ -17,6 +17,8 @@ const PREVIEW_SKELETON_HEIGHT = 180;
 
 interface JoinGroupViewProps extends JoinGroupViewModel {
   onCreateGroup: () => void;
+  /** Closes the modal that joins another group; the user already has one, so no signing out. */
+  onClose?: () => void;
 }
 
 /**
@@ -26,9 +28,11 @@ interface JoinGroupViewProps extends JoinGroupViewModel {
 export const JoinGroupView = (props: JoinGroupViewProps) => {
   const theme = useTheme();
   const styles = getStyles(theme);
+  const isOtherGroup = props.onClose !== undefined;
+  const title = isOtherGroup ? FR.joinGroup.otherTitle : FR.joinGroup.title;
 
   return (
-    <OnboardingLayout scope={SCOPE} text={FR.joinGroup.text} title={FR.joinGroup.title}>
+    <OnboardingLayout onClose={props.onClose} scope={SCOPE} text={FR.joinGroup.text} title={title}>
       <Field
         autoCapitalize="characters"
         error={props.codeError}
@@ -69,15 +73,17 @@ export const JoinGroupView = (props: JoinGroupViewProps) => {
         />
         <Text style={styles.createHelp}>{FR.joinGroup.createHelp}</Text>
       </View>
-      <View style={styles.footerContainer}>
-        <Button
-          isLoading={props.isSigningOut}
-          label={FR.account.signOut}
-          onPress={props.onSignOut}
-          testID={`${SCOPE}.sign_out_button`}
-          variant={ButtonVariant.TEXT}
-        />
-      </View>
+      {!isOtherGroup && (
+        <View style={styles.footerContainer}>
+          <Button
+            isLoading={props.isSigningOut}
+            label={FR.account.signOut}
+            onPress={props.onSignOut}
+            testID={`${SCOPE}.sign_out_button`}
+            variant={ButtonVariant.TEXT}
+          />
+        </View>
+      )}
     </OnboardingLayout>
   );
 };

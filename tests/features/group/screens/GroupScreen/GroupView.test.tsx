@@ -39,6 +39,7 @@ const aViewModel = (overrides: Partial<GroupViewProps> = {}): GroupViewProps => 
   onSelectGroup: jest.fn(),
   onShare: jest.fn(),
   onRenew: jest.fn(),
+  onOpenOtherGroup: jest.fn(),
   onReplace: jest.fn(),
   onSignOut: jest.fn(),
   ...overrides,
@@ -62,6 +63,15 @@ describe('GroupView', () => {
     await fireEvent.press(screen.getByTestId('group.sign_out_button'));
 
     expect(viewModel.onSignOut).toHaveBeenCalled();
+  });
+
+  it('leads to joining or creating another group', async () => {
+    const viewModel = aViewModel();
+    await render(<GroupView {...viewModel} />);
+
+    await fireEvent.press(screen.getByTestId('group.other_group_button'));
+
+    expect(viewModel.onOpenOtherGroup).toHaveBeenCalledTimes(1);
   });
 
   it('shows the group, its members and which one administers it', async () => {
