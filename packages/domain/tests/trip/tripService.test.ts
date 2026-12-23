@@ -447,11 +447,11 @@ describe('tripService.cancelTrip', () => {
     const tripRepository = createFakeRepository();
     const tripService = createTripService({ tripRepository });
 
-    expect((await tripService.cancelTrip(TRIP_ID)).isOk()).toBe(true);
-    expect(tripRepository.cancel).toHaveBeenCalledWith(TRIP_ID);
+    expect((await tripService.cancelTrip(TRIP_ID, [P])).isOk()).toBe(true);
+    expect(tripRepository.cancel).toHaveBeenCalledWith(TRIP_ID, [P]);
 
     tripRepository.cancel = jest.fn(() => errAsync({ code: TripErrorCode.TRIP_PAST }));
-    const refused = await tripService.cancelTrip(TRIP_ID);
+    const refused = await tripService.cancelTrip(TRIP_ID, [P]);
 
     expect(refused._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.TRIP_PAST });
   });

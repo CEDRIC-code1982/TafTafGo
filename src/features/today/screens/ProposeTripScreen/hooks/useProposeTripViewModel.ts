@@ -123,6 +123,8 @@ export const useProposeTripViewModel = (
   /** Holds the form as it is sent; the callbacks of the change let it go, or hand it over. */
   const holdForm = (date: LocalDate, kind: TripChangeKind) => {
     resetRefusal();
+    // A refusal is about this day: the form stays on it, even if it turns out to be driven already.
+    setPickedDate(date);
     setSentForm({ date, trip: editedTrip });
 
     return {
@@ -149,7 +151,10 @@ export const useProposeTripViewModel = (
 
   const handleCancelTrip = () => {
     if (selectedDate !== undefined && editedTrip !== undefined) {
-      cancelTrip.mutate(editedTrip.id, holdForm(selectedDate, TripChangeKind.CANCELLED));
+      // The passengers named in the alert: the server refuses when someone else is aboard.
+      const passengerIds = editedTrip.passengers.map((p) => p.memberId);
+      const callbacks = holdForm(selectedDate, TripChangeKind.CANCELLED);
+      cancelTrip.mutate({ tripId: editedTrip.id, passengerIds }, callbacks);
     }
   };
 

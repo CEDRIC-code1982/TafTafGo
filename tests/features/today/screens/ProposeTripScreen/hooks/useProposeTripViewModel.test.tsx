@@ -30,12 +30,16 @@ const myTrip = (overrides: Partial<TripOverview> = {}): TripOverview =>
 
 const CLAIRE_AND_PAUL = [aParticipant('claire', 'Claire'), aParticipant('paul', 'Paul')];
 
-/** The ViewModel of « Je conduis » on Friday 18 December, once the groups and trips have loaded. */
+/**
+ * The ViewModel of « Je conduis », once the groups and trips have loaded: on Friday 18 December
+ * unless another day is given.
+ */
 const renderViewModel = async (
   groups = [aGroup('group-1', 'Les Lève-tôt')],
   trips: TripOverview[] = [],
+  today?: string,
 ) => {
-  const accountWrapper = createAccountStateWrapper();
+  const accountWrapper = createAccountStateWrapper(today);
   accountWrapper.tripService.listTrips.mockReturnValue(okAsync(trips));
   accountWrapper.groupService.listMyGroups.mockReturnValue(okAsync(groups));
   accountWrapper.tripService.previewFullCar.mockReturnValue(
@@ -203,6 +207,21 @@ describe('useProposeTripViewModel', () => {
 
     await act(() => result.current.onSelectDay('2026-12-17'));
     expect(result.current.submitError).toBeNull();
+  });
+
+  it('stays on the day refused, and shows the trip already driven from another device', async () => {
+    // On a Wednesday the next days are free: the form must not move on to one of them.
+    const { result, tripService } = await renderViewModel(undefined, [], '2026-12-16');
+    tripService.proposeTrip.mockReturnValue(errAsync({ code: TripErrorCode.ALREADY_DRIVING }));
+    tripService.listTrips.mockReturnValue(okAsync([myTrip({ date: aLocalDate('2026-12-16') })]));
+
+    await act(() => result.current.onChangePrice('9'));
+    await act(() => result.current.onSubmit());
+
+    await waitFor(() => expect(result.current.isEditing).toBe(true));
+    expect(result.current.days.find((d) => d.isSelected)?.id).toBe('2026-12-16');
+    expect(result.current.price).toBe('8,00');
+    expect(result.current.submitError).toBe('Tu conduis déjà ce jour-là.');
   });
 
   it('clears the refusal on any other change too', async () => {
@@ -378,8 +397,43 @@ describe('useProposeTripViewModel, on a day the user already drives', () => {
     await waitFor(() =>
       expect(onDone).toHaveBeenCalledWith({ kind: TripChangeKind.CANCELLED, date: '2026-12-18' }),
     );
-    expect(tripService.cancelTrip).toHaveBeenCalledWith('trip-1');
+    expect(tripService.cancelTrip).toHaveBeenCalledWith('trip-1', []);
     expect(result.current.isEditing).toBe(true);
+  });
+
+  it('names whoever got in before the driver could cancel, then cancels for them too', async () => {
+    const { onDone, result, tripService } = await renderViewModel(undefined, [myTrip()]);
+    tripService.cancelTrip.mockReturnValueOnce(errAsync({ code: TripErrorCode.PASSENGER_JOINED }));
+    tripService.listTrips.mockReturnValue(
+      okAsync([myTrip({ passengers: CLAIRE_AND_PAUL, freeSeats: 1 })]),
+    );
+
+    await act(() => result.current.onCancelTrip());
+
+    await waitFor(() =>
+      expect(result.current.submitError).toContain('Quelqu’un vient de monter dans ta voiture.'),
+    );
+    expect(result.current.cancelWarning).toContain('Préviens Claire et Paul');
+    expect(onDone).not.toHaveBeenCalled();
+
+    await act(() => result.current.onCancelTrip());
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(tripService.cancelTrip).toHaveBeenLastCalledWith('trip-1', ['claire', 'paul']);
+  });
+
+  it('keeps nothing typed for a trip when it shows another one on the same terms', async () => {
+    const { result } = await renderViewModel(undefined, [
+      myTrip(),
+      myTrip({ id: toTripId('trip-2')._unsafeUnwrap(), date: aLocalDate('2026-12-17') }),
+    ]);
+    await act(() => result.current.onSelectDay('2026-12-18'));
+    await act(() => result.current.onChangeDepartureTime('9h30'));
+
+    await act(() => result.current.onSelectDay('2026-12-17'));
+
+    expect(result.current.isEditing).toBe(true);
+    await waitFor(() => expect(result.current.departureTime).toBe('08:05'));
   });
 
   it('shows why the trip could not be cancelled, until the driver changes something', async () => {

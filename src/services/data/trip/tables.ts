@@ -33,6 +33,8 @@ export const TRIP_SERVER_ERRORS: ReadonlyMap<string, TripErrorCode | DomainError
   ['TRIP_CANCELLED', TripErrorCode.TRIP_CANCELLED],
   ['PRICE_LOCKED', TripErrorCode.PRICE_LOCKED],
   ['SEATS_TAKEN', TripErrorCode.SEATS_TAKEN],
+  ['DEPARTURE_PAST', TripErrorCode.DEPARTURE_PAST],
+  ['PASSENGER_JOINED', TripErrorCode.PASSENGER_JOINED],
   ['NOT_MEMBER', DomainErrorCode.FORBIDDEN],
   ['NOT_DRIVER', DomainErrorCode.FORBIDDEN],
 ]);

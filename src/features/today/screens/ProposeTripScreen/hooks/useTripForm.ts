@@ -19,8 +19,8 @@ import {
 
 /**
  * The fields of the trip form, filled with the trip to edit when there is one, else with the
- * defaults of a new trip. They are filled again when that trip changes, not each time it is
- * loaded again as it was: what the driver typed stays.
+ * defaults of a new trip. They are filled again when that trip changes or gives way to
+ * another one, not each time it is loaded again as it was: what the driver typed stays.
  */
 export const useTripForm = (editedTrip: TripOverview | undefined, onChange: () => void) => {
   const passengerCount = editedTrip?.passengers.length ?? 0;
