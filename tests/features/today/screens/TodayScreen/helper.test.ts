@@ -3,12 +3,14 @@ import { aLocalDate } from '../../../../utils/fakeServices';
 import { aMoney, aParticipant, aTripOverview } from '../../../../utils/tripFixtures';
 import {
   toConfirmation,
+  toPresenceLabel,
   toRecentPeriod,
   toRecentSection,
   toTodayContent,
+  toUnseatedNotice,
 } from '@/features/today/screens/TodayScreen/helper';
 import { TripChangeKind } from '@/types/tripChange';
-import { toGroupId, toTripId, type TripOverview } from '@taftafgo/domain/types';
+import { toGroupId, toTripId, type Presence, type TripOverview } from '@taftafgo/domain/types';
 
 const ME = aParticipant('me', 'Sam', true);
 
@@ -20,6 +22,45 @@ const VALIDATION = {
 };
 
 const toContentBeforeDeparture = (trips: TripOverview[]) => toTodayContent(trips, BEFORE_DEPARTURE);
+
+/** A presence where the given colleagues have no seat; null is a colleague without a first name. */
+const aPresence = (colleagueCount: number, firstNames: (string | null)[] = []): Presence => ({
+  colleagueCount,
+  unseatedColleagues: firstNames.map((firstName, i) => ({
+    memberId: aParticipant(`colleague-${i}`, firstName).memberId,
+    firstName,
+  })),
+});
+
+describe('toPresenceLabel', () => {
+  it.each([
+    [1, '1 collègue au bureau'],
+    [7, '7 collègues au bureau'],
+  ])('counts %i colleagues', (colleagueCount, label) => {
+    expect(toPresenceLabel(aPresence(colleagueCount))).toBe(label);
+  });
+
+  it('says nothing when nobody comes, or while the presence is not known', () => {
+    expect(toPresenceLabel(aPresence(0))).toBeNull();
+    expect(toPresenceLabel(undefined)).toBeNull();
+  });
+});
+
+describe('toUnseatedNotice', () => {
+  it.each([
+    [['Nora'], 'Nora est au bureau mais n’a pas encore de place.'],
+    [['Nora', 'Paul'], 'Nora et Paul sont au bureau mais n’ont pas encore de place.'],
+    [[null, 'Paul'], 'Paul est au bureau mais n’a pas encore de place.'],
+  ])('names the colleagues without a seat among %j', (firstNames, notice) => {
+    expect(toUnseatedNotice(aPresence(7, firstNames))).toBe(notice);
+  });
+
+  it('says nothing when everyone has a seat, nobody has a name, or nothing is known', () => {
+    expect(toUnseatedNotice(aPresence(7))).toBeNull();
+    expect(toUnseatedNotice(aPresence(7, [null]))).toBeNull();
+    expect(toUnseatedNotice(undefined)).toBeNull();
+  });
+});
 
 describe('toTodayContent', () => {
   const otherGroupTrip = aTripOverview({

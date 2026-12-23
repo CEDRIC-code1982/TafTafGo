@@ -17,6 +17,7 @@ import {
   DomainErrorCode,
   toTripId,
   TripErrorCode,
+  type Presence,
   type TripError,
   type TripOverview,
 } from '@taftafgo/domain/types';
@@ -32,6 +33,11 @@ const MY_PAST_TRIP = aTripOverview({
   driver: aParticipant('me', 'Sam', true),
   isMeAboard: true,
 });
+
+const NORA_WITHOUT_SEAT: Presence = {
+  colleagueCount: 7,
+  unseatedColleagues: [{ memberId: aParticipant('nora', 'Nora').memberId, firstName: 'Nora' }],
+};
 
 const renderToday = (
   wrapper: ReturnType<typeof createAccountStateWrapper>['wrapper'],
@@ -147,6 +153,7 @@ describe('useTodayViewModel', () => {
     );
     expect(result.current.dayLabel).toBeNull();
     expect(services.tripService.listTrips).not.toHaveBeenCalled();
+    expect(services.weekService.getTodayPresence).not.toHaveBeenCalled();
   });
 
   it('takes a seat, and spins that card while it lasts', async () => {
@@ -252,5 +259,40 @@ describe('useTodayViewModel', () => {
     await waitFor(() => expect(result.current.isRefreshing).toBe(false));
     // Twice for the day, twice for the last trips.
     expect(tripService.listTrips).toHaveBeenCalledTimes(4);
+  });
+
+  it('tells who is at the office and who has no seat yet', async () => {
+    const { weekService, wrapper } = createAccountStateWrapper();
+    weekService.getTodayPresence.mockReturnValue(okAsync(NORA_WITHOUT_SEAT));
+
+    const { result } = await renderToday(wrapper);
+
+    await waitFor(() => expect(result.current.presenceLabel).toBe('7 collègues au bureau'));
+    expect(result.current.unseatedNotice).toBe('Nora est au bureau mais n’a pas encore de place.');
+  });
+
+  it('reads the presence again on a pull-to-refresh', async () => {
+    const { result, weekService } = await renderWithOneTrip();
+    expect(result.current.presenceLabel).toBeNull();
+    weekService.getTodayPresence.mockReturnValue(okAsync(NORA_WITHOUT_SEAT));
+
+    await act(async () => {
+      result.current.onRefresh();
+    });
+
+    await waitFor(() => expect(result.current.presenceLabel).toBe('7 collègues au bureau'));
+  });
+
+  it('keeps the cars on screen when the presence cannot be read', async () => {
+    const { tripService, weekService, wrapper } = createAccountStateWrapper();
+    tripService.listTrips.mockReturnValue(okAsync([aTripOverview()]));
+    weekService.getTodayPresence.mockReturnValue(errAsync({ code: DomainErrorCode.OFFLINE }));
+
+    const { result } = await renderToday(wrapper);
+
+    await waitFor(() => expect(result.current.state.status).toBe(ScreenStatus.READY));
+    expect(weekService.getTodayPresence).toHaveBeenCalled();
+    expect(result.current.presenceLabel).toBeNull();
+    expect(result.current.unseatedNotice).toBeNull();
   });
 });

@@ -19,5 +19,16 @@ export const listDayPlansResponseSchema = z.array(
 );
 export type DayPlanDto = z.infer<typeof listDayPlansResponseSchema>[number];
 
+/** The function always answers one row: any other number of rows is refused. */
+export const getTodayPresenceResponseSchema = z.tuple([
+  z.object({
+    colleague_count: z.number().int().min(0),
+    unseated: z.array(
+      z.object({ member_id: z.string(), first_name: z.string().min(1).nullable() }),
+    ),
+  }),
+]);
+export type TodayPresenceDto = z.infer<typeof getTodayPresenceResponseSchema>;
+
 /** The server answers nothing useful to a write: null, or an empty body. */
 export const voidResponseSchema = z.unknown();

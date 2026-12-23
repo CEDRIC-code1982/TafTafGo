@@ -25,8 +25,9 @@ type TodayViewProps = TodayViewModel & {
 };
 
 /**
- * Pure view of the day: who drives today, the free seats, and the button to get in or out; below,
- * the last trips of the user, the ones they still have to validate first.
+ * Pure view of the day: how many colleagues are at the office, who drives today, the free seats,
+ * and the button to get in or out; below, who has no seat yet, then the last trips of the user,
+ * the ones they still have to validate first.
  */
 export const TodayView = (props: TodayViewProps) => {
   const theme = useTheme();
@@ -108,6 +109,11 @@ export const TodayView = (props: TodayViewProps) => {
           <Text accessibilityRole="header" style={styles.title}>
             {FR.today.title}
           </Text>
+          {props.presenceLabel !== null && (
+            <Text style={styles.subtitle} testID={`${SCOPE}.presence`}>
+              {props.presenceLabel}
+            </Text>
+          )}
         </LaunchReveal>
         {props.confirmation !== null && (
           <Pressable
@@ -123,10 +129,10 @@ export const TodayView = (props: TodayViewProps) => {
         {props.actionError !== null && (
           <View
             accessibilityLiveRegion="polite"
-            style={styles.actionErrorBanner}
+            style={styles.warningBanner}
             testID={`${SCOPE}.action_error_banner`}
           >
-            <Text style={styles.actionErrorText}>{props.actionError}</Text>
+            <Text style={styles.warningText}>{props.actionError}</Text>
           </View>
         )}
         <LaunchReveal order={1}>
@@ -138,6 +144,13 @@ export const TodayView = (props: TodayViewProps) => {
             state={props.state}
           />
         </LaunchReveal>
+        {props.unseatedNotice !== null && (
+          <LaunchReveal order={2} style={styles.warningBanner}>
+            <Text style={styles.warningText} testID={`${SCOPE}.unseated_banner`}>
+              {props.unseatedNotice}
+            </Text>
+          </LaunchReveal>
+        )}
         {props.recentSection !== null && (
           <LaunchReveal order={2}>{renderSection(props.recentSection)}</LaunchReveal>
         )}

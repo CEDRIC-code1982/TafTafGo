@@ -1,6 +1,6 @@
 import type { ResultAsync } from 'neverthrow';
 
-import type { DomainErrorCode, LocalDate } from '../shared/types';
+import type { DomainErrorCode, LocalDate, MemberId } from '../shared/types';
 
 /** What someone intends to do on a working day: it creates no trip and books no seat. */
 export const DayStatus = {
@@ -34,6 +34,19 @@ export interface WorkWeek {
   dates: LocalDate[];
 }
 
+/** A colleague who goes to the office today as a passenger, but has no seat yet. */
+export interface UnseatedColleague {
+  memberId: MemberId;
+  /** Null once the member deleted their account. */
+  firstName: string | null;
+}
+
+/** Who is at the office today, among the colleagues of all my groups; I am never counted. */
+export interface Presence {
+  colleagueCount: number;
+  unseatedColleagues: UnseatedColleague[];
+}
+
 export const WeekErrorCode = {
   /** The day is over: its plan can no longer change. */
   DAY_PAST: 'dayPast',
@@ -55,6 +68,7 @@ export interface WeekRepository {
   /** One plan per working day between the two dates, both included. */
   listDayPlans: (from: LocalDate, to: LocalDate) => ResultAsync<DayPlan[], WeekError>;
   setDayPlan: (date: LocalDate, status: DayStatus) => ResultAsync<void, WeekError>;
+  getTodayPresence: () => ResultAsync<Presence, WeekError>;
 }
 
 export interface WeekServiceParams {
@@ -69,4 +83,6 @@ export interface WeekService {
   listDayPlans: (from: LocalDate, to: LocalDate) => ResultAsync<DayPlan[], WeekError>;
   /** Sets one day apart from the typical week. */
   setDayPlan: (date: LocalDate, status: DayStatus) => ResultAsync<void, WeekError>;
+  /** Tells who comes today, never who works from home nor anyone's typical week. */
+  getTodayPresence: () => ResultAsync<Presence, WeekError>;
 }

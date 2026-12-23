@@ -40,5 +40,7 @@ export const createWeekService = (params: WeekServiceParams): WeekService => {
   const setDayPlan: WeekService['setDayPlan'] = (date, status) =>
     weekRepository.setDayPlan(date, status);
 
-  return { getTypicalWeek, saveTypicalWeek, listDayPlans, setDayPlan };
+  const getTodayPresence: WeekService['getTodayPresence'] = () => weekRepository.getTodayPresence();
+
+  return { getTypicalWeek, saveTypicalWeek, listDayPlans, setDayPlan, getTodayPresence };
 };

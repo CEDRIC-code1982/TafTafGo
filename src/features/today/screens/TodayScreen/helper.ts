@@ -1,5 +1,5 @@
 import type { TodayContent, TripSection } from './types';
-import { FR, formatDayInSentence, formatDayLabel } from '../../../../locales';
+import { FR, formatDayInSentence, formatDayLabel, formatNames } from '../../../../locales';
 import type { TripPeriod } from '../../../../state';
 import { TripChangeKind, type TripChange } from '../../../../types/tripChange';
 import type { TripCardItem } from '../../components/TripCard';
@@ -9,6 +9,7 @@ import {
   compareLocalDates,
   MAX_TRIP_PERIOD_DAYS,
   type LocalDate,
+  type Presence,
   type TripOverview,
 } from '@taftafgo/domain/types';
 
@@ -40,6 +41,24 @@ export const toTodayContent = (trips: TripOverview[], currentTime: number): Toda
     subtitle: FR.today.subtitle(carCount, freeSeatCount),
     sections: sections.map((s) => ({ ...s, title: hasSeveralGroups ? s.title : null })),
   };
+};
+
+/** « 7 collègues au bureau »: null while nobody is expected or the presence is not known. */
+export const toPresenceLabel = (presence: Presence | undefined): string | null => {
+  const colleagueCount = presence?.colleagueCount ?? 0;
+
+  return colleagueCount === 0 ? null : FR.today.colleaguesAtOffice(colleagueCount);
+};
+
+/**
+ * « Nora est au bureau mais n’a pas encore de place. » The notice only names people: a colleague
+ * without a first name, who deleted their account, is left out. Null when no name remains.
+ */
+export const toUnseatedNotice = (presence: Presence | undefined): string | null => {
+  const colleagues = presence?.unseatedColleagues ?? [];
+  const names = colleagues.map((c) => c.firstName).filter((name) => name !== null);
+
+  return names.length === 0 ? null : FR.today.unseated(formatNames(names), names.length);
 };
 
 /** The days « Derniers trajets » covers: as many as one request may ask for, up to yesterday. */

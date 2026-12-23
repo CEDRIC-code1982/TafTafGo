@@ -5,11 +5,12 @@ import {
   DayStatus,
   WeekErrorCode,
   type DayPlan,
+  type Presence,
   type TypicalWeek,
   type WeekRepository,
 } from '../../src/week/types';
 import { createWeekService } from '../../src/week/weekService';
-import { localDate } from '../fixtures';
+import { localDate, memberId } from '../fixtures';
 
 const TYPICAL_WEEK: TypicalWeek = [
   DayStatus.REMOTE,
@@ -21,6 +22,10 @@ const TYPICAL_WEEK: TypicalWeek = [
 const DAY_PLANS: DayPlan[] = [
   { date: localDate('2026-12-14'), status: DayStatus.REMOTE, isException: false },
 ];
+const PRESENCE: Presence = {
+  colleagueCount: 7,
+  unseatedColleagues: [{ memberId: memberId('nora'), firstName: 'Nora' }],
+};
 const INVALID_INPUT = { code: DomainErrorCode.INVALID_INPUT };
 
 const createFakeRepository = (): jest.Mocked<WeekRepository> => ({
@@ -37,6 +42,10 @@ const createFakeRepository = (): jest.Mocked<WeekRepository> => ({
     ReturnType<WeekRepository['setDayPlan']>,
     Parameters<WeekRepository['setDayPlan']>
   >(() => okAsync(undefined)),
+  getTodayPresence: jest.fn<
+    ReturnType<WeekRepository['getTodayPresence']>,
+    Parameters<WeekRepository['getTodayPresence']>
+  >(() => okAsync(PRESENCE)),
 });
 
 describe('weekService', () => {
@@ -113,5 +122,13 @@ describe('weekService', () => {
     const result = await weekService.setDayPlan(localDate('2026-12-16'), DayStatus.REMOTE);
 
     expect(result._unsafeUnwrapErr()).toEqual({ code: WeekErrorCode.ALREADY_RIDING });
+  });
+
+  it('reads who is at the office today', async () => {
+    const weekService = createWeekService({ weekRepository: createFakeRepository() });
+
+    const result = await weekService.getTodayPresence();
+
+    expect(result._unsafeUnwrap()).toEqual(PRESENCE);
   });
 });

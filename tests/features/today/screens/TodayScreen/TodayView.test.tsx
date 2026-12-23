@@ -15,7 +15,9 @@ const toContent = (trips: TripOverview[]) => toTodayContent(trips, BEFORE_DEPART
 
 const aViewModel = (overrides: Partial<TodayViewProps> = {}): TodayViewProps => ({
   dayLabel: 'Vendredi 18 décembre',
+  presenceLabel: null,
   state: { status: ScreenStatus.READY, data: toContent([aTripOverview()]) },
+  unseatedNotice: null,
   recentSection: null,
   actionError: null,
   confirmation: null,
@@ -53,6 +55,30 @@ describe('TodayView', () => {
     await render(<TodayView {...aViewModel({ state: { status: ScreenStatus.EMPTY } })} />);
 
     expect(screen.getByTestId('today.empty')).toHaveTextContent(/Personne ne roule aujourd’hui/);
+  });
+
+  it.each<[string, TodayViewProps['state']]>([
+    ['with cars', { status: ScreenStatus.READY, data: toContent([aTripOverview()]) }],
+    ['without any car', { status: ScreenStatus.EMPTY }],
+  ])('tells who is at the office and who has no seat, on a day %s', async (_day, state) => {
+    const viewModel = aViewModel({
+      presenceLabel: '7 collègues au bureau',
+      state,
+      unseatedNotice: 'Nora est au bureau mais n’a pas encore de place.',
+    });
+    await render(<TodayView {...viewModel} />);
+
+    expect(screen.getByTestId('today.presence')).toHaveTextContent('7 collègues au bureau');
+    expect(screen.getByTestId('today.unseated_banner')).toHaveTextContent(
+      'Nora est au bureau mais n’a pas encore de place.',
+    );
+  });
+
+  it('leaves the presence out when there is nothing to tell', async () => {
+    await render(<TodayView {...aViewModel()} />);
+
+    expect(screen.queryByTestId('today.presence')).toBeNull();
+    expect(screen.queryByTestId('today.unseated_banner')).toBeNull();
   });
 
   it('offers to drive, from an empty day as from a day with cars', async () => {
