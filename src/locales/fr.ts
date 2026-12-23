@@ -14,6 +14,13 @@ export const FR = {
     title: 'Qui roule aujourd’hui ?',
     subtitle: (carCount: number, freeSeatCount: number) =>
       `${pluralize(carCount, 'voiture', 'voitures')} · ${pluralize(freeSeatCount, 'place libre', 'places libres')}`,
+    colleaguesAtOffice: (count: number) =>
+      pluralize(count, 'collègue au bureau', 'collègues au bureau'),
+    /** « Nora est au bureau… », « Nora et Paul sont au bureau… »: the names come already joined. */
+    unseated: (names: string, count: number) =>
+      count > 1
+        ? `${names} sont au bureau mais n’ont pas encore de place.`
+        : `${names} est au bureau mais n’a pas encore de place.`,
     driving: (name: string) => `${name} conduit`,
     meDriving: 'Tu conduis',
     times: (departure: string, comeBack: string) => `Départ ${departure} · retour ${comeBack}`,

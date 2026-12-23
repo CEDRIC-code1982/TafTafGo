@@ -1,9 +1,10 @@
 import {
+  getTodayPresenceResponseSchema,
   listDayPlansResponseSchema,
   listTypicalDaysResponseSchema,
   voidResponseSchema,
 } from './apiSchemas';
-import { toDayPlans, toTypicalWeek } from './mappers';
+import { toDayPlans, toPresence, toTypicalWeek } from './mappers';
 import { WEEK_SERVER_ERRORS, WeekRpc } from './tables';
 import type { SupabaseService } from '../../infra/supabase';
 import { callRpc } from '../shared/callRpc';
@@ -53,5 +54,13 @@ export const createWeekRepository = (params: WeekRepositoryParams): WeekReposito
       serverErrors,
     }).map(() => undefined);
 
-  return { getTypicalWeek, saveTypicalWeek, listDayPlans, setDayPlan };
+  const getTodayPresence: WeekRepository['getTodayPresence'] = () =>
+    callRpc({
+      supabaseService,
+      name: WeekRpc.GET_TODAY_PRESENCE,
+      schema: getTodayPresenceResponseSchema,
+      serverErrors,
+    }).andThen(toPresence);
+
+  return { getTypicalWeek, saveTypicalWeek, listDayPlans, setDayPlan, getTodayPresence };
 };

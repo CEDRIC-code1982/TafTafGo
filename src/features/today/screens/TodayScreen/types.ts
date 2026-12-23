@@ -23,7 +23,11 @@ export interface TodayContent {
 export interface TodayViewModel {
   /** « Jeudi 17 décembre », null until the day is known. */
   dayLabel: string | null;
+  /** « 7 collègues au bureau », null while nobody is expected or the presence is not known. */
+  presenceLabel: string | null;
   state: ScreenState<TodayContent, TripError>;
+  /** « Nora est au bureau mais n’a pas encore de place. », null when everyone has a seat. */
+  unseatedNotice: string | null;
   /**
    * « Derniers trajets »: the ones of the last 31 days the user drove, rode in or missed, those
    * they still have to validate first. Null while there is none.

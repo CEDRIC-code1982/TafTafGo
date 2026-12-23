@@ -1,10 +1,12 @@
 import { Result } from 'neverthrow';
 
-import type { DayPlanDto, TypicalDayDto } from './apiSchemas';
+import type { DayPlanDto, TodayPresenceDto, TypicalDayDto } from './apiSchemas';
 import {
   DomainErrorCode,
   toLocalDate,
+  toMemberId,
   type DayPlan,
+  type Presence,
   type TypicalWeek,
   type WeekError,
 } from '@taftafgo/domain/types';
@@ -27,3 +29,15 @@ const toDayPlan = (dto: DayPlanDto): Result<DayPlan, WeekError> =>
 
 export const toDayPlans = (dtos: DayPlanDto[]): Result<DayPlan[], WeekError> =>
   Result.combine(dtos.map(toDayPlan));
+
+export const toPresence = ([dto]: TodayPresenceDto): Result<Presence, WeekError> =>
+  Result.combine(
+    dto.unseated.map((colleague) =>
+      toMemberId(colleague.member_id).map((memberId) => ({
+        memberId,
+        firstName: colleague.first_name,
+      })),
+    ),
+  )
+    .map((unseatedColleagues) => ({ colleagueCount: dto.colleague_count, unseatedColleagues }))
+    .mapErr(() => UNEXPECTED_ERROR);

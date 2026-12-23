@@ -46,6 +46,7 @@ export {
   useDayPlans,
   useSaveTypicalWeek,
   useSetDayPlan,
+  useTodayPresence,
   useTypicalWeek,
   type DayPlanChange,
 } from './week';

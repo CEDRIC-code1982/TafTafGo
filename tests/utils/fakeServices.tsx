@@ -153,6 +153,10 @@ export const createFakeWeekService = (): jest.Mocked<WeekService> => ({
     ReturnType<WeekService['setDayPlan']>,
     Parameters<WeekService['setDayPlan']>
   >(),
+  getTodayPresence: jest.fn<
+    ReturnType<WeekService['getTodayPresence']>,
+    Parameters<WeekService['getTodayPresence']>
+  >(),
 });
 
 /**
@@ -212,8 +216,8 @@ export const createAuthStateWrapper = () => {
 /**
  * The state layer over fake services, with the auth, profile, group, trip and week services the
  * test sets up: by default someone is signed in, has a first name, belongs to no group, sees no
- * trip and has no typical week. Today is Friday 18 December, the last working day of its week,
- * unless a day is given.
+ * trip, has no typical week and no colleague at the office. Today is Friday 18 December, the last
+ * working day of its week, unless a day is given.
  */
 export const createAccountStateWrapper = (today = '2026-12-18') => {
   const authService = createFakeAuthService();
@@ -227,6 +231,9 @@ export const createAccountStateWrapper = (today = '2026-12-18') => {
   const weekService = createFakeWeekService();
   weekService.getTypicalWeek.mockReturnValue(okAsync([null, null, null, null, null]));
   weekService.listDayPlans.mockReturnValue(okAsync([]));
+  weekService.getTodayPresence.mockReturnValue(
+    okAsync({ colleagueCount: 0, unseatedColleagues: [] }),
+  );
   const clock: Clock = { today: () => ok(aLocalDate(today)) };
   const services: ServiceContainer = {
     ...createFakeServices(clock, createMemoryStorage(), authService),

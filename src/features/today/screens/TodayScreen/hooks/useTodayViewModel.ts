@@ -8,12 +8,20 @@ import {
   useJoinTrip,
   useLeaveTrip,
   useToday,
+  useTodayPresence,
   useTrips,
 } from '../../../../../state';
 import { ScreenStatus } from '../../../../../types/screenState';
 import type { TripChange } from '../../../../../types/tripChange';
 import { toActionErrorMessage } from '../../../tripCardItem';
-import { toConfirmation, toRecentPeriod, toRecentSection, toTodayContent } from '../helper';
+import {
+  toConfirmation,
+  toPresenceLabel,
+  toRecentPeriod,
+  toRecentSection,
+  toTodayContent,
+  toUnseatedNotice,
+} from '../helper';
 import type { TodayViewModel } from '../types';
 import type { LocalDate, Trip } from '@taftafgo/domain/types';
 
@@ -28,7 +36,8 @@ interface TodayViewModelParams {
 
 /**
  * Logic of the screen of the day: who drives today, in every group of the signed-in user, taking
- * or giving up a seat, and their last trips. The day is read in the device's time zone.
+ * or giving up a seat, who is at the office, and their last trips. The day is read in the device's
+ * time zone.
  */
 export const useTodayViewModel = (params: TodayViewModelParams): TodayViewModel => {
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -39,6 +48,7 @@ export const useTodayViewModel = (params: TodayViewModelParams): TodayViewModel 
   const recentPeriod = today.data === undefined ? undefined : toRecentPeriod(today.data);
   const trips = useTrips(period);
   const recentTrips = useTrips(recentPeriod);
+  const presence = useTodayPresence(today.data);
   const join = useJoinTrip();
   const leave = useLeaveTrip();
 
@@ -52,6 +62,9 @@ export const useTodayViewModel = (params: TodayViewModelParams): TodayViewModel 
         );
   // Below the day, and never in its way: the last trips show up once they are loaded.
   const recentSection = toRecentSection(recentTrips.data ?? [], currentTime);
+  // The presence only completes the trips: nothing shows in its place while it is missing.
+  const presenceLabel = toPresenceLabel(presence.data);
+  const unseatedNotice = toUnseatedNotice(presence.data);
 
   // The message of the action tapped last, once it failed.
   const lastAction = join.submittedAt >= leave.submittedAt ? join : leave;
@@ -63,12 +76,12 @@ export const useTodayViewModel = (params: TodayViewModelParams): TodayViewModel 
   const findTrip = (tripId: string) =>
     [...(trips.data ?? []), ...(recentTrips.data ?? [])].find((trip) => trip.id === tripId);
 
-  // The day is read again too, in case midnight passed; the trips only once the day is known,
-  // since their queries wait for it.
+  // The day is read again too, in case midnight passed; the trips and the presence only once the
+  // day is known, since their queries wait for it.
   const handleRefresh = () => {
     const refetches: Promise<unknown>[] = [today.refetch()];
     if (period !== undefined) {
-      refetches.push(trips.refetch());
+      refetches.push(trips.refetch(), presence.refetch());
     }
     if (recentPeriod !== undefined) {
       refetches.push(recentTrips.refetch());
@@ -113,7 +126,9 @@ export const useTodayViewModel = (params: TodayViewModelParams): TodayViewModel 
 
   return {
     dayLabel,
+    presenceLabel,
     state,
+    unseatedNotice,
     recentSection,
     actionError,
     confirmation,

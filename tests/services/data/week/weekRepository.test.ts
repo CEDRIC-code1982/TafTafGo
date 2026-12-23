@@ -85,6 +85,46 @@ describe('listDayPlans', () => {
   });
 });
 
+describe('getTodayPresence', () => {
+  it('reads how many colleagues come and who has no seat, named or not', async () => {
+    const { supabaseService, weekRepository } = createRepository([
+      {
+        colleague_count: 7,
+        unseated: [
+          { member_id: 'nora', first_name: 'Nora' },
+          { member_id: 'former', first_name: null },
+        ],
+      },
+    ]);
+
+    const result = await weekRepository.getTodayPresence();
+
+    expect(result._unsafeUnwrap()).toEqual({
+      colleagueCount: 7,
+      unseatedColleagues: [
+        { memberId: 'nora', firstName: 'Nora' },
+        { memberId: 'former', firstName: null },
+      ],
+    });
+    expect(supabaseService.callRpc.mock.calls[0]?.[0]).toBe('get_today_presence');
+  });
+
+  it.each([
+    ['an answer without a row', []],
+    ['a negative count', [{ colleague_count: -1, unseated: [] }]],
+    [
+      'a colleague without an id',
+      [{ colleague_count: 1, unseated: [{ member_id: '', first_name: 'Nora' }] }],
+    ],
+  ])('refuses %s', async (_reason, data) => {
+    const { weekRepository } = createRepository(data);
+
+    const result = await weekRepository.getTodayPresence();
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code: DomainErrorCode.UNEXPECTED });
+  });
+});
+
 describe('setDayPlan', () => {
   it('sends the day and its status', async () => {
     const { supabaseService, weekRepository } = createRepository(null);

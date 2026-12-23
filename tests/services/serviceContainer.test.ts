@@ -110,6 +110,7 @@ describe('createServiceContainer', () => {
       saveTypicalWeek: jest.fn(),
       listDayPlans: jest.fn(),
       setDayPlan: jest.fn(),
+      getTodayPresence: jest.fn(),
     };
 
     const services = createServiceContainer({
