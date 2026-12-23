@@ -46,7 +46,9 @@ export const TripErrorCode = {
   PRICE_LOCKED: 'priceLocked',
   /** Fewer seats asked for than passengers aboard. */
   SEATS_TAKEN: 'seatsTaken',
-  /** The new departure of a trip that has not left yet is already past. */
+  /** The driver changed the price since the caller read it: they get in knowing it, or not at all. */
+  PRICE_CHANGED: 'priceChanged',
+  /** The departure asked for, for a new trip or one that has not left yet, is already past. */
   DEPARTURE_PAST: 'departurePast',
   /** Someone got in since the driver read who is aboard: they cancel knowing it, or not at all. */
   PASSENGER_JOINED: 'passengerJoined',
@@ -152,8 +154,11 @@ export interface TripOverview extends Trip {
 export interface TripRepository {
   /** Trips of the user's groups from one day to another included, by date, group, departure. */
   listBetween: (from: LocalDate, to: LocalDate) => ResultAsync<Trip[], TripError>;
-  /** Takes a seat for the signed-in user, outbound and return alike. */
-  join: (tripId: TripId) => ResultAsync<void, TripError>;
+  /**
+   * Takes a seat for the signed-in user, outbound and return alike. Takes the price they saw: the
+   * server refuses when the driver has changed it since.
+   */
+  join: (tripId: TripId, priceCents: Money) => ResultAsync<void, TripError>;
   /** Gives up the seat of the signed-in user, outbound and return alike. */
   leave: (tripId: TripId) => ResultAsync<void, TripError>;
   /** Offers a trip driven by the signed-in user; returns its id. */
@@ -174,11 +179,12 @@ export interface TripServiceParams {
 export interface TripService {
   splitCost: (input: TripCostInput) => Result<TripShare[], TripError>;
   listTrips: (from: LocalDate, to: LocalDate) => ResultAsync<TripOverview[], TripError>;
-  joinTrip: (tripId: TripId) => ResultAsync<void, TripError>;
+  /** Takes a seat at the price the user saw, and at no other. */
+  joinTrip: (tripId: TripId, priceCents: Money) => ResultAsync<void, TripError>;
   leaveTrip: (tripId: TripId) => ResultAsync<void, TripError>;
   /** What each participant would pay at this price once the seats are all taken. */
   previewFullCar: (priceCents: Money, seats: number) => Result<FullCarPreview, TripError>;
-  /** Checks the proposal, then offers the trip; the server checks the day and the driver. */
+  /** Checks the proposal, then offers the trip; the server checks its time and the driver. */
   proposeTrip: (proposal: TripProposal) => ResultAsync<TripId, TripError>;
   /** Checks the terms, then changes the trip; the server checks its driver, passengers and time. */
   updateTrip: (tripId: TripId, terms: TripTerms) => ResultAsync<void, TripError>;

@@ -91,7 +91,7 @@ for i in $(seq 1 "$RACERS"); do
     --command "set role authenticated" \
     --command "set request.jwt.claim.sub to '$uid'" \
     --command "set request.jwt.claims to '{\"sub\":\"$uid\",\"role\":\"authenticated\"}'" \
-    --command "select public.join_trip('$TRIP_ID')" \
+    --command "select public.join_trip('$TRIP_ID', 800)" \
     >"$LOG_DIR/racer_$i.log" 2>&1 &
   RACER_PIDS+=("$!")
 done

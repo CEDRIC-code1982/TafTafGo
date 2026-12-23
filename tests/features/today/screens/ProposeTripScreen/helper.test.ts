@@ -255,6 +255,10 @@ describe('toSubmitErrorMessage', () => {
       'Tu es passager ce jour-là : retire-toi de cette voiture pour conduire.',
     ],
     [TripErrorCode.TRIP_PAST, 'Ce jour est passé : choisis aujourd’hui ou un jour à venir.'],
+    [
+      TripErrorCode.DEPARTURE_PAST,
+      'Cette heure de départ est déjà passée : choisis une heure ou un jour à venir.',
+    ],
     [TripErrorCode.PRICE_OUT_OF_RANGE, 'Un trajet coûte de 1 € à 30 €.'],
     [DomainErrorCode.FORBIDDEN, 'Tu ne fais plus partie de ce groupe.'],
     [DomainErrorCode.OFFLINE, 'Pas de réseau : réessaie une fois connecté.'],

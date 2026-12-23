@@ -195,6 +195,10 @@ describe('toActionErrorMessage', () => {
       'Tu as déjà une place ce jour-là : retire-toi de cette voiture pour en changer.',
     ],
     [TripErrorCode.TRIP_CANCELLED, 'Ce trajet vient d’être annulé.'],
+    [
+      TripErrorCode.PRICE_CHANGED,
+      'Le prix vient de changer. Regarde le nouveau prix avant de monter.',
+    ],
     [DomainErrorCode.OFFLINE, 'Pas de réseau : réessaie une fois connecté.'],
     [DomainErrorCode.UNEXPECTED, 'Ça n’a pas marché. Réessaie dans un instant.'],
   ])('explains %p', (code, message) => {

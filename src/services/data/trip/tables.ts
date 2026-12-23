@@ -32,6 +32,7 @@ export const TRIP_SERVER_ERRORS: ReadonlyMap<string, TripErrorCode | DomainError
   ['ALREADY_RIDING', TripErrorCode.ALREADY_RIDING],
   ['TRIP_CANCELLED', TripErrorCode.TRIP_CANCELLED],
   ['PRICE_LOCKED', TripErrorCode.PRICE_LOCKED],
+  ['PRICE_CHANGED', TripErrorCode.PRICE_CHANGED],
   ['SEATS_TAKEN', TripErrorCode.SEATS_TAKEN],
   ['DEPARTURE_PAST', TripErrorCode.DEPARTURE_PAST],
   ['PASSENGER_JOINED', TripErrorCode.PASSENGER_JOINED],

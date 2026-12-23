@@ -5,7 +5,7 @@ import { ok, okAsync } from 'neverthrow';
 import { createMMKV } from 'react-native-mmkv';
 
 import { createServiceContainer } from '@/services/serviceContainer';
-import { toGroupId, toTripId } from '@taftafgo/domain/types';
+import { toGroupId, toMoney, toTripId } from '@taftafgo/domain/types';
 
 jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn(() => ({
@@ -116,7 +116,8 @@ describe('createServiceContainer', () => {
     const joined = await services.groupService.joinGroup('ABCD2345');
     const profile = await services.profileService.getMyProfile();
     const tripId = toTripId('trip-1')._unsafeUnwrap();
-    const boarded = await services.tripService.joinTrip(tripId);
+    const priceCents = toMoney(800)._unsafeUnwrap();
+    const boarded = await services.tripService.joinTrip(tripId, priceCents);
 
     expect(createClient).not.toHaveBeenCalled();
     expect(services.clock).toBe(clock);
@@ -124,7 +125,7 @@ describe('createServiceContainer', () => {
     expect(groupRepository.join).toHaveBeenCalledWith('ABCD2345', 'device-1');
     expect(joined._unsafeUnwrap()).toBe('group-1');
     expect(profile._unsafeUnwrap()).toEqual({ firstName: 'Léa' });
-    expect(tripRepository.join).toHaveBeenCalledWith(tripId);
+    expect(tripRepository.join).toHaveBeenCalledWith(tripId, priceCents);
     expect(boarded.isOk()).toBe(true);
   });
 
