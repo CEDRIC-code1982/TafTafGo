@@ -24,11 +24,19 @@ const anItem = (overrides: Partial<TripCardItem> = {}): TripCardItem => ({
 const renderCard = async (item: TripCardItem, isPending = false) => {
   const onJoin = jest.fn();
   const onLeave = jest.fn();
+  const onEdit = jest.fn();
   await render(
-    <TripCard isPending={isPending} item={item} onJoin={onJoin} onLeave={onLeave} scope="today" />,
+    <TripCard
+      isPending={isPending}
+      item={item}
+      onEdit={onEdit}
+      onJoin={onJoin}
+      onLeave={onLeave}
+      scope="today"
+    />,
   );
 
-  return { onJoin, onLeave };
+  return { onEdit, onJoin, onLeave };
 };
 
 describe('TripCard', () => {
@@ -74,12 +82,40 @@ describe('TripCard', () => {
     );
   });
 
-  it('shows no button on a full car, nor on the car the user drives', async () => {
+  it('opens the trip the user drives on « Modifier »', async () => {
+    const { onEdit, onJoin, onLeave } = await renderCard(
+      anItem({ isMine: true, action: TripAction.EDIT, actionLabel: 'Modifier mon trajet' }),
+    );
+
+    await fireEvent.press(screen.getByTestId(`${CARD}.edit_button`));
+
+    expect(onEdit).toHaveBeenCalled();
+    expect(onJoin).not.toHaveBeenCalled();
+    expect(onLeave).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Modifier mon trajet')).toBeTruthy();
+  });
+
+  it('shows no button on a full car', async () => {
     await renderCard(anItem({ action: TripAction.NONE, freeSeatCount: 0, seatsLabel: 'Complet' }));
 
     expect(screen.queryByTestId(`${CARD}.join_button`)).toBeNull();
     expect(screen.queryByTestId(`${CARD}.leave_button`)).toBeNull();
+    expect(screen.queryByTestId(`${CARD}.edit_button`)).toBeNull();
     expect(screen.getByTestId(`${CARD}.seats_label`)).toHaveTextContent('Complet');
+  });
+
+  it('marks a cancelled trip, without a seat count', async () => {
+    await renderCard(
+      anItem({
+        action: TripAction.NONE,
+        chip: { label: 'Annulé', variant: ChipVariant.CANCELLED },
+        freeSeatCount: 0,
+        seatsLabel: null,
+      }),
+    );
+
+    expect(screen.getByTestId(`${CARD}.chip`)).toHaveTextContent('Annulé');
+    expect(screen.queryByTestId(`${CARD}.seats_label`)).toBeNull();
   });
 
   it('spins and ignores presses while its action is under way', async () => {

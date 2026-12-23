@@ -1,14 +1,18 @@
 import { aLocalDate } from '../../../../utils/fakeServices';
-import { aMoney } from '../../../../utils/tripFixtures';
+import { aMoney, aParticipant, aTripOverview } from '../../../../utils/tripFixtures';
 import {
-  PROPOSE_TRIP_FORM_SCHEMA,
+  TRIP_FORM_SCHEMA,
+  areTimesChanged,
   parsePriceCents,
   parseTime,
   toDayOptions,
   toDefaultDate,
+  toEditErrorMessage,
+  toPassengerNames,
   toPriceCents,
   toSplitPreviewText,
   toSubmitErrorMessage,
+  toTripForm,
   toWeekDates,
 } from '@/features/today/screens/ProposeTripScreen/helper';
 import { DomainErrorCode, TripErrorCode } from '@taftafgo/domain/types';
@@ -22,7 +26,7 @@ const toPlainText = (preview: { lead: string; emphasis: string; tail: string }) 
 
 /** The messages the form schema gives, by field. */
 const toFieldMessages = (form: { departureTime: string; returnTime: string; price: string }) => {
-  const parsed = PROPOSE_TRIP_FORM_SCHEMA.safeParse(form);
+  const parsed = TRIP_FORM_SCHEMA.safeParse({ ...form, seats: 3 });
   const messages: Record<string, string> = {};
   for (const issue of parsed.error?.issues ?? []) {
     messages[String(issue.path[0])] = issue.message;
@@ -45,12 +49,52 @@ describe('toWeekDates', () => {
 });
 
 describe('toDefaultDate', () => {
-  it('picks today, or the first workday to come', () => {
-    const dates = toWeekDates(aLocalDate('2026-12-16'));
+  const dates = toWeekDates(aLocalDate('2026-12-16'));
 
-    expect(toDefaultDate(dates, aLocalDate('2026-12-16'))).toBe('2026-12-16');
-    expect(toDefaultDate(dates, aLocalDate('2026-12-13'))).toBe('2026-12-14');
-    expect(toDefaultDate(dates, aLocalDate('2026-12-19'))).toBeUndefined();
+  it('picks today, or the first workday to come', () => {
+    expect(toDefaultDate(dates, aLocalDate('2026-12-16'), [])).toBe('2026-12-16');
+    expect(toDefaultDate(dates, aLocalDate('2026-12-13'), [])).toBe('2026-12-14');
+    expect(toDefaultDate(dates, aLocalDate('2026-12-19'), [])).toBeUndefined();
+  });
+
+  it('skips the days already driven, unless they all are', () => {
+    const today = aLocalDate('2026-12-16');
+
+    expect(toDefaultDate(dates, today, [today])).toBe('2026-12-17');
+    expect(toDefaultDate(dates, today, dates)).toBe('2026-12-16');
+  });
+});
+
+describe('toTripForm', () => {
+  it('fills the form with the trip, the price as it would be typed', () => {
+    expect(toTripForm(aTripOverview({ priceCents: aMoney(1205), seats: 2 }))).toEqual({
+      departureTime: '08:05',
+      returnTime: '17:45',
+      price: '12,05',
+      seats: 2,
+    });
+  });
+});
+
+describe('toPassengerNames', () => {
+  it('names the passengers to warn, and nobody on an empty car', () => {
+    const passengers = [aParticipant('claire', 'Claire'), aParticipant('gone', null)];
+
+    expect(toPassengerNames(aTripOverview({ passengers }))).toBe('Claire et Ancien membre');
+    expect(toPassengerNames(aTripOverview())).toBeNull();
+  });
+});
+
+describe('areTimesChanged', () => {
+  it.each([
+    ['08:05', '17:45', false],
+    ['8h05', '17:45', false],
+    ['8h', '17:45', true],
+    ['08:05', '18:00', true],
+    // Not a time yet: the driver is still typing.
+    ['08', '17:45', false],
+  ])('from 08:05 and 17:45 to « %s » and « %s »: %p', (departureTime, returnTime, isChanged) => {
+    expect(areTimesChanged(aTripOverview(), { departureTime, returnTime })).toBe(isChanged);
   });
 });
 
@@ -117,7 +161,7 @@ describe('parseTime', () => {
   });
 });
 
-describe('PROPOSE_TRIP_FORM_SCHEMA', () => {
+describe('TRIP_FORM_SCHEMA', () => {
   it('takes a valid form', () => {
     expect(toFieldMessages({ departureTime: '8h', returnTime: '18:00', price: '8' })).toEqual({});
   });
@@ -168,6 +212,28 @@ describe('toSplitPreviewText', () => {
     });
 
     expect(toPlainText(preview)).toBe('8,00 € ÷ 3 = 2,67 € par passager, 2,66 € pour toi');
+  });
+});
+
+describe('toEditErrorMessage', () => {
+  it('shows nothing while the server has refused nothing', () => {
+    expect(toEditErrorMessage(null)).toBeNull();
+  });
+
+  it.each([
+    [TripErrorCode.TRIP_PAST, 'Ce trajet est déjà parti : il ne se modifie plus.'],
+    [TripErrorCode.TRIP_CANCELLED, 'Ce trajet n’existe plus.'],
+    [DomainErrorCode.NOT_FOUND, 'Ce trajet n’existe plus.'],
+    [TripErrorCode.PRICE_LOCKED, 'Quelqu’un vient de monter : le prix ne change plus.'],
+    [
+      TripErrorCode.SEATS_TAKEN,
+      'Quelqu’un vient de monter : garde une place pour chaque passager.',
+    ],
+    [DomainErrorCode.FORBIDDEN, 'Tu ne peux pas modifier ce trajet.'],
+    [DomainErrorCode.OFFLINE, 'Pas de réseau : réessaie une fois connecté.'],
+    [DomainErrorCode.UNEXPECTED, 'Ça n’a pas marché. Réessaie dans un instant.'],
+  ])('explains %s', (code, message) => {
+    expect(toEditErrorMessage({ code })).toBe(message);
   });
 });
 

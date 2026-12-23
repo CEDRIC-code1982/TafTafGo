@@ -13,6 +13,7 @@ import {
   type LocalDate,
   type TripId,
   type TripProposal,
+  type TripTerms,
 } from '@taftafgo/domain/types';
 
 const TRIP_ID = '0c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f';
@@ -36,6 +37,7 @@ const tripRow = {
   driver_first_name: 'Léa',
   is_driver_me: false,
   passengers: [{ member_id: PASSENGER_ID, first_name: null, is_me: true }],
+  is_cancelled: false,
 };
 
 const createRepositoryAnswering = (data: unknown) => {
@@ -77,8 +79,17 @@ describe('tripRepository', () => {
           seats: 3,
           driver: { memberId: DRIVER_ID, firstName: 'Léa', isMe: false },
           passengers: [{ memberId: PASSENGER_ID, firstName: null, isMe: true }],
+          isCancelled: false,
         },
       ]);
+    });
+
+    it('reads a trip its driver cancelled as cancelled', async () => {
+      const { tripRepository } = createRepositoryAnswering([{ ...tripRow, is_cancelled: true }]);
+
+      const result = await tripRepository.listBetween(aDate('2026-12-24'), aDate('2026-12-24'));
+
+      expect(result._unsafeUnwrap()).toEqual([expect.objectContaining({ isCancelled: true })]);
     });
 
     it('reads a period without trips as an empty list', async () => {
@@ -117,6 +128,7 @@ describe('tripRepository', () => {
     it.each([
       ['ALREADY_ON_TRIP', TripErrorCode.ALREADY_ON_TRIP],
       ['TRIP_FULL', DomainErrorCode.TRIP_FULL],
+      ['TRIP_CANCELLED', TripErrorCode.TRIP_CANCELLED],
       ['TRIP_NOT_FOUND', DomainErrorCode.NOT_FOUND],
     ])('translates %s', async (message, code) => {
       const result = await createRepositoryRaising(message).join(aTripId());
@@ -189,6 +201,65 @@ describe('tripRepository', () => {
       ['INVALID_TRIP_PRICE', DomainErrorCode.UNEXPECTED],
     ])('translates %s', async (message, code) => {
       const result = await createRepositoryRaising(message).create(proposal);
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code });
+    });
+  });
+
+  describe('update', () => {
+    const terms: TripTerms = {
+      departureTime: '08:30',
+      returnTime: '17:30',
+      priceCents: toMoney(850)._unsafeUnwrap(),
+      seats: 2,
+    };
+
+    it('calls update_trip with the terms, the group and the day left out', async () => {
+      const { supabaseService, tripRepository } = createRepositoryAnswering(null);
+
+      const result = await tripRepository.update(aTripId(), terms);
+
+      expect(supabaseService.callRpc).toHaveBeenCalledWith('update_trip', {
+        p_trip_id: TRIP_ID,
+        p_price_cents: 850,
+        p_seats: 2,
+        p_departure_time: '08:30',
+        p_return_time: '17:30',
+      });
+      expect(result.isOk()).toBe(true);
+    });
+
+    it.each([
+      ['PRICE_LOCKED', TripErrorCode.PRICE_LOCKED],
+      ['SEATS_TAKEN', TripErrorCode.SEATS_TAKEN],
+      ['TRIP_PAST', TripErrorCode.TRIP_PAST],
+      ['TRIP_CANCELLED', TripErrorCode.TRIP_CANCELLED],
+      ['NOT_DRIVER', DomainErrorCode.FORBIDDEN],
+      ['TRIP_NOT_FOUND', DomainErrorCode.NOT_FOUND],
+      ['INVALID_SEATS', DomainErrorCode.UNEXPECTED],
+    ])('translates %s', async (message, code) => {
+      const result = await createRepositoryRaising(message).update(aTripId(), terms);
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code });
+    });
+  });
+
+  describe('cancel', () => {
+    it('calls cancel_trip with the trip', async () => {
+      const { supabaseService, tripRepository } = createRepositoryAnswering(null);
+
+      const result = await tripRepository.cancel(aTripId());
+
+      expect(supabaseService.callRpc).toHaveBeenCalledWith('cancel_trip', { p_trip_id: TRIP_ID });
+      expect(result.isOk()).toBe(true);
+    });
+
+    it.each([
+      ['TRIP_CANCELLED', TripErrorCode.TRIP_CANCELLED],
+      ['TRIP_PAST', TripErrorCode.TRIP_PAST],
+      ['NOT_DRIVER', DomainErrorCode.FORBIDDEN],
+    ])('translates %s', async (message, code) => {
+      const result = await createRepositoryRaising(message).cancel(aTripId());
 
       expect(result._unsafeUnwrapErr()).toEqual({ code });
     });

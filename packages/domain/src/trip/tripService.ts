@@ -12,11 +12,11 @@ import {
   type Trip,
   type TripError,
   type TripOverview,
-  type TripProposal,
   type TripService,
   type TripServiceParams,
   type TripShare,
   type TripSplitPreview,
+  type TripTerms,
 } from './types';
 import { toMemberId } from '../shared/ids';
 import { addDays, compareLocalDates } from '../shared/localDate';
@@ -61,7 +61,7 @@ export const createTripService = (params: TripServiceParams): TripService => {
   };
 
   const previewSplit = (trip: Trip): Result<TripSplitPreview | null, TripError> => {
-    if (trip.passengers.length === 0) {
+    if (trip.isCancelled || trip.passengers.length === 0) {
       return ok(null);
     }
 
@@ -85,15 +85,34 @@ export const createTripService = (params: TripServiceParams): TripService => {
     priceCents >= MIN_TRIP_PRICE_CENTS && priceCents <= MAX_TRIP_PRICE_CENTS;
 
   // Times are zero-padded: comparing them as strings compares them as times.
-  const areValidTimes = (proposal: TripProposal): boolean =>
-    TIME_PATTERN.test(proposal.departureTime) &&
-    TIME_PATTERN.test(proposal.returnTime) &&
-    proposal.returnTime > proposal.departureTime;
+  const areValidTimes = (terms: TripTerms): boolean =>
+    TIME_PATTERN.test(terms.departureTime) &&
+    TIME_PATTERN.test(terms.returnTime) &&
+    terms.returnTime > terms.departureTime;
+
+  const checkTerms = (terms: TripTerms): Result<void, TripError> => {
+    if (!isValidPrice(terms.priceCents)) {
+      return err({ code: TripErrorCode.PRICE_OUT_OF_RANGE });
+    }
+    if (!isValidSeats(terms.seats) || !areValidTimes(terms)) {
+      return err({ code: DomainErrorCode.INVALID_INPUT });
+    }
+
+    return ok(undefined);
+  };
+
+  const countFreeSeats = (trip: Trip): number => {
+    if (trip.isCancelled) {
+      return 0;
+    }
+
+    return Math.max(trip.seats - trip.passengers.length, 0);
+  };
 
   const toOverview = (trip: Trip): Result<TripOverview, TripError> =>
     previewSplit(trip).map((split) => ({
       ...trip,
-      freeSeats: Math.max(trip.seats - trip.passengers.length, 0),
+      freeSeats: countFreeSeats(trip),
       split,
       isMeAboard: trip.driver.isMe || trip.passengers.some((passenger) => passenger.isMe),
     }));
@@ -130,16 +149,22 @@ export const createTripService = (params: TripServiceParams): TripService => {
       .andThen(toFullCarPreview);
   };
 
-  const proposeTrip: TripService['proposeTrip'] = (proposal) => {
-    if (!isValidPrice(proposal.priceCents)) {
-      return errAsync({ code: TripErrorCode.PRICE_OUT_OF_RANGE });
-    }
-    if (!isValidSeats(proposal.seats) || !areValidTimes(proposal)) {
-      return errAsync({ code: DomainErrorCode.INVALID_INPUT });
-    }
+  const proposeTrip: TripService['proposeTrip'] = (proposal) =>
+    checkTerms(proposal).asyncAndThen(() => params.tripRepository.create(proposal));
 
-    return params.tripRepository.create(proposal);
+  const updateTrip: TripService['updateTrip'] = (tripId, terms) =>
+    checkTerms(terms).asyncAndThen(() => params.tripRepository.update(tripId, terms));
+
+  const cancelTrip: TripService['cancelTrip'] = (tripId) => params.tripRepository.cancel(tripId);
+
+  return {
+    splitCost,
+    listTrips,
+    joinTrip,
+    leaveTrip,
+    previewFullCar,
+    proposeTrip,
+    updateTrip,
+    cancelTrip,
   };
-
-  return { splitCost, listTrips, joinTrip, leaveTrip, previewFullCar, proposeTrip };
 };

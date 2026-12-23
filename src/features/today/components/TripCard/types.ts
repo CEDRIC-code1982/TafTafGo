@@ -1,9 +1,10 @@
 import type { ChipVariant } from '../../../../components/Chip';
 
-/** What the signed-in user can do on a card: take a seat, give it up, or nothing. */
+/** What the signed-in user can do on a card: take a seat, give it up, change their own trip. */
 export const TripAction = {
   JOIN: 'join',
   LEAVE: 'leave',
+  EDIT: 'edit',
   NONE: 'none',
 } as const;
 export type TripAction = (typeof TripAction)[keyof typeof TripAction];
@@ -34,8 +35,8 @@ export interface TripCardItem {
   chip: { label: string; variant: ChipVariant } | null;
   passengers: TripMember[];
   freeSeatCount: number;
-  /** « 1 place libre » or « Complet ». */
-  seatsLabel: string;
+  /** « 1 place libre » or « Complet », null on a cancelled trip. */
+  seatsLabel: string | null;
   cost: TripCost;
   action: TripAction;
   /** Says which car the action is for, since every card has the same button label. */

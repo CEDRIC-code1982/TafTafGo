@@ -20,8 +20,8 @@ const CARD_SKELETON_HEIGHT = 160;
 type TodayViewProps = TodayViewModel & {
   /** Opens the form to offer a trip. */
   onPropose: () => void;
-  /** Hides the confirmation of a trip just offered. */
-  onDismissProposed: () => void;
+  /** Hides the confirmation of what the user just did with their trip. */
+  onDismissConfirmation: () => void;
 };
 
 interface TodaySectionProps {
@@ -29,6 +29,7 @@ interface TodaySectionProps {
   pendingTripId: string | null;
   onJoin: (tripId: string) => void;
   onLeave: (tripId: string) => void;
+  onEdit: (tripId: string) => void;
 }
 
 /** The cars of one group, under its name when the day spans several groups. */
@@ -48,6 +49,7 @@ const TodaySection = (props: TodaySectionProps) => {
           isPending={props.pendingTripId === item.id}
           item={item}
           key={item.id}
+          onEdit={() => props.onEdit(item.id)}
           onJoin={() => props.onJoin(item.id)}
           onLeave={() => props.onLeave(item.id)}
           scope={SCOPE}
@@ -101,6 +103,7 @@ export const TodayView = (props: TodayViewProps) => {
       {content.sections.map((section) => (
         <TodaySection
           key={section.id}
+          onEdit={props.onEdit}
           onJoin={props.onJoin}
           onLeave={props.onLeave}
           pendingTripId={props.pendingTripId}
@@ -134,15 +137,15 @@ export const TodayView = (props: TodayViewProps) => {
             {FR.today.title}
           </Text>
         </LaunchReveal>
-        {props.proposedMessage !== null && (
+        {props.confirmation !== null && (
           <Pressable
             accessibilityLiveRegion="polite"
             accessibilityRole="button"
-            onPress={props.onDismissProposed}
-            style={styles.proposedBanner}
-            testID={`${SCOPE}.proposed_banner_button`}
+            onPress={props.onDismissConfirmation}
+            style={styles.confirmationBanner}
+            testID={`${SCOPE}.confirmation_banner_button`}
           >
-            <Text style={styles.proposedText}>{props.proposedMessage}</Text>
+            <Text style={styles.confirmationText}>{props.confirmation}</Text>
           </Pressable>
         )}
         {props.actionError !== null && (

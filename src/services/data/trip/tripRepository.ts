@@ -61,5 +61,29 @@ export const createTripRepository = (params: TripRepositoryParams): TripReposito
       serverErrors,
     }).andThen(toTripId);
 
-  return { listBetween, join, leave, create };
+  const update: TripRepository['update'] = (tripId, terms) =>
+    callRpc({
+      supabaseService,
+      name: TripRpc.UPDATE,
+      args: {
+        p_trip_id: tripId,
+        p_price_cents: terms.priceCents,
+        p_seats: terms.seats,
+        p_departure_time: terms.departureTime,
+        p_return_time: terms.returnTime,
+      },
+      schema: voidResponseSchema,
+      serverErrors,
+    }).map(() => undefined);
+
+  const cancel: TripRepository['cancel'] = (tripId) =>
+    callRpc({
+      supabaseService,
+      name: TripRpc.CANCEL,
+      args: { p_trip_id: tripId },
+      schema: voidResponseSchema,
+      serverErrors,
+    }).map(() => undefined);
+
+  return { listBetween, join, leave, create, update, cancel };
 };

@@ -18,6 +18,8 @@ const tripService = createTripService({
     join: answerNothing,
     leave: answerNothing,
     create: answerNothing,
+    update: answerNothing,
+    cancel: answerNothing,
   },
 });
 

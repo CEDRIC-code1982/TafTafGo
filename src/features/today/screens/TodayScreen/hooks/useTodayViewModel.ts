@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { FR, formatDayInSentence, formatDayLabel } from '../../../../../locales';
+import { formatDayLabel } from '../../../../../locales';
 import {
   mapScreenState,
   toScreenState,
@@ -11,16 +11,23 @@ import {
   useTrips,
 } from '../../../../../state';
 import { ScreenStatus } from '../../../../../types/screenState';
-import { toActionErrorMessage, toTodayContent } from '../helper';
+import type { TripChange } from '../../../../../types/tripChange';
+import { toActionErrorMessage, toConfirmation, toTodayContent } from '../helper';
 import type { TodayViewModel } from '../types';
 import type { LocalDate } from '@taftafgo/domain/types';
 
+interface TodayViewModelParams {
+  /** What the user just did with their own trip, which the screen confirms. */
+  tripChange?: TripChange;
+  /** Opens the trip the user drives that day, to change or cancel it. */
+  onEditTrip: (date: LocalDate) => void;
+}
+
 /**
  * Logic of the screen of the day: who drives today, in every group of the signed-in user, and
- * taking or giving up a seat. The day is read in the device's time zone. `proposedDate` is the
- * day of a trip the user just offered, which the screen confirms.
+ * taking or giving up a seat. The day is read in the device's time zone.
  */
-export const useTodayViewModel = (proposedDate?: LocalDate): TodayViewModel => {
+export const useTodayViewModel = (params: TodayViewModelParams): TodayViewModel => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const today = useToday(timeZone);
@@ -71,21 +78,28 @@ export const useTodayViewModel = (proposedDate?: LocalDate): TodayViewModel => {
     }
   };
 
+  const handleEdit = (tripId: string) => {
+    const trip = findTrip(tripId);
+    if (trip !== undefined) {
+      params.onEditTrip(trip.date);
+    }
+  };
+
   const dayLabel = today.data === undefined ? null : formatDayLabel(today.data);
-  const proposedMessage =
-    proposedDate === undefined ? null : FR.today.proposed(formatDayInSentence(proposedDate));
+  const confirmation = params.tripChange === undefined ? null : toConfirmation(params.tripChange);
 
   return {
     dayLabel,
     state,
     actionError,
-    proposedMessage,
+    confirmation,
     pendingTripId,
     isRefreshing,
     isSigningOut: signOut.isPending,
     onRefresh: handleRefresh,
     onJoin: handleJoin,
     onLeave: handleLeave,
+    onEdit: handleEdit,
     onSignOut: () => signOut.mutate(),
   };
 };

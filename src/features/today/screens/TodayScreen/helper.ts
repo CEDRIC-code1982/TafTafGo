@@ -1,6 +1,7 @@
 import type { TodayContent, TripSection } from './types';
 import { ChipVariant } from '../../../../components/Chip';
-import { FR, formatMoney } from '../../../../locales';
+import { FR, formatDayInSentence, formatMoney } from '../../../../locales';
+import { TripChangeKind, type TripChange } from '../../../../types/tripChange';
 import {
   TripAction,
   type TripCardItem,
@@ -31,9 +32,13 @@ const toMember = (participant: TripParticipant): TripMember => {
 /**
  * The cost line. Aboard, the signed-in user sees the split: « 8,00 € ÷ 4 = 2,00 € chacun » when
  * everyone pays the same, « par passager » when the driver absorbs the rounding. Otherwise, or
- * while the driver rides alone, only the price: « 8,00 € le trajet ».
+ * while the driver rides alone, only the price: « 8,00 € le trajet ». Nobody pays for a cancelled
+ * trip.
  */
 const toCost = (trip: TripOverview): TripCost => {
+  if (trip.isCancelled) {
+    return { text: FR.today.cancelledCost };
+  }
   const price = formatMoney(trip.priceCents);
   if (!trip.isMeAboard || trip.split === null) {
     return { text: FR.today.costTrip(price) };
@@ -45,8 +50,11 @@ const toCost = (trip: TripOverview): TripCost => {
 };
 
 const toAction = (trip: TripOverview): TripAction => {
-  if (trip.driver.isMe) {
+  if (trip.isCancelled) {
     return TripAction.NONE;
+  }
+  if (trip.driver.isMe) {
+    return TripAction.EDIT;
   }
   if (trip.isMeAboard) {
     return TripAction.LEAVE;
@@ -59,6 +67,9 @@ const toAction = (trip: TripOverview): TripAction => {
 };
 
 const toChip = (trip: TripOverview): TripCardItem['chip'] => {
+  if (trip.isCancelled) {
+    return { label: FR.today.cancelled, variant: ChipVariant.CANCELLED };
+  }
   if (trip.driver.isMe) {
     return { label: FR.today.myCar, variant: ChipVariant.DRIVER };
   }
@@ -76,8 +87,19 @@ const toActionLabel = (action: TripAction, driverName: string): string => {
   if (action === TripAction.LEAVE) {
     return FR.today.leaveLabel(driverName);
   }
+  if (action === TripAction.EDIT) {
+    return FR.today.editLabel;
+  }
 
   return '';
+};
+
+const toSeatsLabel = (trip: TripOverview): string | null => {
+  if (trip.isCancelled) {
+    return null;
+  }
+
+  return trip.freeSeats > 0 ? FR.today.freeSeats(trip.freeSeats) : FR.today.full;
 };
 
 /** A trip as its card shows it, every label formatted. */
@@ -85,18 +107,17 @@ export const toTripCardItem = (trip: TripOverview): TripCardItem => {
   const driver = toMember(trip.driver);
   const action = toAction(trip);
   const title = trip.driver.isMe ? FR.today.meDriving : FR.today.driving(driver.name);
-  const seatsLabel = trip.freeSeats > 0 ? FR.today.freeSeats(trip.freeSeats) : FR.today.full;
 
   return {
     id: trip.id,
     title,
     times: FR.today.times(trip.departureTime, trip.returnTime),
     driver,
-    isMine: trip.isMeAboard,
+    isMine: trip.isMeAboard && !trip.isCancelled,
     chip: toChip(trip),
     passengers: trip.passengers.map(toMember),
     freeSeatCount: trip.freeSeats,
-    seatsLabel,
+    seatsLabel: toSeatsLabel(trip),
     cost: toCost(trip),
     action,
     actionLabel: toActionLabel(action, driver.name),
@@ -105,12 +126,15 @@ export const toTripCardItem = (trip: TripOverview): TripCardItem => {
 
 /**
  * The trips of the day grouped by group, in the order the server sorted them. Group names head
- * the sections only when the user rides with more than one group that day.
+ * the sections only when the user rides with more than one group that day. A cancelled trip keeps
+ * its card but is no longer a car of the day.
  */
 export const toTodayContent = (trips: TripOverview[]): TodayContent => {
   const sections: TripSection[] = [];
+  let carCount = 0;
   let freeSeatCount = 0;
   for (const trip of trips) {
+    carCount += trip.isCancelled ? 0 : 1;
     freeSeatCount += trip.freeSeats;
     const section = sections.find((s) => s.id === trip.groupId);
     if (section === undefined) {
@@ -122,9 +146,22 @@ export const toTodayContent = (trips: TripOverview[]): TodayContent => {
   const hasSeveralGroups = sections.length > 1;
 
   return {
-    subtitle: FR.today.subtitle(trips.length, freeSeatCount),
+    subtitle: FR.today.subtitle(carCount, freeSeatCount),
     sections: sections.map((s) => ({ ...s, title: hasSeveralGroups ? s.title : null })),
   };
+};
+
+/** « Trajet proposé pour lundi 21 décembre. »: what the user just did with their own trip. */
+export const toConfirmation = (change: TripChange): string => {
+  const day = formatDayInSentence(change.date);
+  switch (change.kind) {
+    case TripChangeKind.PROPOSED:
+      return FR.today.tripProposed(day);
+    case TripChangeKind.UPDATED:
+      return FR.today.tripUpdated(day);
+    case TripChangeKind.CANCELLED:
+      return FR.today.myTripCancelled(day);
+  }
 };
 
 /**
@@ -137,8 +174,12 @@ export const toActionErrorMessage = (error: TripError): string | null => {
       return FR.today.tripFull;
     case TripErrorCode.TRIP_PAST:
       return FR.today.tripPast;
+    case TripErrorCode.TRIP_CANCELLED:
+      return FR.today.tripCancelled;
     case TripErrorCode.ALREADY_DRIVING:
       return FR.today.alreadyDriving;
+    case TripErrorCode.ALREADY_RIDING:
+      return FR.today.alreadyRiding;
     case DomainErrorCode.OFFLINE:
       return FR.today.offline;
     case TripErrorCode.ALREADY_ON_TRIP:

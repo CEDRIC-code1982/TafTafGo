@@ -1,15 +1,18 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { err, errAsync, ok, okAsync } from 'neverthrow';
 
-import { createAccountStateWrapper } from '../../../../../utils/fakeServices';
-import { aMoney } from '../../../../../utils/tripFixtures';
+import { aLocalDate, createAccountStateWrapper } from '../../../../../utils/fakeServices';
+import { aMoney, aParticipant, aTripOverview } from '../../../../../utils/tripFixtures';
 import { useProposeTripViewModel } from '@/features/today/screens/ProposeTripScreen/hooks/useProposeTripViewModel';
+import { TripChangeKind } from '@/types/tripChange';
 import {
+  DomainErrorCode,
   MemberRole,
   TripErrorCode,
   toGroupId,
   toTripId,
   type MyGroup,
+  type TripOverview,
 } from '@taftafgo/domain/types';
 
 const aGroup = (id: string, name: string): MyGroup => ({
@@ -19,9 +22,21 @@ const aGroup = (id: string, name: string): MyGroup => ({
   memberCount: 3,
 });
 
-/** The ViewModel of « Je conduis » on Friday 18 December, once the groups have loaded. */
-const renderViewModel = async (groups = [aGroup('group-1', 'Les Lève-tôt')]) => {
+const ME = aParticipant('me', 'Sam', true);
+
+/** The trip the signed-in user drives on Friday 18 December, from 08:05 to 17:45 for 8.00 EUR. */
+const myTrip = (overrides: Partial<TripOverview> = {}): TripOverview =>
+  aTripOverview({ driver: ME, isMeAboard: true, ...overrides });
+
+const CLAIRE_AND_PAUL = [aParticipant('claire', 'Claire'), aParticipant('paul', 'Paul')];
+
+/** The ViewModel of « Je conduis » on Friday 18 December, once the groups and trips have loaded. */
+const renderViewModel = async (
+  groups = [aGroup('group-1', 'Les Lève-tôt')],
+  trips: TripOverview[] = [],
+) => {
   const accountWrapper = createAccountStateWrapper();
+  accountWrapper.tripService.listTrips.mockReturnValue(okAsync(trips));
   accountWrapper.groupService.listMyGroups.mockReturnValue(okAsync(groups));
   accountWrapper.tripService.previewFullCar.mockReturnValue(
     ok({
@@ -34,13 +49,15 @@ const renderViewModel = async (groups = [aGroup('group-1', 'Les Lève-tôt')]) =
   accountWrapper.tripService.proposeTrip.mockReturnValue(
     okAsync(toTripId('trip-9')._unsafeUnwrap()),
   );
-  const onProposed = jest.fn();
-  const rendered = await renderHook(() => useProposeTripViewModel(onProposed), {
+  accountWrapper.tripService.updateTrip.mockReturnValue(okAsync(undefined));
+  accountWrapper.tripService.cancelTrip.mockReturnValue(okAsync(undefined));
+  const onDone = jest.fn();
+  const rendered = await renderHook(() => useProposeTripViewModel({ onDone }), {
     wrapper: accountWrapper.wrapper,
   });
   await waitFor(() => expect(rendered.result.current.isSubmitDisabled).toBe(false));
 
-  return { ...accountWrapper, onProposed, result: rendered.result };
+  return { ...accountWrapper, onDone, result: rendered.result };
 };
 
 describe('useProposeTripViewModel', () => {
@@ -69,7 +86,9 @@ describe('useProposeTripViewModel', () => {
     const { groupService, wrapper } = createAccountStateWrapper();
     groupService.listMyGroups.mockReturnValue(okAsync([]));
 
-    const { result } = await renderHook(() => useProposeTripViewModel(jest.fn()), { wrapper });
+    const { result } = await renderHook(() => useProposeTripViewModel({ onDone: jest.fn() }), {
+      wrapper,
+    });
 
     await waitFor(() => expect(result.current.days).toHaveLength(5));
     expect(result.current.isSubmitDisabled).toBe(true);
@@ -150,7 +169,7 @@ describe('useProposeTripViewModel', () => {
   });
 
   it('sends the trip as the server reads it, then hands back its day', async () => {
-    const { onProposed, result, tripService } = await renderViewModel();
+    const { onDone, result, tripService } = await renderViewModel();
 
     await act(() => result.current.onSelectDay('2026-12-18'));
     await act(() => result.current.onChangeDepartureTime('7h30'));
@@ -159,7 +178,9 @@ describe('useProposeTripViewModel', () => {
     await act(() => result.current.onChangePrice('8,50 €'));
     await act(() => result.current.onSubmit());
 
-    await waitFor(() => expect(onProposed).toHaveBeenCalledWith('2026-12-18'));
+    await waitFor(() =>
+      expect(onDone).toHaveBeenCalledWith({ kind: TripChangeKind.PROPOSED, date: '2026-12-18' }),
+    );
     expect(tripService.proposeTrip).toHaveBeenCalledWith({
       groupId: 'group-1',
       date: '2026-12-18',
@@ -171,14 +192,14 @@ describe('useProposeTripViewModel', () => {
   });
 
   it('shows why the server refused the trip, until the driver changes something', async () => {
-    const { onProposed, result, tripService } = await renderViewModel();
+    const { onDone, result, tripService } = await renderViewModel();
     tripService.proposeTrip.mockReturnValue(errAsync({ code: TripErrorCode.ALREADY_DRIVING }));
 
     await act(() => result.current.onChangePrice('8'));
     await act(() => result.current.onSubmit());
 
     await waitFor(() => expect(result.current.submitError).toBe('Tu conduis déjà ce jour-là.'));
-    expect(onProposed).not.toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
 
     await act(() => result.current.onSelectDay('2026-12-17'));
     expect(result.current.submitError).toBeNull();
@@ -202,5 +223,185 @@ describe('useProposeTripViewModel', () => {
     await refuseThen(() => result.current.onSelectGroup('group-2'));
     await refuseThen(() => result.current.onMoreSeats());
     await refuseThen(() => result.current.onChangeReturnTime('19:00'));
+  });
+
+  it('says so when the trips of the week cannot load, and sends nothing', async () => {
+    const { groupService, tripService, wrapper } = createAccountStateWrapper();
+    groupService.listMyGroups.mockReturnValue(okAsync([aGroup('group-1', 'Les Lève-tôt')]));
+    tripService.listTrips.mockReturnValue(errAsync({ code: DomainErrorCode.OFFLINE }));
+
+    const { result } = await renderHook(() => useProposeTripViewModel({ onDone: jest.fn() }), {
+      wrapper,
+    });
+
+    await waitFor(() =>
+      expect(result.current.submitError).toBe(
+        'Tes trajets de la semaine n’ont pas pu être chargés. Ferme cet écran puis réessaie.',
+      ),
+    );
+    expect(result.current.isSubmitDisabled).toBe(true);
+  });
+});
+
+describe('useProposeTripViewModel, on a day the user already drives', () => {
+  it('opens that trip, in its own group', async () => {
+    const { result, tripService } = await renderViewModel(
+      [aGroup('group-1', 'Les Lève-tôt'), aGroup('group-2', 'Les Couche-tard')],
+      [
+        myTrip({
+          groupId: toGroupId('group-2')._unsafeUnwrap(),
+          groupName: 'Les Couche-tard',
+          seats: 2,
+        }),
+      ],
+    );
+
+    expect(tripService.listTrips).toHaveBeenCalledWith('2026-12-14', '2026-12-18');
+    expect(result.current).toMatchObject({
+      isEditing: true,
+      departureTime: '08:05',
+      returnTime: '17:45',
+      price: '8,00',
+      seats: 2,
+      isPriceLocked: false,
+      timesNotice: null,
+      cancelWarning: 'Personne n’est encore monté dans ta voiture.',
+      groups: [{ id: 'group-2', name: 'Les Couche-tard', isSelected: true }],
+    });
+  });
+
+  it('offers a trip when someone else drives that day', async () => {
+    const { result } = await renderViewModel(undefined, [aTripOverview()]);
+
+    expect(result.current.isEditing).toBe(false);
+    expect(result.current.departureTime).toBe('08:00');
+  });
+
+  it('goes back to an empty form on another day', async () => {
+    const { result } = await renderViewModel(undefined, [myTrip()]);
+
+    await act(() => result.current.onSelectDay('2026-12-17'));
+
+    expect(result.current).toMatchObject({ isEditing: false, departureTime: '08:00', price: '' });
+
+    await act(() => result.current.onSelectDay('2026-12-18'));
+
+    expect(result.current).toMatchObject({ isEditing: true, departureTime: '08:05' });
+  });
+
+  it('opens on the day it is given', async () => {
+    const { tripService, groupService, wrapper } = createAccountStateWrapper();
+    groupService.listMyGroups.mockReturnValue(okAsync([aGroup('group-1', 'Les Lève-tôt')]));
+    tripService.listTrips.mockReturnValue(okAsync([myTrip({ date: aLocalDate('2026-12-17') })]));
+
+    const { result } = await renderHook(
+      () => useProposeTripViewModel({ initialDate: aLocalDate('2026-12-17'), onDone: jest.fn() }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.isEditing).toBe(true));
+    expect(result.current.days.find((d) => d.isSelected)?.id).toBe('2026-12-17');
+  });
+
+  it('saves the price, the times and the seats while nobody is aboard', async () => {
+    const { onDone, result, tripService } = await renderViewModel(undefined, [myTrip()]);
+
+    await act(() => result.current.onChangeDepartureTime('8h30'));
+    await act(() => result.current.onChangePrice('9'));
+    await act(() => result.current.onFewerSeats());
+    expect(result.current.timesNotice).toBeNull();
+    await act(() => result.current.onSubmit());
+
+    await waitFor(() =>
+      expect(onDone).toHaveBeenCalledWith({ kind: TripChangeKind.UPDATED, date: '2026-12-18' }),
+    );
+    expect(tripService.updateTrip).toHaveBeenCalledWith('trip-1', {
+      departureTime: '08:30',
+      returnTime: '17:45',
+      priceCents: 900,
+      seats: 2,
+    });
+    expect(tripService.proposeTrip).not.toHaveBeenCalled();
+  });
+
+  it('locks the price, keeps the seats taken and says whom to warn with passengers', async () => {
+    const { result } = await renderViewModel(undefined, [
+      myTrip({ passengers: CLAIRE_AND_PAUL, freeSeats: 1 }),
+    ]);
+    expect(result.current.isPriceLocked).toBe(true);
+    expect(result.current.timesNotice).toBeNull();
+    expect(result.current.cancelWarning).toContain('Préviens Claire et Paul');
+
+    await act(() => result.current.onChangeReturnTime('18:30'));
+    await act(() => result.current.onFewerSeats());
+
+    expect(result.current.timesNotice).toContain('Préviens Claire et Paul');
+    expect(result.current.seats).toBe(2);
+    expect(result.current.isFewerSeatsDisabled).toBe(true);
+  });
+
+  it('puts the price of the trip back when a passenger gets in meanwhile', async () => {
+    const { onDone, result, tripService } = await renderViewModel(undefined, [myTrip()]);
+    tripService.updateTrip.mockReturnValueOnce(errAsync({ code: TripErrorCode.PRICE_LOCKED }));
+    tripService.listTrips.mockReturnValue(
+      okAsync([myTrip({ passengers: CLAIRE_AND_PAUL, freeSeats: 1 })]),
+    );
+
+    await act(() => result.current.onChangeDepartureTime('8h30'));
+    await act(() => result.current.onChangePrice('9'));
+    await act(() => result.current.onSubmit());
+
+    await waitFor(() => expect(result.current.isPriceLocked).toBe(true));
+    expect(result.current.submitError).toBe('Quelqu’un vient de monter : le prix ne change plus.');
+    expect(result.current.price).toBe('8,00');
+    // What the driver typed elsewhere stays.
+    expect(result.current.departureTime).toBe('8h30');
+    expect(onDone).not.toHaveBeenCalled();
+
+    await act(() => result.current.onSubmit());
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(tripService.updateTrip).toHaveBeenLastCalledWith('trip-1', {
+      departureTime: '08:30',
+      returnTime: '17:45',
+      priceCents: 800,
+      seats: 3,
+    });
+  });
+
+  it('cancels the trip, and stays on it until the screen closes', async () => {
+    const { onDone, result, tripService } = await renderViewModel(undefined, [myTrip()]);
+    tripService.listTrips.mockReturnValue(okAsync([]));
+
+    await act(() => result.current.onCancelTrip());
+
+    await waitFor(() =>
+      expect(onDone).toHaveBeenCalledWith({ kind: TripChangeKind.CANCELLED, date: '2026-12-18' }),
+    );
+    expect(tripService.cancelTrip).toHaveBeenCalledWith('trip-1');
+    expect(result.current.isEditing).toBe(true);
+  });
+
+  it('shows why the trip could not be cancelled, until the driver changes something', async () => {
+    const { onDone, result, tripService } = await renderViewModel(undefined, [myTrip()]);
+    tripService.cancelTrip.mockReturnValue(errAsync({ code: TripErrorCode.TRIP_PAST }));
+
+    await act(() => result.current.onCancelTrip());
+
+    await waitFor(() =>
+      expect(result.current.submitError).toBe('Ce trajet est déjà parti : il ne se modifie plus.'),
+    );
+    expect(onDone).not.toHaveBeenCalled();
+
+    await act(() => result.current.onMoreSeats());
+    expect(result.current.submitError).toBeNull();
+  });
+
+  it('cancels nothing on a day without a trip', async () => {
+    const { result, tripService } = await renderViewModel();
+
+    await act(() => result.current.onCancelTrip());
+
+    expect(tripService.cancelTrip).not.toHaveBeenCalled();
   });
 });

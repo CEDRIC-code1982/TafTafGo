@@ -10,6 +10,7 @@ import {
   type TripParticipant,
   type TripProposal,
   type TripRepository,
+  type TripTerms,
 } from '../../src/trip/types';
 import { groupId, localDate, memberId, money } from '../fixtures';
 
@@ -35,6 +36,7 @@ const aTrip = (overrides: Partial<Trip> = {}): Trip => ({
   seats: 3,
   driver: participant('d'),
   passengers: [],
+  isCancelled: false,
   ...overrides,
 });
 
@@ -43,7 +45,16 @@ const createFakeRepository = (trips: Trip[] = []): TripRepository => ({
   join: jest.fn(() => okAsync(undefined)),
   leave: jest.fn(() => okAsync(undefined)),
   create: jest.fn(() => okAsync(TRIP_ID)),
+  update: jest.fn(() => okAsync(undefined)),
+  cancel: jest.fn(() => okAsync(undefined)),
 });
+
+const TERMS: TripTerms = {
+  departureTime: '08:30',
+  returnTime: '17:30',
+  priceCents: money(800),
+  seats: 2,
+};
 
 const aProposal = (overrides: Partial<TripProposal> = {}): TripProposal => ({
   groupId: groupId('group-1'),
@@ -196,6 +207,19 @@ describe('tripService.listTrips', () => {
     const result = await tripService.listTrips(TODAY, TODAY);
 
     expect(result._unsafeUnwrap()).toEqual([expect.objectContaining({ freeSeats: 0 })]);
+  });
+
+  it('splits nothing and frees no seat on a cancelled trip, still shown to its passengers', async () => {
+    const passengers = [participant('p1', true), participant('p2')];
+    const tripService = createTripService({
+      tripRepository: createFakeRepository([aTrip({ passengers, isCancelled: true })]),
+    });
+
+    const result = await tripService.listTrips(TODAY, TODAY);
+
+    expect(result._unsafeUnwrap()).toEqual([
+      expect.objectContaining({ freeSeats: 0, split: null, isMeAboard: true, isCancelled: true }),
+    ]);
   });
 
   it('fails when the split of a trip fails', async () => {
@@ -369,5 +393,66 @@ describe('tripService.proposeTrip', () => {
     const result = await tripService.proposeTrip(aProposal());
 
     expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.ALREADY_DRIVING });
+  });
+});
+
+describe('tripService.updateTrip', () => {
+  it('changes a trip through the repository', async () => {
+    const tripRepository = createFakeRepository();
+    const tripService = createTripService({ tripRepository });
+
+    const result = await tripService.updateTrip(TRIP_ID, TERMS);
+
+    expect(result.isOk()).toBe(true);
+    expect(tripRepository.update).toHaveBeenCalledWith(TRIP_ID, TERMS);
+  });
+
+  it.each([99, 3001])('refuses a price of %p cents without calling the server', async (cents) => {
+    const tripRepository = createFakeRepository();
+    const tripService = createTripService({ tripRepository });
+
+    const result = await tripService.updateTrip(TRIP_ID, { ...TERMS, priceCents: money(cents) });
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.PRICE_OUT_OF_RANGE });
+    expect(tripRepository.update).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no seat', { seats: 0 }],
+    ['9 seats', { seats: 9 }],
+    ['a return before the departure', { returnTime: '08:00' }],
+  ])('refuses %s without calling the server', async (_, overrides) => {
+    const tripRepository = createFakeRepository();
+    const tripService = createTripService({ tripRepository });
+
+    const result = await tripService.updateTrip(TRIP_ID, { ...TERMS, ...overrides });
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code: DomainErrorCode.INVALID_INPUT });
+    expect(tripRepository.update).not.toHaveBeenCalled();
+  });
+
+  it('passes on the refusal of the server', async () => {
+    const tripRepository = createFakeRepository();
+    tripRepository.update = jest.fn(() => errAsync({ code: TripErrorCode.PRICE_LOCKED }));
+    const tripService = createTripService({ tripRepository });
+
+    const result = await tripService.updateTrip(TRIP_ID, TERMS);
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.PRICE_LOCKED });
+  });
+});
+
+describe('tripService.cancelTrip', () => {
+  it('cancels a trip through the repository, and passes on its refusal', async () => {
+    const tripRepository = createFakeRepository();
+    const tripService = createTripService({ tripRepository });
+
+    expect((await tripService.cancelTrip(TRIP_ID)).isOk()).toBe(true);
+    expect(tripRepository.cancel).toHaveBeenCalledWith(TRIP_ID);
+
+    tripRepository.cancel = jest.fn(() => errAsync({ code: TripErrorCode.TRIP_PAST }));
+    const refused = await tripService.cancelTrip(TRIP_ID);
+
+    expect(refused._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.TRIP_PAST });
   });
 });

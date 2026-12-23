@@ -108,6 +108,14 @@ export const createFakeTripService = (): jest.Mocked<TripService> => ({
     ReturnType<TripService['proposeTrip']>,
     Parameters<TripService['proposeTrip']>
   >(),
+  updateTrip: jest.fn<
+    ReturnType<TripService['updateTrip']>,
+    Parameters<TripService['updateTrip']>
+  >(),
+  cancelTrip: jest.fn<
+    ReturnType<TripService['cancelTrip']>,
+    Parameters<TripService['cancelTrip']>
+  >(),
 });
 
 /**

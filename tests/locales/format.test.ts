@@ -5,6 +5,7 @@ import {
   formatDayLabel,
   formatInvitationCode,
   formatMoney,
+  formatNames,
   formatTime,
 } from '@/locales';
 
@@ -21,6 +22,17 @@ describe('formatMoney', () => {
 
   it('groups the thousands of euros', () => {
     expect(formatMoney(aMoney(123456))).toBe('1\u202f234,56\u00a0€');
+  });
+});
+
+describe('formatNames', () => {
+  it.each([
+    [[], ''],
+    [['Claire'], 'Claire'],
+    [['Claire', 'Paul'], 'Claire et Paul'],
+    [['Claire', 'Paul', 'Zoé'], 'Claire, Paul et Zoé'],
+  ])('writes %p as « %s »', (names, text) => {
+    expect(formatNames(names)).toBe(text);
   });
 });
 

@@ -6,6 +6,7 @@ Puce compacte qui donne un rôle ou un statut, jamais une action.
 |---|---|---|
 | `driver` | `accent` / `on-accent` | Conducteur du trajet. |
 | `passenger` | `primary-soft` / `on-primary-soft` | Passager, « ta voiture ». |
+| `cancelled` | `warning-bg` / `warning-ink-strong` | Trajet annulé, vu par ses passagers. |
 | `due` | texte `warning-ink` | Montant à payer. |
 | `settled` | texte `success` + icône coche | Remboursement réglé et confirmé. |
 

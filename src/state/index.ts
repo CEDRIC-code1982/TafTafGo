@@ -26,10 +26,13 @@ export { useMyProfile, useSetFirstName } from './profile';
 export { mapScreenState, toScreenState } from './screenState';
 export { StateProvider } from './StateProvider';
 export {
+  useCancelTrip,
   useFullCarPreview,
   useJoinTrip,
   useLeaveTrip,
   useProposeTrip,
   useTrips,
+  useUpdateTrip,
   type TripPeriod,
+  type TripUpdate,
 } from './trip';

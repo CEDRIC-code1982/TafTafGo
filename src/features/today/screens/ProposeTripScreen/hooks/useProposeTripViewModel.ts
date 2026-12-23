@@ -1,78 +1,108 @@
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
-import { useController, useForm } from 'react-hook-form';
 
-import { useFullCarPreview, useMyGroups, useProposeTrip, useToday } from '../../../../../state';
+import { useTripForm } from './useTripForm';
+import { FR } from '../../../../../locales';
 import {
-  PROPOSE_TRIP_FORM_SCHEMA,
-  parseTime,
+  useCancelTrip,
+  useFullCarPreview,
+  useMyGroups,
+  useProposeTrip,
+  useToday,
+  useTrips,
+  useUpdateTrip,
+} from '../../../../../state';
+import { TripChangeKind, type TripChange } from '../../../../../types/tripChange';
+import {
+  areTimesChanged,
   toDayOptions,
   toDefaultDate,
+  toEditErrorMessage,
+  toPassengerNames,
   toPriceCents,
   toSplitPreviewText,
   toSubmitErrorMessage,
   toWeekDates,
-  type ProposeTripForm,
 } from '../helper';
-import type { ProposeTripViewModel } from '../types';
-import {
-  MAX_TRIP_SEATS,
-  MIN_TRIP_SEATS,
-  type GroupId,
-  type LocalDate,
-} from '@taftafgo/domain/types';
+import type { GroupOption, ProposeTripViewModel } from '../types';
+import type { GroupId, LocalDate, TripOverview, TripTerms } from '@taftafgo/domain/types';
 
-const DEFAULT_SEATS = 3;
-const DEFAULT_FORM: ProposeTripForm = { departureTime: '08:00', returnTime: '18:00', price: '' };
+interface ProposeTripViewModelParams {
+  /** The day to open on, e.g. the one of the trip to change; else the first day not driven yet. */
+  initialDate?: LocalDate;
+  /** Gets what the server took: a trip offered, changed or cancelled. */
+  onDone: (change: TripChange) => void;
+}
+
+/** The day and the trip of the form as they were when a change was sent. */
+interface SentForm {
+  date: LocalDate;
+  trip: TripOverview | undefined;
+}
 
 /**
  * Logic of the « Je conduis » screen: the day, the group, the times, the seats and the price of
- * the trip, with the split of a full car as the price is typed. The server takes or refuses the
- * trip; once taken, `onProposed` gets its day.
+ * the trip, with the split of a full car as the price is typed. On a day the user already drives,
+ * the form holds that trip, to change or cancel it. The server takes or refuses each change.
  */
 export const useProposeTripViewModel = (
-  onProposed: (date: LocalDate) => void,
+  params: ProposeTripViewModelParams,
 ): ProposeTripViewModel => {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const today = useToday(timeZone);
   const myGroups = useMyGroups();
   const proposeTrip = useProposeTrip();
-  const [pickedDate, setPickedDate] = useState<LocalDate | undefined>(undefined);
+  const updateTrip = useUpdateTrip();
+  const cancelTrip = useCancelTrip();
+  const [pickedDate, setPickedDate] = useState(params.initialDate);
   const [pickedGroupId, setPickedGroupId] = useState<GroupId | undefined>(undefined);
-  const [seats, setSeats] = useState(DEFAULT_SEATS);
-  const form = useForm<ProposeTripForm>({
-    resolver: zodResolver(PROPOSE_TRIP_FORM_SCHEMA),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange',
-    defaultValues: DEFAULT_FORM,
-  });
-  const departureField = useController({ control: form.control, name: 'departureTime' });
-  const returnField = useController({ control: form.control, name: 'returnTime' });
-  const priceField = useController({ control: form.control, name: 'price' });
+  const [sentForm, setSentForm] = useState<SentForm | null>(null);
 
   const dates = today.data === undefined ? [] : toWeekDates(today.data);
-  const selectedDate =
-    pickedDate ?? (today.data === undefined ? undefined : toDefaultDate(dates, today.data));
+  const from = dates[0];
+  const to = dates.at(-1);
+  const trips = useTrips(from === undefined || to === undefined ? undefined : { from, to });
+  const myTrips = (trips.data ?? []).filter((trip) => trip.driver.isMe && !trip.isCancelled);
+
+  // Until the trips of the week are known, no day is picked: it could be one already driven.
+  const defaultDate =
+    today.data === undefined || trips.data === undefined
+      ? undefined
+      : toDefaultDate(
+          dates,
+          today.data,
+          myTrips.map((trip) => trip.date),
+        );
+  const openDate = pickedDate ?? defaultDate;
+
+  // The trips are loaded again before a change settles: the form stays as it was sent until then,
+  // instead of turning into another one while the screen closes.
+  const form: Partial<SentForm> = sentForm ?? {
+    date: openDate,
+    trip: myTrips.find((trip) => trip.date === openDate),
+  };
+  const selectedDate = form.date;
+  const editedTrip = form.trip;
+
+  // Any change makes the refusal of the previous attempt obsolete.
+  const resetRefusal = () => {
+    for (const mutation of [proposeTrip, updateTrip, cancelTrip]) {
+      if (mutation.isError) {
+        mutation.reset();
+      }
+    }
+  };
+
+  const tripForm = useTripForm(editedTrip, resetRefusal);
+  const fields = tripForm.fields;
+
   const groups = myGroups.data ?? [];
   const selectedGroupId = pickedGroupId ?? groups[0]?.id;
-  const priceCents = toPriceCents(priceField.field.value);
-  const fullCarPreview = useFullCarPreview(priceCents, seats);
+  const priceCents = toPriceCents(fields.price);
+  const fullCarPreview = useFullCarPreview(priceCents, fields.seats);
   const preview =
     priceCents === undefined || fullCarPreview === undefined
       ? undefined
       : toSplitPreviewText(priceCents, fullCarPreview);
-
-  // Any change makes the refusal of the previous attempt obsolete.
-  const resetRefusal = () => {
-    if (proposeTrip.isError) {
-      proposeTrip.reset();
-    }
-  };
-
-  const handleChange = (onChange: (value: string) => void) => (value: string) => {
-    onChange(value);
-    resetRefusal();
-  };
 
   const handleSelectDay = (dayId: string) => {
     const date = dates.find((d) => d === dayId);
@@ -90,63 +120,83 @@ export const useProposeTripViewModel = (
     }
   };
 
-  const handleChangeSeats = (change: number) => {
-    setSeats(Math.min(MAX_TRIP_SEATS, Math.max(MIN_TRIP_SEATS, seats + change)));
+  /** Holds the form as it is sent; the callbacks of the change let it go, or hand it over. */
+  const holdForm = (date: LocalDate, kind: TripChangeKind) => {
     resetRefusal();
+    setSentForm({ date, trip: editedTrip });
+
+    return {
+      onError: () => setSentForm(null),
+      onSuccess: () => params.onDone({ kind, date }),
+    };
   };
 
-  const handleSubmit = () => {
-    form
-      .handleSubmit((values) => {
-        const departureTime = parseTime(values.departureTime);
-        const returnTime = parseTime(values.returnTime);
-        const price = toPriceCents(values.price);
-        if (
-          selectedDate === undefined ||
-          selectedGroupId === undefined ||
-          departureTime === null ||
-          returnTime === null ||
-          price === undefined
-        ) {
-          return;
-        }
-        const date = selectedDate;
-        proposeTrip.mutate(
-          { groupId: selectedGroupId, date, departureTime, returnTime, priceCents: price, seats },
-          { onSuccess: () => onProposed(date) },
-        );
-      })()
-      .catch(() => undefined);
+  const handleValidForm = (terms: TripTerms) => {
+    if (selectedDate === undefined) {
+      return;
+    }
+    if (editedTrip !== undefined) {
+      const callbacks = holdForm(selectedDate, TripChangeKind.UPDATED);
+      updateTrip.mutate({ tripId: editedTrip.id, terms }, callbacks);
+
+      return;
+    }
+    if (selectedGroupId !== undefined) {
+      const callbacks = holdForm(selectedDate, TripChangeKind.PROPOSED);
+      proposeTrip.mutate({ ...terms, groupId: selectedGroupId, date: selectedDate }, callbacks);
+    }
   };
 
-  const groupOptions =
-    groups.length > 1
-      ? groups.map((g) => ({ id: g.id, name: g.name, isSelected: g.id === selectedGroupId }))
-      : [];
+  const handleCancelTrip = () => {
+    if (selectedDate !== undefined && editedTrip !== undefined) {
+      cancelTrip.mutate(editedTrip.id, holdForm(selectedDate, TripChangeKind.CANCELLED));
+    }
+  };
+
+  // The group of a trip never changes: the picker then shows that one only.
+  const toGroupOptions = (): GroupOption[] => {
+    if (groups.length <= 1) {
+      return [];
+    }
+    if (editedTrip !== undefined) {
+      return [{ id: editedTrip.groupId, name: editedTrip.groupName, isSelected: true }];
+    }
+
+    return groups.map((g) => ({ id: g.id, name: g.name, isSelected: g.id === selectedGroupId }));
+  };
+
+  const passengerNames = editedTrip === undefined ? null : toPassengerNames(editedTrip);
+  const timesNotice =
+    editedTrip !== undefined && passengerNames !== null && areTimesChanged(editedTrip, fields)
+      ? FR.editTrip.warnOfTimes(passengerNames)
+      : null;
+  const loadError =
+    trips.data === undefined && trips.isError ? FR.proposeTrip.tripsUnavailable : null;
 
   return {
+    ...fields,
     days: today.data === undefined ? [] : toDayOptions(dates, today.data, selectedDate),
-    groups: groupOptions,
-    departureTime: departureField.field.value,
-    returnTime: returnField.field.value,
-    seats,
-    isFewerSeatsDisabled: seats <= MIN_TRIP_SEATS,
-    isMoreSeatsDisabled: seats >= MAX_TRIP_SEATS,
-    price: priceField.field.value,
+    groups: toGroupOptions(),
+    isEditing: editedTrip !== undefined,
     preview,
-    departureTimeError: departureField.fieldState.error?.message,
-    returnTimeError: returnField.fieldState.error?.message,
-    priceError: priceField.fieldState.error?.message,
-    submitError: toSubmitErrorMessage(proposeTrip.error),
-    isSubmitDisabled: selectedDate === undefined || selectedGroupId === undefined,
-    isSubmitting: proposeTrip.isPending,
+    timesNotice,
+    cancelWarning:
+      passengerNames === null
+        ? FR.editTrip.cancelAlone
+        : FR.editTrip.cancelWithPassengers(passengerNames),
+    submitError:
+      toEditErrorMessage(updateTrip.error ?? cancelTrip.error) ??
+      toSubmitErrorMessage(proposeTrip.error) ??
+      loadError,
+    isSubmitDisabled:
+      trips.data === undefined ||
+      selectedDate === undefined ||
+      (editedTrip === undefined && selectedGroupId === undefined),
+    isSubmitting: proposeTrip.isPending || updateTrip.isPending,
+    isCancelling: cancelTrip.isPending,
     onSelectDay: handleSelectDay,
     onSelectGroup: handleSelectGroup,
-    onChangeDepartureTime: handleChange(departureField.field.onChange),
-    onChangeReturnTime: handleChange(returnField.field.onChange),
-    onFewerSeats: () => handleChangeSeats(-1),
-    onMoreSeats: () => handleChangeSeats(1),
-    onChangePrice: handleChange(priceField.field.onChange),
-    onSubmit: handleSubmit,
+    onSubmit: () => tripForm.submit(handleValidForm),
+    onCancelTrip: handleCancelTrip,
   };
 };

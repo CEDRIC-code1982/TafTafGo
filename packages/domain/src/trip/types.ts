@@ -31,12 +31,21 @@ export const TripErrorCode = {
   ALREADY_ON_TRIP: 'alreadyOnTrip',
   /** The caller has no seat to give up: not a passenger, or the driver. */
   NOT_ON_TRIP: 'notOnTrip',
-  /** The day of the trip is over: what the month will settle no longer changes. */
+  /**
+   * Too late to change anything: the day of the trip is over or, for its driver, the trip has
+   * already left.
+   */
   TRIP_PAST: 'tripPast',
   /** The caller already drives a trip that day, in one of their groups. */
   ALREADY_DRIVING: 'alreadyDriving',
   /** The caller already rides a trip that day as a passenger, in one of their groups. */
   ALREADY_RIDING: 'alreadyRiding',
+  /** The driver cancelled the trip: nobody gets in, gets out or changes it any more. */
+  TRIP_CANCELLED: 'tripCancelled',
+  /** A passenger is aboard: they took their seat at this price, which no longer changes. */
+  PRICE_LOCKED: 'priceLocked',
+  /** Fewer seats asked for than passengers aboard. */
+  SEATS_TAKEN: 'seatsTaken',
 } as const;
 export type TripErrorCode = (typeof TripErrorCode)[keyof typeof TripErrorCode];
 
@@ -84,6 +93,8 @@ export interface Trip {
   driver: TripParticipant;
   /** In the order they took their seat. */
   passengers: TripParticipant[];
+  /** Cancelled by its driver: only its passengers still see it, and nobody pays for it. */
+  isCancelled: boolean;
 }
 
 /**
@@ -107,12 +118,10 @@ export interface FullCarPreview extends TripSplitPreview {
 }
 
 /**
- * A trip the signed-in user offers to drive. Times are 'HH:MM' in the group's
- * time zone, the return after the departure.
+ * What a driver sets on their trip, and may change until it leaves. Times are
+ * 'HH:MM' in the group's time zone, the return after the departure.
  */
-export interface TripProposal {
-  groupId: GroupId;
-  date: LocalDate;
+export interface TripTerms {
   departureTime: string;
   returnTime: string;
   priceCents: Money;
@@ -120,10 +129,17 @@ export interface TripProposal {
   seats: number;
 }
 
+/** A trip the signed-in user offers to drive. Its group and its day never change afterwards. */
+export interface TripProposal extends TripTerms {
+  groupId: GroupId;
+  date: LocalDate;
+}
+
 /** A trip with what a screen needs to show it at a glance. */
 export interface TripOverview extends Trip {
+  /** None on a cancelled trip. */
   freeSeats: number;
-  /** Null while the driver rides alone: nothing to split yet. */
+  /** Null while the driver rides alone and on a cancelled trip: nothing to split. */
   split: TripSplitPreview | null;
   isMeAboard: boolean;
 }
@@ -138,6 +154,10 @@ export interface TripRepository {
   leave: (tripId: TripId) => ResultAsync<void, TripError>;
   /** Offers a trip driven by the signed-in user; returns its id. */
   create: (proposal: TripProposal) => ResultAsync<TripId, TripError>;
+  /** Changes a trip the signed-in user drives. */
+  update: (tripId: TripId, terms: TripTerms) => ResultAsync<void, TripError>;
+  /** Cancels a trip the signed-in user drives; its passengers still see it, as cancelled. */
+  cancel: (tripId: TripId) => ResultAsync<void, TripError>;
 }
 
 export interface TripServiceParams {
@@ -153,4 +173,7 @@ export interface TripService {
   previewFullCar: (priceCents: Money, seats: number) => Result<FullCarPreview, TripError>;
   /** Checks the proposal, then offers the trip; the server checks the day and the driver. */
   proposeTrip: (proposal: TripProposal) => ResultAsync<TripId, TripError>;
+  /** Checks the terms, then changes the trip; the server checks its driver, passengers and time. */
+  updateTrip: (tripId: TripId, terms: TripTerms) => ResultAsync<void, TripError>;
+  cancelTrip: (tripId: TripId) => ResultAsync<void, TripError>;
 }

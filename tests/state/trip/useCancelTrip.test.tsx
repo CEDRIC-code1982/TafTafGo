@@ -1,0 +1,47 @@
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { errAsync, okAsync } from 'neverthrow';
+
+import { aLocalDate, createAccountStateWrapper } from '../../utils/fakeServices';
+import { aTripOverview } from '../../utils/tripFixtures';
+import { useCancelTrip, useTrips } from '@/state';
+import { TripErrorCode } from '@taftafgo/domain/types';
+
+const PERIOD = { from: aLocalDate('2026-12-18'), to: aLocalDate('2026-12-18') };
+
+const useTripsAndCancel = () => ({ trips: useTrips(PERIOD), cancel: useCancelTrip() });
+
+describe('useCancelTrip', () => {
+  it('cancels the trip, then loads the trips again before it settles', async () => {
+    const { tripService, wrapper } = createAccountStateWrapper();
+    const trip = aTripOverview();
+    tripService.listTrips.mockReturnValue(okAsync([trip]));
+    tripService.cancelTrip.mockReturnValue(okAsync(undefined));
+
+    const { result } = await renderHook(() => useTripsAndCancel(), { wrapper });
+    await waitFor(() => expect(result.current.trips.data).toEqual([trip]));
+    tripService.listTrips.mockReturnValue(okAsync([]));
+    await act(() => result.current.cancel.mutateAsync(trip.id));
+
+    expect(tripService.cancelTrip).toHaveBeenCalledWith(trip.id);
+    expect(tripService.listTrips).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(result.current.trips.data).toEqual([]));
+  });
+
+  it('exposes the refusal of the server and loads the trips again', async () => {
+    const { tripService, wrapper } = createAccountStateWrapper();
+    const trip = aTripOverview();
+    tripService.listTrips.mockReturnValue(okAsync([trip]));
+    tripService.cancelTrip.mockReturnValue(errAsync({ code: TripErrorCode.TRIP_PAST }));
+
+    const { result } = await renderHook(() => useTripsAndCancel(), { wrapper });
+    await waitFor(() => expect(result.current.trips.data).toEqual([trip]));
+    await act(async () => {
+      result.current.cancel.mutate(trip.id);
+    });
+
+    await waitFor(() =>
+      expect(result.current.cancel.error).toEqual({ code: TripErrorCode.TRIP_PAST }),
+    );
+    expect(tripService.listTrips).toHaveBeenCalledTimes(2);
+  });
+});

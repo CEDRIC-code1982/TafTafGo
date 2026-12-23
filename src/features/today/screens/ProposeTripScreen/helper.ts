@@ -1,7 +1,13 @@
 import { z } from 'zod';
 
 import type { DayOption, SplitPreviewText } from './types';
-import { FR, formatDayLabel, formatMoney, formatShortWeekday } from '../../../../locales';
+import {
+  FR,
+  formatDayLabel,
+  formatMoney,
+  formatNames,
+  formatShortWeekday,
+} from '../../../../locales';
 import {
   DomainErrorCode,
   MAX_TRIP_PRICE_CENTS,
@@ -14,6 +20,7 @@ import {
   type LocalDate,
   type Money,
   type TripError,
+  type TripOverview,
 } from '@taftafgo/domain/types';
 
 // Monday to Friday: the days colleagues drive to work.
@@ -60,9 +67,18 @@ export const toWeekDates = (today: LocalDate): LocalDate[] => {
   return dates;
 };
 
-/** The day picked until the driver picks another: today, or the first workday to come. */
-export const toDefaultDate = (dates: LocalDate[], today: LocalDate): LocalDate | undefined => {
-  return dates.find((date) => compareLocalDates(date, today) >= 0);
+/**
+ * The day picked until the driver picks another: the first one from today on they do not drive
+ * yet. When they drive them all, the first one, whose trip opens to be changed.
+ */
+export const toDefaultDate = (
+  dates: LocalDate[],
+  today: LocalDate,
+  drivenDates: LocalDate[],
+): LocalDate | undefined => {
+  const comingDates = dates.filter((date) => compareLocalDates(date, today) >= 0);
+
+  return comingDates.find((date) => !drivenDates.includes(date)) ?? comingDates[0];
 };
 
 /** The days as their buttons show them. */
@@ -144,9 +160,10 @@ const isComeBackAfterDeparture = (form: { departureTime: string; returnTime: str
   return departure === null || comeBack === null || comeBack > departure;
 };
 
-/** The fields of the form, checked on submit. */
-export const PROPOSE_TRIP_FORM_SCHEMA = z
+/** The fields of the form, checked on submit. The buttons keep the seats within their bounds. */
+export const TRIP_FORM_SCHEMA = z
   .object({
+    seats: z.int(),
     departureTime: z
       .string()
       .refine((text) => parseTime(text) !== null, FR.proposeTrip.timeInvalid),
@@ -163,7 +180,43 @@ export const PROPOSE_TRIP_FORM_SCHEMA = z
     message: FR.proposeTrip.comeBackBeforeDeparture,
   });
 
-export type ProposeTripForm = z.infer<typeof PROPOSE_TRIP_FORM_SCHEMA>;
+export type TripForm = z.infer<typeof TRIP_FORM_SCHEMA>;
+
+/** What the form of a new trip starts with. */
+export const DEFAULT_TRIP_FORM: TripForm = {
+  departureTime: '08:00',
+  returnTime: '18:00',
+  price: '',
+  seats: 3,
+};
+
+/** The form filled with a trip to change; the price reads as it would be typed, « 8,00 ». */
+export const toTripForm = (trip: TripOverview): TripForm => ({
+  departureTime: trip.departureTime,
+  returnTime: trip.returnTime,
+  price: formatMoney(trip.priceCents).replace(/[\s€]/g, ''),
+  seats: trip.seats,
+});
+
+/** « Claire et Paul »: the passengers to warn, null while nobody is aboard. */
+export const toPassengerNames = (trip: TripOverview): string | null => {
+  if (trip.passengers.length === 0) {
+    return null;
+  }
+
+  return formatNames(trip.passengers.map((p) => p.firstName ?? FR.today.formerMember));
+};
+
+/** Whether the times typed read as times, other than the ones of the trip. */
+export const areTimesChanged = (
+  trip: TripOverview,
+  form: { departureTime: string; returnTime: string },
+): boolean => {
+  const departureTime = parseTime(form.departureTime) ?? trip.departureTime;
+  const returnTime = parseTime(form.returnTime) ?? trip.returnTime;
+
+  return departureTime !== trip.departureTime || returnTime !== trip.returnTime;
+};
 
 /**
  * The split of a full car: « 8,00 € ÷ 4 = 2,00 € chacun, toi compris » when everyone pays the
@@ -188,6 +241,30 @@ export const toSplitPreviewText = (
     emphasis: FR.proposeTrip.previewPerPassenger(passengerShare),
     tail: FR.proposeTrip.previewForMe(formatMoney(preview.driverShareCents)),
   };
+};
+
+/** Why the server did not change or cancel the trip, for the banner above the buttons. */
+export const toEditErrorMessage = (error: TripError | null): string | null => {
+  if (error === null) {
+    return null;
+  }
+  switch (error.code) {
+    case TripErrorCode.TRIP_PAST:
+      return FR.editTrip.tripPast;
+    case TripErrorCode.TRIP_CANCELLED:
+    case DomainErrorCode.NOT_FOUND:
+      return FR.editTrip.tripGone;
+    case TripErrorCode.PRICE_LOCKED:
+      return FR.editTrip.priceJustLocked;
+    case TripErrorCode.SEATS_TAKEN:
+      return FR.editTrip.seatsTaken;
+    case DomainErrorCode.FORBIDDEN:
+      return FR.editTrip.forbidden;
+    case DomainErrorCode.OFFLINE:
+      return FR.editTrip.offline;
+    default:
+      return FR.editTrip.unexpected;
+  }
 };
 
 /** Why the server did not take the trip, for the banner above the button. */

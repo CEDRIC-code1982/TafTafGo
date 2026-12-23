@@ -6,6 +6,12 @@ import { ProposeTripView } from '@/features/today/screens/ProposeTripScreen/Prop
 type ProposeTripViewProps = ComponentProps<typeof ProposeTripView>;
 
 const aViewModel = (overrides: Partial<ProposeTripViewProps> = {}): ProposeTripViewProps => ({
+  isEditing: false,
+  isPriceLocked: false,
+  timesNotice: null,
+  cancelWarning: 'Personne n’est encore monté dans ta voiture.',
+  isCancelling: false,
+  onCancelTrip: jest.fn(),
   days: [
     {
       id: '2026-12-14',
@@ -62,6 +68,65 @@ describe('ProposeTripView', () => {
     expect(screen.queryByTestId('propose_trip.group_group-1')).toBeNull();
     expect(screen.queryByTestId('propose_trip.preview')).toBeNull();
     expect(screen.queryByTestId('propose_trip.error_banner')).toBeNull();
+    expect(screen.getByTestId('propose_trip.title')).toHaveTextContent('Je conduis');
+    expect(screen.getByTestId('propose_trip.submit_button')).toHaveTextContent(
+      'Proposer ma voiture',
+    );
+    expect(screen.queryByTestId('propose_trip.fixed_day_note')).toBeNull();
+    expect(screen.queryByTestId('propose_trip.cancel_trip_button')).toBeNull();
+  });
+
+  it('saves or cancels the trip the driver already offered', async () => {
+    const viewModel = aViewModel({
+      isEditing: true,
+      groups: [{ id: 'group-1', name: 'Les Lève-tôt', isSelected: true }],
+      price: '8,00',
+    });
+    await render(<ProposeTripView {...viewModel} />);
+
+    expect(screen.getByTestId('propose_trip.title')).toHaveTextContent('Modifier mon trajet');
+    expect(screen.getByTestId('propose_trip.fixed_day_note')).toHaveTextContent(
+      'Pour changer de jour ou de groupe, annule ce trajet puis propose-en un autre.',
+    );
+    await fireEvent.press(screen.getByTestId('propose_trip.group_group-1'));
+    expect(viewModel.onSelectGroup).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByText('Enregistrer'));
+    expect(viewModel.onSubmit).toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId('propose_trip.cancel_trip_button'));
+    expect(viewModel.onCancelTrip).toHaveBeenCalled();
+  });
+
+  it('locks the price and says whom to warn once passengers are aboard', async () => {
+    await render(
+      <ProposeTripView
+        {...aViewModel({
+          isEditing: true,
+          isPriceLocked: true,
+          price: '8,00',
+          timesNotice: 'Préviens Claire et Paul.',
+        })}
+      />,
+    );
+
+    expect(screen.getByTestId('propose_trip.price_input').props.editable).toBe(false);
+    expect(screen.getByText('Le prix ne change plus : quelqu’un est déjà monté.')).toBeTruthy();
+    expect(screen.getByTestId('propose_trip.times_notice_banner')).toHaveTextContent(
+      'Préviens Claire et Paul.',
+    );
+  });
+
+  it('spins the cancel button and locks the form while the trip is cancelled', async () => {
+    const viewModel = aViewModel({ isEditing: true, isCancelling: true });
+    await render(<ProposeTripView {...viewModel} />);
+
+    expect(screen.getByTestId('propose_trip.cancel_trip_button.spinner')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('propose_trip.submit_button'));
+    await fireEvent.press(screen.getByTestId('propose_trip.day_2026-12-15'));
+
+    expect(viewModel.onSubmit).not.toHaveBeenCalled();
+    expect(viewModel.onSelectDay).not.toHaveBeenCalled();
   });
 
   it('hands every change to its ViewModel', async () => {
