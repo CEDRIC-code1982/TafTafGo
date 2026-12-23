@@ -21,7 +21,7 @@ describe('RootNavigation', () => {
     await render(<RootNavigation />, { wrapper });
 
     expect(await screen.findByTestId('sign_in.screen')).toBeTruthy();
-    expect(screen.queryByTestId('home.screen')).toBeNull();
+    expect(screen.queryByTestId('today.screen')).toBeNull();
   });
 
   it('shows the sign-in when the session cannot be read', async () => {
@@ -67,7 +67,7 @@ describe('RootNavigation', () => {
 
     await render(<RootNavigation />, { wrapper });
 
-    expect(await screen.findByTestId('home.screen')).toBeTruthy();
+    expect(await screen.findByTestId('today.screen')).toBeTruthy();
     expect(screen.queryByTestId('join_group.screen')).toBeNull();
   });
 });

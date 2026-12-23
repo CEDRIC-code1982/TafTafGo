@@ -1,0 +1,121 @@
+import { Text, View } from 'react-native';
+
+import { getStyles } from './styles';
+import { TripAction, type TripCardItem } from './types';
+import { Avatar, AvatarSize, AvatarTone } from '../../../../components/Avatar';
+import { Button, ButtonVariant } from '../../../../components/Button';
+import { Chip } from '../../../../components/Chip';
+import { useTheme } from '../../../../core/theme';
+import { FR } from '../../../../locales';
+
+interface TripCardProps {
+  /** Scope of the screen: the card is `<scope>.trip_<id>`, its parts are under it. */
+  scope: string;
+  item: TripCardItem;
+  /** The action of this card is under way: its button spins. */
+  isPending: boolean;
+  onJoin: () => void;
+  onLeave: () => void;
+}
+
+interface TripCardActionProps {
+  scope: string;
+  item: TripCardItem;
+  isPending: boolean;
+  onJoin: () => void;
+  onLeave: () => void;
+}
+
+/** The button of a card: « Monter » on a car with a free seat, « Me retirer » on mine. */
+const TripCardAction = (props: TripCardActionProps) => {
+  if (props.item.action === TripAction.JOIN) {
+    return (
+      <Button
+        accessibilityLabel={props.item.actionLabel}
+        isLoading={props.isPending}
+        label={FR.today.join}
+        onPress={props.onJoin}
+        testID={`${props.scope}.join_button`}
+        variant={ButtonVariant.TONAL}
+      />
+    );
+  }
+  if (props.item.action === TripAction.LEAVE) {
+    return (
+      <Button
+        accessibilityLabel={props.item.actionLabel}
+        isLoading={props.isPending}
+        label={FR.today.leave}
+        onPress={props.onLeave}
+        testID={`${props.scope}.leave_button`}
+        variant={ButtonVariant.DANGER}
+      />
+    );
+  }
+
+  return null;
+};
+
+/** A car of the day: who drives, when, who rides, what it costs (design/components/TripCard.md). */
+export const TripCard = (props: TripCardProps) => {
+  const theme = useTheme();
+  const styles = getStyles(theme);
+  const item = props.item;
+  const cardScope = `${props.scope}.trip_${item.id}`;
+  const freeSeatKeys = Array.from({ length: item.freeSeatCount }, (_, i) => `seat_${i}`);
+
+  return (
+    <View style={[styles.card, item.isMine && styles.selected]} testID={cardScope}>
+      <View style={styles.header}>
+        <View style={styles.driver}>
+          <Avatar
+            initial={item.driver.initial}
+            name={item.driver.name}
+            size={AvatarSize.LARGE}
+            tone={item.isMine ? AvatarTone.PRIMARY : AvatarTone.INVERSE}
+          />
+          <View style={styles.driverText}>
+            <Text style={styles.title} testID={`${cardScope}.title`}>
+              {item.title}
+            </Text>
+            <Text style={styles.times}>{item.times}</Text>
+          </View>
+        </View>
+        {item.chip !== null && (
+          <Chip label={item.chip.label} testID={`${cardScope}.chip`} variant={item.chip.variant} />
+        )}
+      </View>
+      <View style={styles.seats}>
+        {item.passengers.map((passenger) => (
+          <Avatar
+            initial={passenger.initial}
+            key={passenger.id}
+            name={passenger.name}
+            testID={`${cardScope}.passenger_${passenger.id}`}
+          />
+        ))}
+        {freeSeatKeys.map((key) => (
+          <View key={key} style={styles.freeSeat} />
+        ))}
+        <Text style={styles.seatsLabel} testID={`${cardScope}.seats_label`}>
+          {item.seatsLabel}
+        </Text>
+      </View>
+      <View style={styles.footer}>
+        <Text style={styles.cost} testID={`${cardScope}.cost`}>
+          {item.cost.text}
+          {item.cost.emphasis !== undefined && (
+            <Text style={styles.costEmphasis}>{item.cost.emphasis}</Text>
+          )}
+        </Text>
+        <TripCardAction
+          isPending={props.isPending}
+          item={item}
+          onJoin={props.onJoin}
+          onLeave={props.onLeave}
+          scope={cardScope}
+        />
+      </View>
+    </View>
+  );
+};

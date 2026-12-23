@@ -1,5 +1,28 @@
 import { aLocalDate } from '../utils/fakeServices';
-import { formatDate, formatDayLabel, formatInvitationCode, formatTime } from '@/locales';
+import { aMoney } from '../utils/tripFixtures';
+import {
+  formatDate,
+  formatDayLabel,
+  formatInvitationCode,
+  formatMoney,
+  formatTime,
+} from '@/locales';
+
+describe('formatMoney', () => {
+  it('writes euros and cents with a comma, the sign after a no-break space', () => {
+    expect(formatMoney(aMoney(800))).toBe('8,00\u00a0€');
+    expect(formatMoney(aMoney(267))).toBe('2,67\u00a0€');
+  });
+
+  it('keeps two cent digits below one euro', () => {
+    expect(formatMoney(aMoney(5))).toBe('0,05\u00a0€');
+    expect(formatMoney(aMoney(0))).toBe('0,00\u00a0€');
+  });
+
+  it('groups the thousands of euros', () => {
+    expect(formatMoney(aMoney(123456))).toBe('1\u202f234,56\u00a0€');
+  });
+});
 
 describe('formatDayLabel', () => {
   it('gives the weekday, day and month, capitalised', () => {

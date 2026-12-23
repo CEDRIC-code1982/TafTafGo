@@ -5,6 +5,7 @@ import { createDeviceIdentity } from './data/device';
 import { createEntitlementsRepository } from './data/entitlements';
 import { createGroupRepository } from './data/group';
 import { createProfileRepository } from './data/profile';
+import { createTripRepository } from './data/trip';
 import { createClockService } from './infra/clock';
 import { createCryptoService } from './infra/crypto';
 import { createSecureStoreService } from './infra/secureStore';
@@ -24,6 +25,7 @@ import {
   type GroupService,
   type ProfileRepository,
   type ProfileService,
+  type TripRepository,
   type TripService,
 } from '@taftafgo/domain';
 
@@ -68,6 +70,7 @@ export interface ServiceOverrides {
   groupRepository?: GroupRepository;
   profileRepository?: ProfileRepository;
   queryCacheStorage?: StorageService;
+  tripRepository?: TripRepository;
 }
 
 export interface ServiceContainerParams {
@@ -125,6 +128,8 @@ export const createServiceContainer = (params: ServiceContainerParams): ServiceC
   const profileRepository =
     overrides.profileRepository ??
     createProfileRepository({ supabaseService: getSupabaseService() });
+  const tripRepository =
+    overrides.tripRepository ?? createTripRepository({ supabaseService: getSupabaseService() });
   const deviceIdentity =
     overrides.deviceIdentity ?? createDeviceIdentity({ cryptoService, secureStoreService });
 
@@ -134,7 +139,7 @@ export const createServiceContainer = (params: ServiceContainerParams): ServiceC
     entitlements: overrides.entitlements ?? createEntitlementsRepository(),
     groupService: createGroupService({ groupRepository, deviceIdentity }),
     profileService: createProfileService({ profileRepository }),
-    tripService: createTripService(),
+    tripService: createTripService({ tripRepository }),
     queryCacheStorage:
       overrides.queryCacheStorage ??
       createEncryptedStorage(QUERY_CACHE_STORE_ID, QUERY_CACHE_KEY_NAME),

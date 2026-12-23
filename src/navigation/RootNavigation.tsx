@@ -9,12 +9,12 @@ import type { RootStackParamList } from './types';
 import { useTheme } from '../core/theme';
 import { SignInCallbackScreen } from '../features/auth/screens/SignInCallbackScreen';
 import { SignInScreen } from '../features/auth/screens/SignInScreen';
-import { HomeScreen } from '../features/home/screens/HomeScreen';
 import { AccountSetupScreen } from '../features/onboarding/screens/AccountSetupScreen';
 import { CreateGroupScreen } from '../features/onboarding/screens/CreateGroupScreen';
 import { FirstNameScreen } from '../features/onboarding/screens/FirstNameScreen';
 import { GroupCreatedScreen } from '../features/onboarding/screens/GroupCreatedScreen';
 import { JoinGroupScreen } from '../features/onboarding/screens/JoinGroupScreen';
+import { TodayScreen } from '../features/today/screens/TodayScreen';
 import { AccountSetupStep, useAccountSetup, useSession } from '../state';
 import type { Theme } from '../types/theme';
 
@@ -61,7 +61,7 @@ const SignedInNavigator = () => {
       return <Stack.Screen component={GroupCreatedScreen} name="GroupCreated" />;
     }
     if (setup.step === AccountSetupStep.READY) {
-      return <Stack.Screen component={HomeScreen} name="Home" />;
+      return <Stack.Screen component={TodayScreen} name="Today" />;
     }
 
     return <Stack.Screen component={AccountSetupScreen} name="AccountSetup" />;

@@ -2,6 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
+import { useRefetchOnAppFocus } from './focus/useRefetchOnAppFocus';
 import {
   QUERY_CACHE_BUSTER,
   QUERY_CACHE_MAX_AGE_MS,
@@ -31,6 +32,7 @@ const createQueryClient = (): QueryClient =>
 export const StateProvider = (props: StateProviderProps) => {
   const [queryClient] = useState(() => props.queryClient ?? createQueryClient());
   const [persister] = useState(() => createQueryPersister(props.services.queryCacheStorage));
+  useRefetchOnAppFocus();
 
   return (
     <ServicesContext.Provider value={props.services}>

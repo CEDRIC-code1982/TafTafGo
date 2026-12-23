@@ -1,8 +1,37 @@
+/** « 1 place libre », « 2 places libres »: French takes the singular for 0 and 1. */
+const pluralize = (count: number, singular: string, plural: string): string => {
+  const noun = count > 1 ? plural : singular;
+
+  return `${count} ${noun}`;
+};
+
 /** French strings. A translation library will replace this object once a second language is needed. */
 export const FR = {
-  home: {
-    title: 'TafTafGo',
-    subtitle: 'Covoiturage entre collègues',
+  today: {
+    title: 'Qui roule aujourd’hui ?',
+    subtitle: (carCount: number, freeSeatCount: number) =>
+      `${pluralize(carCount, 'voiture', 'voitures')} · ${pluralize(freeSeatCount, 'place libre', 'places libres')}`,
+    driving: (name: string) => `${name} conduit`,
+    meDriving: 'Tu conduis',
+    times: (departure: string, comeBack: string) => `Départ ${departure} · retour ${comeBack}`,
+    myCar: 'Ta voiture',
+    freeSeats: (count: number) => pluralize(count, 'place libre', 'places libres'),
+    full: 'Complet',
+    join: 'Monter',
+    joinLabel: (driver: string) => `Monter dans la voiture de ${driver}`,
+    leave: 'Me retirer',
+    leaveLabel: (driver: string) => `Me retirer de la voiture de ${driver}`,
+    costSplit: (price: string, participantCount: number) => `${price} ÷ ${participantCount} = `,
+    costEach: (share: string) => `${share} chacun`,
+    costPerPassenger: (share: string) => `${share} par passager`,
+    costTrip: (price: string) => `${price} le trajet`,
+    formerMember: 'Ancien membre',
+    emptyTitle: 'Personne ne roule aujourd’hui',
+    emptyText: 'Les trajets proposés par ton groupe pour aujourd’hui apparaîtront ici.',
+    tripFull: 'Cette voiture vient de se remplir.',
+    tripPast: 'Ce trajet est passé : il ne se modifie plus.',
+    offline: 'Pas de réseau : réessaie une fois connecté.',
+    unexpected: 'Ça n’a pas marché. Réessaie dans un instant.',
   },
   screenState: {
     errorTitle: 'Chargement impossible pour l’instant',

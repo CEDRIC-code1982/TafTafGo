@@ -1,0 +1,146 @@
+import { StatusBar } from 'expo-status-bar';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
+
+import { getStyles } from './styles';
+import type { TodayContent, TodayViewModel, TripSection } from './types';
+import { Button, ButtonVariant } from '../../../../components/Button';
+import { ScreenStateView } from '../../../../components/ScreenStateView';
+import { Skeleton } from '../../../../components/Skeleton';
+import { useTheme } from '../../../../core/theme';
+import { FR } from '../../../../locales';
+import { TripCard } from '../../components/TripCard';
+
+const SCOPE = 'today';
+
+// Two placeholder cards, about as tall as a loaded trip card.
+const SKELETON_IDS = ['first', 'second'];
+const CARD_SKELETON_HEIGHT = 160;
+
+type TodayViewProps = TodayViewModel;
+
+interface TodaySectionProps {
+  section: TripSection;
+  pendingTripId: string | null;
+  onJoin: (tripId: string) => void;
+  onLeave: (tripId: string) => void;
+}
+
+/** The cars of one group, under its name when the day spans several groups. */
+const TodaySection = (props: TodaySectionProps) => {
+  const theme = useTheme();
+  const styles = getStyles(theme);
+
+  return (
+    <View style={styles.sectionContainer}>
+      {props.section.title !== null && (
+        <Text accessibilityRole="header" style={styles.sectionTitle}>
+          {props.section.title}
+        </Text>
+      )}
+      {props.section.trips.map((item) => (
+        <TripCard
+          isPending={props.pendingTripId === item.id}
+          item={item}
+          key={item.id}
+          onJoin={() => props.onJoin(item.id)}
+          onLeave={() => props.onLeave(item.id)}
+          scope={SCOPE}
+        />
+      ))}
+    </View>
+  );
+};
+
+/** Pure view of the day: who drives today, the free seats, and the button to get in or out. */
+export const TodayView = (props: TodayViewProps) => {
+  const theme = useTheme();
+  const styles = getStyles(theme);
+
+  const renderLoading = () => (
+    <View style={styles.listContainer}>
+      {SKELETON_IDS.map((id) => (
+        <Skeleton
+          height={CARD_SKELETON_HEIGHT}
+          key={id}
+          testID={`${SCOPE}.trip_skeleton_${id}`}
+          width="100%"
+        />
+      ))}
+    </View>
+  );
+
+  const renderEmpty = () => (
+    <View style={styles.emptyContainer} testID={`${SCOPE}.empty`}>
+      <Text style={styles.emptyTitle}>{FR.today.emptyTitle}</Text>
+      <Text style={styles.emptyText}>{FR.today.emptyText}</Text>
+    </View>
+  );
+
+  const renderReady = (content: TodayContent) => (
+    <View style={styles.listContainer} testID={`${SCOPE}.list`}>
+      <Text style={styles.subtitle} testID={`${SCOPE}.subtitle`}>
+        {content.subtitle}
+      </Text>
+      {content.sections.map((section) => (
+        <TodaySection
+          key={section.id}
+          onJoin={props.onJoin}
+          onLeave={props.onLeave}
+          pendingTripId={props.pendingTripId}
+          section={section}
+        />
+      ))}
+    </View>
+  );
+
+  return (
+    <View style={styles.mainContainer} testID={`${SCOPE}.screen`}>
+      <ScrollView
+        contentContainerStyle={styles.contentContainer}
+        refreshControl={
+          <RefreshControl
+            onRefresh={props.onRefresh}
+            refreshing={props.isRefreshing}
+            tintColor={theme.color.primary}
+          />
+        }
+        testID={`${SCOPE}.scroll`}
+      >
+        <View style={styles.headerContainer}>
+          {props.dayLabel !== null && (
+            <Text style={styles.dayLabel} testID={`${SCOPE}.day_label`}>
+              {props.dayLabel}
+            </Text>
+          )}
+          <Text accessibilityRole="header" style={styles.title}>
+            {FR.today.title}
+          </Text>
+        </View>
+        {props.actionError !== null && (
+          <View
+            accessibilityLiveRegion="polite"
+            style={styles.actionErrorBanner}
+            testID={`${SCOPE}.action_error_banner`}
+          >
+            <Text style={styles.actionErrorText}>{props.actionError}</Text>
+          </View>
+        )}
+        <ScreenStateView
+          renderEmpty={renderEmpty}
+          renderLoading={renderLoading}
+          renderReady={renderReady}
+          scope={SCOPE}
+          state={props.state}
+        />
+        <Button
+          isLoading={props.isSigningOut}
+          label={FR.account.signOut}
+          onPress={props.onSignOut}
+          testID={`${SCOPE}.sign_out_button`}
+          variant={ButtonVariant.TEXT}
+        />
+      </ScrollView>
+      <StatusBar style="auto" />
+    </View>
+  );
+};

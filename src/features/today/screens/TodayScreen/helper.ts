@@ -1,0 +1,148 @@
+import type { TodayContent, TripSection } from './types';
+import { ChipVariant } from '../../../../components/Chip';
+import { FR, formatMoney } from '../../../../locales';
+import {
+  TripAction,
+  type TripCardItem,
+  type TripCost,
+  type TripMember,
+} from '../../components/TripCard';
+import {
+  DomainErrorCode,
+  TripErrorCode,
+  type TripError,
+  type TripOverview,
+  type TripParticipant,
+} from '@taftafgo/domain/types';
+
+// Shown in place of the initial of a member who deleted their account.
+const UNKNOWN_INITIAL = '?';
+
+const toMember = (participant: TripParticipant): TripMember => {
+  const name = participant.firstName ?? FR.today.formerMember;
+  const initial =
+    participant.firstName === null
+      ? UNKNOWN_INITIAL
+      : participant.firstName.charAt(0).toLocaleUpperCase('fr-FR');
+
+  return { id: participant.memberId, initial, name };
+};
+
+/**
+ * The cost line. Aboard, the signed-in user sees the split: « 8,00 € ÷ 4 = 2,00 € chacun » when
+ * everyone pays the same, « par passager » when the driver absorbs the rounding. Otherwise, or
+ * while the driver rides alone, only the price: « 8,00 € le trajet ».
+ */
+const toCost = (trip: TripOverview): TripCost => {
+  const price = formatMoney(trip.priceCents);
+  if (!trip.isMeAboard || trip.split === null) {
+    return { text: FR.today.costTrip(price) };
+  }
+  const share = formatMoney(trip.split.passengerShareCents);
+  const emphasis = trip.split.isEven ? FR.today.costEach(share) : FR.today.costPerPassenger(share);
+
+  return { text: FR.today.costSplit(price, trip.split.participantCount), emphasis };
+};
+
+const toAction = (trip: TripOverview): TripAction => {
+  if (trip.driver.isMe) {
+    return TripAction.NONE;
+  }
+  if (trip.isMeAboard) {
+    return TripAction.LEAVE;
+  }
+  if (trip.freeSeats > 0) {
+    return TripAction.JOIN;
+  }
+
+  return TripAction.NONE;
+};
+
+const toChip = (trip: TripOverview): TripCardItem['chip'] => {
+  if (trip.driver.isMe) {
+    return { label: FR.today.myCar, variant: ChipVariant.DRIVER };
+  }
+  if (trip.isMeAboard) {
+    return { label: FR.today.myCar, variant: ChipVariant.PASSENGER };
+  }
+
+  return null;
+};
+
+const toActionLabel = (action: TripAction, driverName: string): string => {
+  if (action === TripAction.JOIN) {
+    return FR.today.joinLabel(driverName);
+  }
+  if (action === TripAction.LEAVE) {
+    return FR.today.leaveLabel(driverName);
+  }
+
+  return '';
+};
+
+/** A trip as its card shows it, every label formatted. */
+export const toTripCardItem = (trip: TripOverview): TripCardItem => {
+  const driver = toMember(trip.driver);
+  const action = toAction(trip);
+  const title = trip.driver.isMe ? FR.today.meDriving : FR.today.driving(driver.name);
+  const seatsLabel = trip.freeSeats > 0 ? FR.today.freeSeats(trip.freeSeats) : FR.today.full;
+
+  return {
+    id: trip.id,
+    title,
+    times: FR.today.times(trip.departureTime, trip.returnTime),
+    driver,
+    isMine: trip.isMeAboard,
+    chip: toChip(trip),
+    passengers: trip.passengers.map(toMember),
+    freeSeatCount: trip.freeSeats,
+    seatsLabel,
+    cost: toCost(trip),
+    action,
+    actionLabel: toActionLabel(action, driver.name),
+  };
+};
+
+/**
+ * The trips of the day grouped by group, in the order the server sorted them. Group names head
+ * the sections only when the user rides with more than one group that day.
+ */
+export const toTodayContent = (trips: TripOverview[]): TodayContent => {
+  const sections: TripSection[] = [];
+  let freeSeatCount = 0;
+  for (const trip of trips) {
+    freeSeatCount += trip.freeSeats;
+    const section = sections.find((s) => s.id === trip.groupId);
+    if (section === undefined) {
+      sections.push({ id: trip.groupId, title: trip.groupName, trips: [toTripCardItem(trip)] });
+    } else {
+      section.trips.push(toTripCardItem(trip));
+    }
+  }
+  const hasSeveralGroups = sections.length > 1;
+
+  return {
+    subtitle: FR.today.subtitle(trips.length, freeSeatCount),
+    sections: sections.map((s) => ({ ...s, title: hasSeveralGroups ? s.title : null })),
+  };
+};
+
+/**
+ * What to tell after a failed « Monter » or « Me retirer ». A seat already taken or already given
+ * up needs no message: the trips are loaded again and the card shows where things stand.
+ */
+export const toActionErrorMessage = (error: TripError): string | null => {
+  switch (error.code) {
+    case DomainErrorCode.TRIP_FULL:
+      return FR.today.tripFull;
+    case TripErrorCode.TRIP_PAST:
+      return FR.today.tripPast;
+    case DomainErrorCode.OFFLINE:
+      return FR.today.offline;
+    case TripErrorCode.ALREADY_ON_TRIP:
+    case TripErrorCode.NOT_ON_TRIP:
+      return null;
+    default:
+      return FR.today.unexpected;
+  }
+};

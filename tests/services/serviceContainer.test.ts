@@ -5,7 +5,7 @@ import { ok, okAsync } from 'neverthrow';
 import { createMMKV } from 'react-native-mmkv';
 
 import { createServiceContainer } from '@/services/serviceContainer';
-import { toGroupId } from '@taftafgo/domain/types';
+import { toGroupId, toTripId } from '@taftafgo/domain/types';
 
 jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn(() => ({
@@ -92,6 +92,11 @@ describe('createServiceContainer', () => {
       saveFirstName: jest.fn(),
     };
     const deviceIdentity = { getDeviceId: jest.fn(() => ok('device-1')) };
+    const tripRepository = {
+      listBetween: jest.fn(),
+      join: jest.fn(() => okAsync(undefined)),
+      leave: jest.fn(),
+    };
 
     const services = createServiceContainer({
       env: ENV,
@@ -102,10 +107,13 @@ describe('createServiceContainer', () => {
         entitlements,
         groupRepository,
         profileRepository,
+        tripRepository,
       },
     });
     const joined = await services.groupService.joinGroup('ABCD2345');
     const profile = await services.profileService.getMyProfile();
+    const tripId = toTripId('trip-1')._unsafeUnwrap();
+    const boarded = await services.tripService.joinTrip(tripId);
 
     expect(createClient).not.toHaveBeenCalled();
     expect(services.clock).toBe(clock);
@@ -113,6 +121,8 @@ describe('createServiceContainer', () => {
     expect(groupRepository.join).toHaveBeenCalledWith('ABCD2345', 'device-1');
     expect(joined._unsafeUnwrap()).toBe('group-1');
     expect(profile._unsafeUnwrap()).toEqual({ firstName: 'Léa' });
+    expect(tripRepository.join).toHaveBeenCalledWith(tripId);
+    expect(boarded.isOk()).toBe(true);
   });
 
   it('draws the device id once and keeps it in the keychain', () => {

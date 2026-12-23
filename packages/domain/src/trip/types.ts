@@ -1,6 +1,6 @@
-import type { Result } from 'neverthrow';
+import type { Result, ResultAsync } from 'neverthrow';
 
-import type { MemberId, Money } from '../shared/types';
+import type { DomainErrorCode, GroupId, LocalDate, MemberId, Money, TripId } from '../shared/types';
 
 /**
  * Price bounds of a round trip. The floor keeps the driver's share non-negative:
@@ -14,17 +14,26 @@ export const MAX_TRIP_PRICE_CENTS = 3000;
 /** Driver included. */
 export const MAX_TRIP_PARTICIPANTS = 9;
 
+/** A period of trips read at once runs over 31 days at most (checked again by the server). */
+export const MAX_TRIP_PERIOD_DAYS = 31;
+
 export const TripErrorCode = {
   PRICE_OUT_OF_RANGE: 'priceOutOfRange',
   TOO_MANY_PARTICIPANTS: 'tooManyParticipants',
   DUPLICATE_PARTICIPANT: 'duplicateParticipant',
   /** The split broke its own invariant: a bug, never a user error. */
   SPLIT_INVARIANT_VIOLATED: 'splitInvariantViolated',
+  /** The caller already drives the trip or already has a seat in it. */
+  ALREADY_ON_TRIP: 'alreadyOnTrip',
+  /** The caller has no seat to give up: not a passenger, or the driver. */
+  NOT_ON_TRIP: 'notOnTrip',
+  /** The day of the trip is over: what the month will settle no longer changes. */
+  TRIP_PAST: 'tripPast',
 } as const;
 export type TripErrorCode = (typeof TripErrorCode)[keyof typeof TripErrorCode];
 
 export interface TripError {
-  code: TripErrorCode;
+  code: TripErrorCode | DomainErrorCode;
 }
 
 /**
@@ -42,6 +51,70 @@ export interface TripShare {
   amountCents: Money;
 }
 
+/** The driver or a passenger of a trip, as the signed-in user sees them. */
+export interface TripParticipant {
+  memberId: MemberId;
+  /** Null once the member deleted their account. */
+  firstName: string | null;
+  isMe: boolean;
+}
+
+/**
+ * A trip of a group the signed-in user belongs to. Times are 'HH:MM' in the
+ * group's time zone, the return after the departure, both on the trip's day.
+ */
+export interface Trip {
+  id: TripId;
+  groupId: GroupId;
+  groupName: string;
+  date: LocalDate;
+  departureTime: string;
+  returnTime: string;
+  priceCents: Money;
+  /** Passenger seats, the driver's excluded. */
+  seats: number;
+  driver: TripParticipant;
+  /** In the order they took their seat. */
+  passengers: TripParticipant[];
+}
+
+/**
+ * What each passenger pays for the trip as it stands, from the cost split rule.
+ * Only a preview: the monthly closing computes the amounts that count, on the server.
+ */
+export interface TripSplitPreview {
+  /** Driver included. */
+  participantCount: number;
+  passengerShareCents: Money;
+  /** True when the driver pays exactly the passengers' share: "each". */
+  isEven: boolean;
+}
+
+/** A trip with what a screen needs to show it at a glance. */
+export interface TripOverview extends Trip {
+  freeSeats: number;
+  /** Null while the driver rides alone: nothing to split yet. */
+  split: TripSplitPreview | null;
+  isMeAboard: boolean;
+}
+
+/** Port to the trips stored on the server. */
+export interface TripRepository {
+  /** Trips of the user's groups from one day to another included, by date, group, departure. */
+  listBetween: (from: LocalDate, to: LocalDate) => ResultAsync<Trip[], TripError>;
+  /** Takes a seat for the signed-in user, outbound and return alike. */
+  join: (tripId: TripId) => ResultAsync<void, TripError>;
+  /** Gives up the seat of the signed-in user, outbound and return alike. */
+  leave: (tripId: TripId) => ResultAsync<void, TripError>;
+}
+
+export interface TripServiceParams {
+  tripRepository: TripRepository;
+}
+
 export interface TripService {
   splitCost: (input: TripCostInput) => Result<TripShare[], TripError>;
+  listTrips: (from: LocalDate, to: LocalDate) => ResultAsync<TripOverview[], TripError>;
+  joinTrip: (tripId: TripId) => ResultAsync<void, TripError>;
+  leaveTrip: (tripId: TripId) => ResultAsync<void, TripError>;
 }

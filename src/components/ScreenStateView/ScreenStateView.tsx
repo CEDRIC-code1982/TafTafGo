@@ -5,12 +5,13 @@ import { getStyles } from './styles';
 import { useTheme } from '../../core/theme';
 import { formatTime, FR } from '../../locales';
 import { ScreenStatus, type CachedData, type ScreenState } from '../../types/screenState';
-import { DomainErrorCode, type DomainError } from '@taftafgo/domain/types';
+import { DomainErrorCode } from '@taftafgo/domain/types';
 
 interface ScreenStateViewProps<D> {
   /** Scope of the screen, for the testIDs of the error card and its retry button. */
   scope: string;
-  state: ScreenState<D, DomainError>;
+  /** Any domain error fits (a trip error too): only its code is read, to tell offline apart. */
+  state: ScreenState<D, { code: string }>;
   renderReady: (data: D) => ReactNode;
   renderLoading?: () => ReactNode;
   renderEmpty?: () => ReactNode;

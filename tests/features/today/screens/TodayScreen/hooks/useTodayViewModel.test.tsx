@@ -1,0 +1,155 @@
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { err, errAsync, okAsync, ResultAsync } from 'neverthrow';
+
+import {
+  createAccountStateWrapper,
+  createFakeServices,
+  createStateWrapper,
+} from '../../../../../utils/fakeServices';
+import { aTripOverview } from '../../../../../utils/tripFixtures';
+import { toTodayContent } from '@/features/today/screens/TodayScreen/helper';
+import { useTodayViewModel } from '@/features/today/screens/TodayScreen/hooks/useTodayViewModel';
+import { ScreenStatus } from '@/types/screenState';
+import {
+  DomainErrorCode,
+  TripErrorCode,
+  type AuthError,
+  type TripError,
+} from '@taftafgo/domain/types';
+
+/** A request that never answers, to look at what the screen shows meanwhile. */
+const aPendingResult = <E,>() => new ResultAsync<void, E>(new Promise(() => undefined));
+
+/** The ViewModel over one trip of Léa's, once the trips have loaded. */
+const renderWithOneTrip = async (trip = aTripOverview()) => {
+  const accountWrapper = createAccountStateWrapper();
+  accountWrapper.tripService.listTrips.mockReturnValue(okAsync([trip]));
+  const rendered = await renderHook(() => useTodayViewModel(), { wrapper: accountWrapper.wrapper });
+  await waitFor(() => expect(rendered.result.current.state.status).toBe(ScreenStatus.READY));
+
+  return { ...accountWrapper, result: rendered.result };
+};
+
+describe('useTodayViewModel', () => {
+  it('hands the view the cars of today, read in the device time zone', async () => {
+    const { result, tripService } = await renderWithOneTrip();
+
+    expect(result.current.dayLabel).toBe('Vendredi 18 décembre');
+    expect(result.current.state).toEqual({
+      status: ScreenStatus.READY,
+      data: toTodayContent([aTripOverview()]),
+    });
+    expect(tripService.listTrips).toHaveBeenCalledWith('2026-12-18', '2026-12-18');
+  });
+
+  it('is empty when nobody drives today', async () => {
+    const { wrapper } = createAccountStateWrapper();
+
+    const { result } = await renderHook(() => useTodayViewModel(), { wrapper });
+
+    await waitFor(() => expect(result.current.state.status).toBe(ScreenStatus.EMPTY));
+  });
+
+  it('hands the view the error of the clock, without asking for any trip', async () => {
+    const services = createFakeServices({ today: () => err({ code: DomainErrorCode.OFFLINE }) });
+    const wrapper = createStateWrapper(services);
+
+    const { result } = await renderHook(() => useTodayViewModel(), { wrapper });
+
+    await waitFor(() => expect(result.current.state.status).toBe(ScreenStatus.ERROR));
+    expect(result.current.state).toEqual(
+      expect.objectContaining({ error: { code: DomainErrorCode.OFFLINE }, cache: null }),
+    );
+    expect(result.current.dayLabel).toBeNull();
+    expect(services.tripService.listTrips).not.toHaveBeenCalled();
+  });
+
+  it('takes a seat, and spins that card while it lasts', async () => {
+    const { result, tripService } = await renderWithOneTrip();
+    tripService.joinTrip.mockReturnValue(aPendingResult<TripError>());
+
+    await act(async () => {
+      result.current.onJoin('trip-1');
+    });
+
+    await waitFor(() => expect(result.current.pendingTripId).toBe('trip-1'));
+    expect(tripService.joinTrip).toHaveBeenCalledWith('trip-1');
+  });
+
+  it('tells why a seat could not be taken', async () => {
+    const { result, tripService } = await renderWithOneTrip();
+    tripService.joinTrip.mockReturnValue(errAsync({ code: DomainErrorCode.TRIP_FULL }));
+
+    await act(async () => {
+      result.current.onJoin('trip-1');
+    });
+
+    await waitFor(() =>
+      expect(result.current.actionError).toBe('Cette voiture vient de se remplir.'),
+    );
+    expect(result.current.pendingTripId).toBeNull();
+  });
+
+  it('gives up a seat, and keeps quiet when it was already given up', async () => {
+    const { result, tripService } = await renderWithOneTrip(aTripOverview({ isMeAboard: true }));
+    tripService.leaveTrip.mockReturnValue(errAsync({ code: TripErrorCode.NOT_ON_TRIP }));
+
+    await act(async () => {
+      result.current.onLeave('trip-1');
+    });
+
+    await waitFor(() => expect(tripService.leaveTrip).toHaveBeenCalledWith('trip-1'));
+    expect(result.current.actionError).toBeNull();
+  });
+
+  it('shows the message of the action tapped last only', async () => {
+    const { result, tripService } = await renderWithOneTrip();
+    tripService.joinTrip.mockReturnValue(errAsync({ code: DomainErrorCode.TRIP_FULL }));
+    tripService.leaveTrip.mockReturnValue(okAsync(undefined));
+
+    await act(async () => {
+      result.current.onJoin('trip-1');
+    });
+    await waitFor(() => expect(result.current.actionError).not.toBeNull());
+    await act(async () => {
+      result.current.onLeave('trip-1');
+    });
+
+    await waitFor(() => expect(result.current.actionError).toBeNull());
+  });
+
+  it('ignores a trip it does not know', async () => {
+    const { result, tripService } = await renderWithOneTrip();
+
+    await act(async () => {
+      result.current.onJoin('trip-unknown');
+      result.current.onLeave('trip-unknown');
+    });
+
+    expect(tripService.joinTrip).not.toHaveBeenCalled();
+    expect(tripService.leaveTrip).not.toHaveBeenCalled();
+  });
+
+  it('loads the trips again on a pull-to-refresh, and says so while it lasts', async () => {
+    const { result, tripService } = await renderWithOneTrip();
+
+    await act(async () => {
+      result.current.onRefresh();
+    });
+
+    await waitFor(() => expect(result.current.isRefreshing).toBe(false));
+    expect(tripService.listTrips).toHaveBeenCalledTimes(2);
+  });
+
+  it('signs out, and says so while it lasts', async () => {
+    const { authService, result } = await renderWithOneTrip();
+    authService.signOut.mockReturnValue(aPendingResult<AuthError>());
+
+    await act(async () => {
+      result.current.onSignOut();
+    });
+
+    await waitFor(() => expect(result.current.isSigningOut).toBe(true));
+    expect(authService.signOut).toHaveBeenCalled();
+  });
+});

@@ -1,0 +1,146 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { isValidElement } from 'react';
+import type { RefreshControlProps } from 'react-native';
+
+import { aTripOverview } from '../../../../utils/tripFixtures';
+import { toTodayContent } from '@/features/today/screens/TodayScreen/helper';
+import { TodayView } from '@/features/today/screens/TodayScreen/TodayView';
+import type { TodayViewModel } from '@/features/today/screens/TodayScreen/types';
+import { ScreenStatus } from '@/types/screenState';
+import { DomainErrorCode, toGroupId, toTripId } from '@taftafgo/domain/types';
+
+const aViewModel = (overrides: Partial<TodayViewModel> = {}): TodayViewModel => ({
+  dayLabel: 'Vendredi 18 décembre',
+  state: { status: ScreenStatus.READY, data: toTodayContent([aTripOverview()]) },
+  actionError: null,
+  pendingTripId: null,
+  isRefreshing: false,
+  isSigningOut: false,
+  onRefresh: jest.fn(),
+  onJoin: jest.fn(),
+  onLeave: jest.fn(),
+  onSignOut: jest.fn(),
+  ...overrides,
+});
+
+describe('TodayView', () => {
+  it('shows the day and placeholder cards while the trips load', async () => {
+    await render(<TodayView {...aViewModel({ state: { status: ScreenStatus.LOADING } })} />);
+
+    expect(screen.getByTestId('today.screen')).toBeTruthy();
+    expect(screen.getByTestId('today.day_label')).toHaveTextContent('Vendredi 18 décembre');
+    expect(screen.getByTestId('today.trip_skeleton_first')).toBeTruthy();
+    expect(screen.queryByTestId('today.list')).toBeNull();
+  });
+
+  it('leaves the day out until it is known', async () => {
+    await render(
+      <TodayView {...aViewModel({ dayLabel: null, state: { status: ScreenStatus.LOADING } })} />,
+    );
+
+    expect(screen.queryByTestId('today.day_label')).toBeNull();
+  });
+
+  it('says so when nobody drives today', async () => {
+    await render(<TodayView {...aViewModel({ state: { status: ScreenStatus.EMPTY } })} />);
+
+    expect(screen.getByTestId('today.empty')).toHaveTextContent(/Personne ne roule aujourd’hui/);
+  });
+
+  it('shows the cars of the day and gets the user in a car', async () => {
+    const viewModel = aViewModel();
+    await render(<TodayView {...viewModel} />);
+
+    expect(screen.getByTestId('today.subtitle')).toHaveTextContent('1 voiture · 3 places libres');
+    await fireEvent.press(screen.getByTestId('today.trip_trip-1.join_button'));
+
+    expect(viewModel.onJoin).toHaveBeenCalledWith('trip-1');
+  });
+
+  it('gets the user out of their car', async () => {
+    const trip = aTripOverview({ isMeAboard: true, freeSeats: 2 });
+    const viewModel = aViewModel({
+      state: { status: ScreenStatus.READY, data: toTodayContent([trip]) },
+    });
+    await render(<TodayView {...viewModel} />);
+
+    await fireEvent.press(screen.getByTestId('today.trip_trip-1.leave_button'));
+
+    expect(viewModel.onLeave).toHaveBeenCalledWith('trip-1');
+  });
+
+  it('heads each group with its name and spins only the card whose action is under way', async () => {
+    const otherTrip = aTripOverview({
+      id: toTripId('trip-2')._unsafeUnwrap(),
+      groupId: toGroupId('group-2')._unsafeUnwrap(),
+      groupName: 'Les Couche-tard',
+    });
+    const data = toTodayContent([aTripOverview(), otherTrip]);
+    await render(
+      <TodayView
+        {...aViewModel({ pendingTripId: 'trip-2', state: { status: ScreenStatus.READY, data } })}
+      />,
+    );
+
+    expect(screen.getByText('Les Lève-tôt')).toBeTruthy();
+    expect(screen.getByText('Les Couche-tard')).toBeTruthy();
+    expect(screen.getByTestId('today.trip_trip-2.join_button.spinner')).toBeTruthy();
+    expect(screen.queryByTestId('today.trip_trip-1.join_button.spinner')).toBeNull();
+  });
+
+  it('explains why the last action failed', async () => {
+    await render(
+      <TodayView {...aViewModel({ actionError: 'Cette voiture vient de se remplir.' })} />,
+    );
+
+    expect(screen.getByTestId('today.action_error_banner')).toHaveTextContent(
+      'Cette voiture vient de se remplir.',
+    );
+  });
+
+  it('shows the error card with its retry when the trips cannot load', async () => {
+    const retry = jest.fn();
+    await render(
+      <TodayView
+        {...aViewModel({
+          state: {
+            status: ScreenStatus.ERROR,
+            error: { code: DomainErrorCode.UNEXPECTED },
+            cache: null,
+            retry,
+          },
+        })}
+      />,
+    );
+
+    await fireEvent.press(screen.getByTestId('today.retry_button'));
+
+    expect(screen.getByTestId('today.error_banner')).toBeTruthy();
+    expect(retry).toHaveBeenCalled();
+  });
+
+  it('loads the day again on a pull-to-refresh', async () => {
+    const viewModel = aViewModel();
+    await render(<TodayView {...viewModel} />);
+
+    // The test renderer leaves the refresh control out of the tree: pull it from the scroll view.
+    const refreshControl: unknown = screen.getByTestId('today.scroll').props.refreshControl;
+    if (!isValidElement<RefreshControlProps>(refreshControl)) {
+      throw new Error('The scroll view has no refresh control');
+    }
+    await act(async () => {
+      refreshControl.props.onRefresh?.();
+    });
+
+    expect(viewModel.onRefresh).toHaveBeenCalled();
+  });
+
+  it('signs out', async () => {
+    const viewModel = aViewModel();
+    await render(<TodayView {...viewModel} />);
+
+    await fireEvent.press(screen.getByTestId('today.sign_out_button'));
+
+    expect(viewModel.onSignOut).toHaveBeenCalled();
+  });
+});
