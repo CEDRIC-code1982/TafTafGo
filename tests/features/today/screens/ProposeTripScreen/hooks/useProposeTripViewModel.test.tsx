@@ -10,6 +10,7 @@ import {
   DomainErrorCode,
   MemberRole,
   TripErrorCode,
+  WorkWeekId,
   toGroupId,
   toTripId,
   type MyGroup,
@@ -57,7 +58,9 @@ const renderViewModel = async (
   accountWrapper.tripService.updateTrip.mockReturnValue(okAsync(undefined));
   accountWrapper.tripService.cancelTrip.mockReturnValue(okAsync(undefined));
   const onDone = jest.fn();
-  const rendered = await renderHook(() => useProposeTripViewModel({ onDone }), {
+  // The screen opens on the day of a trip to change, as its card does.
+  const initialDate = trips.find((trip) => trip.driver.isMe)?.date;
+  const rendered = await renderHook(() => useProposeTripViewModel({ initialDate, onDone }), {
     wrapper: accountWrapper.wrapper,
   });
   await waitFor(() => expect(rendered.result.current.isSubmitDisabled).toBe(false));
@@ -126,11 +129,32 @@ describe('useProposeTripViewModel', () => {
   it('picks another day of the week, and ignores one outside it', async () => {
     const { result } = await renderViewModel();
 
-    await act(() => result.current.onSelectDay('2026-12-21'));
+    await act(() => result.current.onSelectDay('2026-12-28'));
     expect(result.current.days.find((d) => d.isSelected)?.id).toBe('2026-12-18');
 
     await act(() => result.current.onSelectDay('2026-12-17'));
     expect(result.current.days.find((d) => d.isSelected)?.id).toBe('2026-12-17');
+  });
+
+  it('offers next week too, on its first day', async () => {
+    const { result } = await renderViewModel();
+    expect(result.current.weeks.map((w) => [w.id, w.isSelected])).toEqual([
+      [WorkWeekId.CURRENT, true],
+      [WorkWeekId.NEXT, false],
+    ]);
+
+    await act(() => result.current.onSelectWeek(WorkWeekId.NEXT));
+
+    expect(result.current.weeks.find((w) => w.isSelected)?.id).toBe(WorkWeekId.NEXT);
+    expect(result.current.days[0]?.id).toBe('2026-12-21');
+    expect(result.current.days.find((d) => d.isSelected)?.id).toBe('2026-12-21');
+  });
+
+  it('offers no choice of week on a weekend: only the next one is left', async () => {
+    const { result } = await renderViewModel(undefined, [], '2026-12-19');
+
+    expect(result.current.weeks).toEqual([]);
+    expect(result.current.days[0]?.id).toBe('2026-12-21');
   });
 
   it('keeps the seats from 1 to 8', async () => {
@@ -284,7 +308,7 @@ describe('useProposeTripViewModel, on a day the user already drives', () => {
       ],
     );
 
-    expect(tripService.listTrips).toHaveBeenCalledWith('2026-12-14', '2026-12-18');
+    expect(tripService.listTrips).toHaveBeenCalledWith('2026-12-14', '2026-12-25');
     expect(result.current).toMatchObject({
       isEditing: true,
       departureTime: '08:05',

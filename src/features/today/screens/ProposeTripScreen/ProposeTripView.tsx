@@ -9,6 +9,7 @@ import type { ProposeTripViewModel } from './types';
 import { Button, ButtonVariant } from '../../../../components/Button';
 import { Field } from '../../../../components/Field';
 import { GroupPicker } from '../../../../components/GroupPicker';
+import { WeekPicker } from '../../../../components/WeekPicker';
 import { useTheme } from '../../../../core/theme';
 import { FR } from '../../../../locales';
 import { FormHeader } from '../../components/FormHeader';
@@ -43,6 +44,14 @@ export const ProposeTripView = (props: ProposeTripViewProps) => {
         keyboardShouldPersistTaps="handled"
       >
         <FormHeader onClose={props.onClose} scope={SCOPE} title={title} />
+        {props.weeks.length > 0 && (
+          <WeekPicker
+            isDisabled={isBusy}
+            onSelect={props.onSelectWeek}
+            scope={SCOPE}
+            weeks={props.weeks}
+          />
+        )}
         <DayPicker
           days={props.days}
           isDisabled={isBusy}

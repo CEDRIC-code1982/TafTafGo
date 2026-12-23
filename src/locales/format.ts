@@ -13,6 +13,15 @@ const SHORT_WEEKDAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'UTC',
 });
 
+const DAY_AND_MONTH_FORMAT = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+
+// The year and the month of a local date: « 2026-12 ».
+const MONTH_LENGTH = 7;
+
 const TIME_FORMAT = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
 const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
@@ -29,6 +38,13 @@ const EURO_SIGN = '\u00a0€';
 // An invitation code reads as two blocks of 4 characters.
 const CODE_BLOCK_LENGTH = 4;
 
+const formatDayAndMonth = (date: LocalDate): string =>
+  DAY_AND_MONTH_FORMAT.format(new Date(`${date}T00:00:00Z`));
+
+/** « 4 »: the day of the month, without a leading zero. */
+export const formatDayNumber = (date: LocalDate): string =>
+  String(new Date(`${date}T00:00:00Z`).getUTCDate());
+
 /** « Vendredi 18 décembre »: the day as screens head it. */
 export const formatDayLabel = (date: LocalDate): string => {
   const label = DAY_FORMAT.format(new Date(`${date}T00:00:00Z`));
@@ -44,6 +60,14 @@ export const formatShortWeekday = (date: LocalDate): string => {
 /** « vendredi 18 décembre »: the day inside a sentence. */
 export const formatDayInSentence = (date: LocalDate): string => {
   return DAY_FORMAT.format(new Date(`${date}T00:00:00Z`));
+};
+
+/** « Du 14 au 18 décembre », or « Du 28 décembre au 1 janvier » across two months. */
+export const formatDayRange = (from: LocalDate, to: LocalDate): string => {
+  const isSameMonth = from.slice(0, MONTH_LENGTH) === to.slice(0, MONTH_LENGTH);
+  const start = isSameMonth ? formatDayNumber(from) : formatDayAndMonth(from);
+
+  return `Du ${start} au ${formatDayAndMonth(to)}`;
 };
 
 /** « 08:02 »: a time of day on the device, e.g. when cached data was loaded. */

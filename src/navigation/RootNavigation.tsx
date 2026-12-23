@@ -16,6 +16,8 @@ import { GroupCreatedScreen } from '../features/onboarding/screens/GroupCreatedS
 import { JoinGroupScreen } from '../features/onboarding/screens/JoinGroupScreen';
 import { ProposeTripScreen } from '../features/today/screens/ProposeTripScreen';
 import { ValidateTripScreen } from '../features/today/screens/ValidateTripScreen';
+import { DayScreen } from '../features/week/screens/DayScreen';
+import { TypicalWeekScreen } from '../features/week/screens/TypicalWeekScreen';
 import { AccountSetupStep, useAccountSetup, useSession } from '../state';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -59,6 +61,12 @@ const SignedInNavigator = () => {
       return (
         <>
           <Stack.Screen component={TabNavigation} name="Tabs" />
+          <Stack.Screen component={DayScreen} name="Day" options={{ presentation: 'modal' }} />
+          <Stack.Screen
+            component={TypicalWeekScreen}
+            name="TypicalWeek"
+            options={{ presentation: 'modal' }}
+          />
           <Stack.Screen
             component={ProposeTripScreen}
             name="ProposeTrip"

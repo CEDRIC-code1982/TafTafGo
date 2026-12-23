@@ -25,7 +25,7 @@ export {
   type NewGroup,
 } from './group';
 export { useMyProfile, useSetFirstName } from './profile';
-export { mapScreenState, toScreenState } from './screenState';
+export { combineScreenStates, mapScreenState, toScreenState } from './screenState';
 export { StateProvider } from './StateProvider';
 export {
   useCancelTrip,
@@ -42,3 +42,10 @@ export {
   type TripUpdate,
   type TripValidationRequest,
 } from './trip';
+export {
+  useDayPlans,
+  useSaveTypicalWeek,
+  useSetDayPlan,
+  useTypicalWeek,
+  type DayPlanChange,
+} from './week';

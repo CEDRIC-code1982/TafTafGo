@@ -4,7 +4,7 @@ import { err, errAsync, ok, okAsync } from 'neverthrow';
 import type { ReactNode } from 'react';
 
 import { createTestQueryClient } from '../utils/fakeServices';
-import { mapScreenState, toScreenState } from '@/state';
+import { combineScreenStates, mapScreenState, toScreenState } from '@/state';
 import { toQueryPromise } from '@/state/screenState';
 import { ScreenStatus, type ScreenState } from '@/types/screenState';
 
@@ -162,5 +162,72 @@ describe('mapScreenState', () => {
     expect(mapScreenState({ status: ScreenStatus.EMPTY }, toLength)).toEqual({
       status: ScreenStatus.EMPTY,
     });
+  });
+});
+
+describe('combineScreenStates', () => {
+  type TextState = ScreenState<string, unknown>;
+
+  const LOADING: TextState = { status: ScreenStatus.LOADING };
+  const EMPTY: TextState = { status: ScreenStatus.EMPTY };
+  const EARLIER = new Date(2026, 11, 18, 7, 0);
+  const LATER = new Date(2026, 11, 18, 8, 0);
+
+  const aReadyState = (data: string): TextState => ({ status: ScreenStatus.READY, data });
+
+  const aFailedState = (cache: { data: string; cachedAt: Date } | null, retry = jest.fn()) => ({
+    status: ScreenStatus.ERROR,
+    error: OFFLINE,
+    cache,
+    retry,
+  });
+
+  const combine = (first: TextState, second: TextState) =>
+    combineScreenStates(first, second, (a, b) => `${a}+${b}`);
+
+  it('is ready once both are', () => {
+    expect(combine(aReadyState('a'), aReadyState('b'))).toEqual(aReadyState('a+b'));
+  });
+
+  it('waits while either loads, and is empty when nothing loads or fails', () => {
+    expect(combine(LOADING, aReadyState('b'))).toEqual(LOADING);
+    expect(combine(aReadyState('a'), LOADING)).toEqual(LOADING);
+    expect(combine(aReadyState('a'), EMPTY)).toEqual(EMPTY);
+  });
+
+  it('fails as soon as one does, without a cache while the other shows nothing', () => {
+    expect(combine(aFailedState({ data: 'a', cachedAt: LATER }), LOADING)).toMatchObject({
+      status: ScreenStatus.ERROR,
+      error: OFFLINE,
+      cache: null,
+    });
+  });
+
+  it('keeps showing both when one failed on its cache, dated from the oldest', () => {
+    const failedFirst = aFailedState({ data: 'a', cachedAt: LATER });
+    const failedSecond = aFailedState({ data: 'b', cachedAt: EARLIER });
+
+    expect(combine(failedFirst, aReadyState('b'))).toMatchObject({
+      cache: { data: 'a+b', cachedAt: LATER },
+    });
+    expect(combine(failedFirst, failedSecond)).toMatchObject({
+      cache: { data: 'a+b', cachedAt: EARLIER },
+    });
+  });
+
+  it('retries only what failed', () => {
+    const retryFirst = jest.fn();
+    const retrySecond = jest.fn();
+    const both = combine(aFailedState(null, retryFirst), aFailedState(null, retrySecond));
+    const onlyFirst = combine(aFailedState(null, retryFirst), aReadyState('b'));
+
+    for (const state of [both, onlyFirst]) {
+      if (state.status === ScreenStatus.ERROR) {
+        state.retry();
+      }
+    }
+
+    expect(retryFirst).toHaveBeenCalledTimes(2);
+    expect(retrySecond).toHaveBeenCalledTimes(1);
   });
 });

@@ -12,13 +12,8 @@ import {
 } from '../../../../../state';
 import { ScreenStatus } from '../../../../../types/screenState';
 import type { TripChange } from '../../../../../types/tripChange';
-import {
-  toActionErrorMessage,
-  toConfirmation,
-  toRecentPeriod,
-  toRecentSection,
-  toTodayContent,
-} from '../helper';
+import { toActionErrorMessage } from '../../../tripCardItem';
+import { toConfirmation, toRecentPeriod, toRecentSection, toTodayContent } from '../helper';
 import type { TodayViewModel } from '../types';
 import type { LocalDate, Trip } from '@taftafgo/domain/types';
 

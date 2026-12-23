@@ -1,10 +1,21 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { errAsync, okAsync, ResultAsync } from 'neverthrow';
+import { errAsync, ok, okAsync, ResultAsync } from 'neverthrow';
 
-import { createAccountStateWrapper, createAuthStateWrapper } from '../utils/fakeServices';
+import {
+  aLocalDate,
+  createAccountStateWrapper,
+  createAuthStateWrapper,
+} from '../utils/fakeServices';
 import { aGroupDetails } from '../utils/groupFixtures';
+import { aMoney } from '../utils/tripFixtures';
 import { RootNavigation } from '@/navigation';
-import { DomainErrorCode, MemberRole, toGroupId } from '@taftafgo/domain/types';
+import {
+  DayStatus,
+  DomainErrorCode,
+  MemberRole,
+  toGroupId,
+  toTripId,
+} from '@taftafgo/domain/types';
 
 const MY_GROUPS = [
   {
@@ -36,6 +47,21 @@ const openOtherGroup = async () => {
   await fireEvent.press(await screen.findByTestId('tabs.group_tab'));
   await fireEvent.press(await screen.findByTestId('group.other_group_button'));
   await screen.findByTestId('join_group.screen');
+
+  return accountWrapper;
+};
+
+/** Opens the Semaine tab of someone who plans to drive on Friday, without a trip yet. */
+const openWeek = async () => {
+  const accountWrapper = createAccountStateWrapper();
+  const { groupService, weekService, wrapper } = accountWrapper;
+  groupService.listMyGroups.mockReturnValue(okAsync(MY_GROUPS));
+  weekService.listDayPlans.mockReturnValue(
+    okAsync([{ date: aLocalDate('2026-12-18'), status: DayStatus.DRIVER, isException: false }]),
+  );
+  await render(<RootNavigation />, { wrapper });
+  await fireEvent.press(await screen.findByTestId('tabs.week_tab'));
+  await screen.findByTestId('week.screen');
 
   return accountWrapper;
 };
@@ -188,6 +214,65 @@ describe('RootNavigation', () => {
 
     await waitFor(() => expect(screen.queryByTestId('join_group.screen')).toBeNull());
     expect(screen.getByTestId('group.title')).toHaveTextContent('Les Lève-tôt');
+  });
+
+  it('opens the typical week from the Semaine tab, then comes back to it', async () => {
+    await openWeek();
+
+    await fireEvent.press(screen.getByTestId('week.typical_week_button'));
+    expect(await screen.findByTestId('typical_week.screen')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('typical_week.close_button'));
+
+    await waitFor(() => expect(screen.queryByTestId('typical_week.screen')).toBeNull());
+    expect(screen.getByTestId('week.screen')).toBeTruthy();
+  });
+
+  it('opens a day of the week, then comes back to it', async () => {
+    await openWeek();
+
+    await fireEvent.press(await screen.findByTestId('week.day_2026-12-18'));
+    expect(await screen.findByTestId('day.screen')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('day.close_button'));
+
+    await waitFor(() => expect(screen.queryByTestId('day.screen')).toBeNull());
+    expect(screen.getByTestId('week.screen')).toBeTruthy();
+  });
+
+  it('proposes a trip from the week, then comes back to it', async () => {
+    await openWeek();
+
+    await fireEvent.press(await screen.findByTestId('week.day_2026-12-18.propose_button'));
+    expect(await screen.findByTestId('propose_trip.screen')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('propose_trip.close_button'));
+
+    await waitFor(() => expect(screen.queryByTestId('propose_trip.screen')).toBeNull());
+    expect(screen.getByTestId('week.screen')).toBeTruthy();
+  });
+
+  it('comes back to the week once a trip is proposed from a day', async () => {
+    const { tripService } = await openWeek();
+    tripService.proposeTrip.mockReturnValue(okAsync(toTripId('trip-9')._unsafeUnwrap()));
+    tripService.previewFullCar.mockReturnValue(
+      ok({
+        participantCount: 4,
+        passengerShareCents: aMoney(200),
+        driverShareCents: aMoney(200),
+        isEven: true,
+      }),
+    );
+
+    await fireEvent.press(await screen.findByTestId('week.day_2026-12-18'));
+    await fireEvent.press(await screen.findByTestId('day.propose_button'));
+    await fireEvent.changeText(await screen.findByTestId('propose_trip.price_input'), '8');
+    await fireEvent.press(screen.getByTestId('propose_trip.submit_button'));
+
+    await waitFor(() => expect(screen.queryByTestId('propose_trip.screen')).toBeNull());
+    // The day is closed too: what was planned there is done.
+    expect(screen.queryByTestId('day.screen')).toBeNull();
+    expect(screen.getByTestId('week.screen')).toBeTruthy();
+    expect(tripService.proposeTrip).toHaveBeenCalledWith(
+      expect.objectContaining({ date: '2026-12-18' }),
+    );
   });
 
   it('closes the modal from the creation, or goes back to the code', async () => {

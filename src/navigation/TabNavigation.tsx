@@ -1,12 +1,13 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GroupTabIcon, TodayTabIcon, type TabIconProps } from './components/TabIcon';
+import { GroupTabIcon, TodayTabIcon, WeekTabIcon, type TabIconProps } from './components/TabIcon';
 import { getStyles } from './styles';
 import type { TabParamList } from './types';
 import { useTheme } from '../core/theme';
 import { GroupScreen } from '../features/group/screens/GroupScreen';
 import { TodayScreen } from '../features/today/screens/TodayScreen';
+import { WeekScreen } from '../features/week/screens/WeekScreen';
 import { FR } from '../locales';
 
 const Tab = createBottomTabNavigator<TabParamList>();
@@ -17,6 +18,8 @@ const ICON_SIZE = 24;
 const renderTodayIcon = (icon: TabIconProps) => (
   <TodayTabIcon color={icon.color} size={ICON_SIZE} />
 );
+
+const renderWeekIcon = (icon: TabIconProps) => <WeekTabIcon color={icon.color} size={ICON_SIZE} />;
 
 const renderGroupIcon = (icon: TabIconProps) => (
   <GroupTabIcon color={icon.color} size={ICON_SIZE} />
@@ -48,6 +51,15 @@ export const TabNavigation = () => {
           title: FR.tabs.today,
           tabBarButtonTestID: `${SCOPE}.today_tab`,
           tabBarIcon: renderTodayIcon,
+        }}
+      />
+      <Tab.Screen
+        component={WeekScreen}
+        name="Week"
+        options={{
+          title: FR.tabs.week,
+          tabBarButtonTestID: `${SCOPE}.week_tab`,
+          tabBarIcon: renderWeekIcon,
         }}
       />
       <Tab.Screen

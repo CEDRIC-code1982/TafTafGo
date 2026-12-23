@@ -5,6 +5,7 @@ import { DomainErrorCode, type DomainError, type LocalDate, type LocalMonth } fr
 const LOCAL_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MIN_YEAR = 1;
 const MAX_YEAR = 9999;
+const DAYS_PER_WEEK = 7;
 const DAYS_PER_ERA = 146097;
 // Days from 0000-03-01 to 1970-01-01 in the proleptic Gregorian calendar.
 const EPOCH_SHIFT_DAYS = 719468;
@@ -123,6 +124,18 @@ export const addDays = (date: LocalDate, days: number): Result<LocalDate, Domain
   }
 
   return ok(formatLocalDate(result));
+};
+
+/** The day of the week, from 1 (Monday) to 7 (Sunday), as ISO 8601 numbers them. */
+export const isoWeekdayOf = (date: LocalDate): Result<number, DomainError> => {
+  const civilDate = parseCivilDate(date);
+  if (civilDate === null) {
+    return err({ code: DomainErrorCode.INVALID_INPUT });
+  }
+  // Day 0, 1970-01-01, was a Thursday; the remainder is negative before it.
+  const daysSinceMonday = (toDayNumber(civilDate) + 3) % DAYS_PER_WEEK;
+
+  return ok(((daysSinceMonday + DAYS_PER_WEEK) % DAYS_PER_WEEK) + 1);
 };
 
 /** The month a day belongs to, 'YYYY-MM'. */

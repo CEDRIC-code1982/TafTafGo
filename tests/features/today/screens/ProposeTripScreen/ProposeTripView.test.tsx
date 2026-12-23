@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ComponentProps } from 'react';
 
 import { ProposeTripView } from '@/features/today/screens/ProposeTripScreen/ProposeTripView';
+import { WorkWeekId } from '@taftafgo/domain/types';
 
 type ProposeTripViewProps = ComponentProps<typeof ProposeTripView>;
 
@@ -12,6 +13,8 @@ const aViewModel = (overrides: Partial<ProposeTripViewProps> = {}): ProposeTripV
   cancelWarning: 'Personne n’est encore monté dans ta voiture.',
   isCancelling: false,
   onCancelTrip: jest.fn(),
+  weeks: [],
+  onSelectWeek: jest.fn(),
   days: [
     {
       id: '2026-12-14',
@@ -57,6 +60,24 @@ const aViewModel = (overrides: Partial<ProposeTripViewProps> = {}): ProposeTripV
 });
 
 describe('ProposeTripView', () => {
+  it('lets the driver switch between two weeks, and hides the choice when one is left', async () => {
+    const viewModel = aViewModel({
+      weeks: [
+        { id: WorkWeekId.CURRENT, label: 'Cette semaine', isSelected: true },
+        { id: WorkWeekId.NEXT, label: 'Semaine prochaine', isSelected: false },
+      ],
+    });
+    await render(<ProposeTripView {...viewModel} />);
+
+    await fireEvent.press(screen.getByTestId('propose_trip.week_next'));
+
+    expect(viewModel.onSelectWeek).toHaveBeenCalledWith(WorkWeekId.NEXT);
+
+    await screen.rerender(<ProposeTripView {...aViewModel()} />);
+
+    expect(screen.queryByTestId('propose_trip.week_current')).toBeNull();
+  });
+
   it('shows the form filled with its defaults, without a group to pick from', async () => {
     await render(<ProposeTripView {...aViewModel()} />);
 

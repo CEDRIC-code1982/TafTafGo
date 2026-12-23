@@ -5,19 +5,29 @@ import { useProposeTripViewModel } from './hooks/useProposeTripViewModel';
 import { ProposeTripView } from './ProposeTripView';
 import { FR } from '../../../../locales';
 import type { RootStackParamList } from '../../../../navigation/types';
+import type { TripChange } from '../../../../types/tripChange';
 
 type ProposeTripScreenProps = NativeStackScreenProps<RootStackParamList, 'ProposeTrip'>;
 
 /**
  * Container of « Je conduis »: wires its ViewModel to its View. Closing goes back to the day;
- * once the trip is offered, changed or cancelled, the day confirms it. Cancelling a trip asks
- * for a confirmation first, in a native alert.
+ * once the trip is offered, changed or cancelled, the day confirms it, or « Ma semaine » shows it
+ * when the form was opened from there. Cancelling a trip asks for a confirmation first, in a
+ * native alert.
  */
 export const ProposeTripScreen = (props: ProposeTripScreenProps) => {
+  const handleDone = (tripChange: TripChange) => {
+    if (props.route.params?.origin === 'Week') {
+      props.navigation.popTo('Tabs', { screen: 'Week' });
+
+      return;
+    }
+    props.navigation.popTo('Tabs', { screen: 'Today', params: { tripChange } });
+  };
+
   const viewModel = useProposeTripViewModel({
     initialDate: props.route.params?.date,
-    onDone: (tripChange) =>
-      props.navigation.popTo('Tabs', { screen: 'Today', params: { tripChange } }),
+    onDone: handleDone,
   });
 
   const handleCancelTrip = () => {
