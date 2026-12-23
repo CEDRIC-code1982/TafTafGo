@@ -12,6 +12,7 @@ import {
   toTripId,
   TripErrorCode,
   type LocalDate,
+  type TripAttendance,
   type TripId,
   type TripProposal,
   type TripTerms,
@@ -21,6 +22,8 @@ const TRIP_ID = '0c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f';
 const GROUP_ID = '3f1c2b9e-8a4d-4c1e-9b2a-5d6e7f8a9b0c';
 const DRIVER_ID = '7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d';
 const PASSENGER_ID = '1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e';
+const ABSENTEE_ID = '2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f';
+const ADDED_ID = '3d4e5f6a-7b8c-4d9e-8f1a-2b3c4d5e6f7a';
 
 const aDate = (value: string): LocalDate => toLocalDate(value)._unsafeUnwrap();
 const aTripId = (): TripId => toTripId(TRIP_ID)._unsafeUnwrap();
@@ -39,7 +42,14 @@ const tripRow = {
   is_driver_me: false,
   passengers: [{ member_id: PASSENGER_ID, first_name: null, is_me: true }],
   is_cancelled: false,
+  absentees: [],
+  departs_at: '2026-12-24T07:05:00+00:00',
+  validated_at: null,
+  passenger_share_cents: null,
+  driver_share_cents: null,
 };
+
+const VALIDATED_AT = '2026-12-24T07:41:12.345678+00:00';
 
 const createRepositoryAnswering = (data: unknown) => {
   const supabaseService = createFakeSupabaseService();
@@ -80,9 +90,65 @@ describe('tripRepository', () => {
           seats: 3,
           driver: { memberId: DRIVER_ID, firstName: 'Léa', isMe: false },
           passengers: [{ memberId: PASSENGER_ID, firstName: null, isMe: true }],
+          absentees: [],
+          departsAt: '2026-12-24T07:05:00+00:00',
+          validation: null,
           isCancelled: false,
         },
       ]);
+    });
+
+    it('reads what the validation booked, and who did not ride', async () => {
+      const { tripRepository } = createRepositoryAnswering([
+        {
+          ...tripRow,
+          absentees: [{ member_id: ABSENTEE_ID, first_name: 'Paul', is_me: false }],
+          validated_at: VALIDATED_AT,
+          passenger_share_cents: 400,
+          driver_share_cents: 400,
+        },
+      ]);
+
+      const result = await tripRepository.listBetween(aDate('2026-12-24'), aDate('2026-12-24'));
+
+      expect(result._unsafeUnwrap()).toEqual([
+        expect.objectContaining({
+          absentees: [{ memberId: ABSENTEE_ID, firstName: 'Paul', isMe: false }],
+          validation: {
+            validatedAt: VALIDATED_AT,
+            passengerShareCents: 400,
+            driverShareCents: 400,
+          },
+        }),
+      ]);
+    });
+
+    it('reads a validated trip its driver rode alone', async () => {
+      const { tripRepository } = createRepositoryAnswering([
+        { ...tripRow, passengers: [], validated_at: VALIDATED_AT, driver_share_cents: 800 },
+      ]);
+
+      const result = await tripRepository.listBetween(aDate('2026-12-24'), aDate('2026-12-24'));
+
+      expect(result._unsafeUnwrap()).toEqual([
+        expect.objectContaining({
+          validation: {
+            validatedAt: VALIDATED_AT,
+            passengerShareCents: null,
+            driverShareCents: 800,
+          },
+        }),
+      ]);
+    });
+
+    it('reads a validated trip without the share of its driver as unexpected', async () => {
+      const { tripRepository } = createRepositoryAnswering([
+        { ...tripRow, validated_at: VALIDATED_AT, passenger_share_cents: 400 },
+      ]);
+
+      const result = await tripRepository.listBetween(aDate('2026-12-24'), aDate('2026-12-24'));
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code: DomainErrorCode.UNEXPECTED });
     });
 
     it('reads a trip its driver cancelled as cancelled', async () => {
@@ -277,6 +343,74 @@ describe('tripRepository', () => {
       const result = await createRepositoryRaising(message).cancel(aTripId(), [passengerId]);
 
       expect(result._unsafeUnwrapErr()).toEqual({ code });
+    });
+  });
+
+  describe('validate', () => {
+    const attendance: TripAttendance = {
+      priceCents: toMoney(800)._unsafeUnwrap(),
+      validatedAt: VALIDATED_AT,
+      riderIds: [toMemberId(PASSENGER_ID)._unsafeUnwrap()],
+      absenteeIds: [toMemberId(ABSENTEE_ID)._unsafeUnwrap()],
+      addedIds: [toMemberId(ADDED_ID)._unsafeUnwrap()],
+    };
+
+    it('calls validate_trip with who rode and the validation it corrects, to the digit', async () => {
+      const { supabaseService, tripRepository } = createRepositoryAnswering(null);
+
+      const result = await tripRepository.validate(aTripId(), attendance);
+
+      expect(supabaseService.callRpc).toHaveBeenCalledWith('validate_trip', {
+        p_trip_id: TRIP_ID,
+        p_price_cents: 800,
+        p_validated_at: VALIDATED_AT,
+        p_rider_ids: [PASSENGER_ID],
+        p_absentee_ids: [ABSENTEE_ID],
+        p_added_ids: [ADDED_ID],
+      });
+      expect(result.isOk()).toBe(true);
+    });
+
+    it.each([
+      ['NOT_DRIVER', DomainErrorCode.FORBIDDEN],
+      ['TRIP_CANCELLED', TripErrorCode.TRIP_CANCELLED],
+      ['TRIP_NOT_LEFT', TripErrorCode.TRIP_NOT_LEFT],
+      ['MONTH_CLOSED', TripErrorCode.MONTH_CLOSED],
+      ['VALIDATION_CHANGED', TripErrorCode.VALIDATION_CHANGED],
+      ['PASSENGERS_CHANGED', TripErrorCode.PASSENGERS_CHANGED],
+      ['PRICE_CHANGED', TripErrorCode.PRICE_CHANGED],
+      ['TOO_MANY_PARTICIPANTS', TripErrorCode.TOO_MANY_PARTICIPANTS],
+      ['PASSENGER_NOT_ADDABLE', TripErrorCode.PASSENGER_NOT_ADDABLE],
+      ['PASSENGER_BUSY', TripErrorCode.PASSENGER_BUSY],
+    ])('translates %s', async (message, code) => {
+      const result = await createRepositoryRaising(message).validate(aTripId(), attendance);
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code });
+    });
+  });
+
+  describe('listCandidates', () => {
+    it('calls list_trip_candidates with the trip and maps each person', async () => {
+      const { supabaseService, tripRepository } = createRepositoryAnswering([
+        { member_id: ADDED_ID, first_name: 'Paul', is_available: true },
+        { member_id: ABSENTEE_ID, first_name: null, is_available: false },
+      ]);
+
+      const result = await tripRepository.listCandidates(aTripId());
+
+      expect(supabaseService.callRpc).toHaveBeenCalledWith('list_trip_candidates', {
+        p_trip_id: TRIP_ID,
+      });
+      expect(result._unsafeUnwrap()).toEqual([
+        { memberId: ADDED_ID, firstName: 'Paul', isAvailable: true },
+        { memberId: ABSENTEE_ID, firstName: null, isAvailable: false },
+      ]);
+    });
+
+    it('translates the refusal of the server', async () => {
+      const result = await createRepositoryRaising('NOT_DRIVER').listCandidates(aTripId());
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code: DomainErrorCode.FORBIDDEN });
     });
   });
 });

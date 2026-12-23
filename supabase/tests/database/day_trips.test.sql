@@ -5,9 +5,16 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(26);
 
+-- The zone of both groups, where it is between 6:00 and 18:00 whenever the tests
+-- run: a trip that leaves at 23:00 today never has yet.
+select set_config(
+  'test.daytime_zone',
+  case when extract(hour from now() at time zone 'UTC') between 6 and 17 then 'UTC' else 'Etc/GMT-12' end,
+  true
+);
 -- Today, in the time zone of both groups: the dates of the fixtures follow it, so
 -- that a trip of yesterday stays in the past whatever day the tests run.
-select set_config('test.today', (now() at time zone 'Europe/Paris')::date::text, true);
+select set_config('test.today', (now() at time zone current_setting('test.daytime_zone'))::date::text, true);
 
 -- Fixtures, written as the table owner: group A (Alice, Bob, Chloé who left),
 -- group B (David), Eve belongs to no group.
@@ -24,9 +31,9 @@ insert into profile (prf_user_id, prf_first_name) values
   ('33333333-3333-3333-3333-333333333333', 'Chloé'),
   ('44444444-4444-4444-4444-444444444444', 'David');
 
-insert into carpool_group (cpg_id, cpg_name) values
-  ('aaaaaaaa-0000-0000-0000-000000000001', 'Groupe A'),
-  ('bbbbbbbb-0000-0000-0000-000000000001', 'Groupe B');
+insert into carpool_group (cpg_id, cpg_name, cpg_time_zone) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'Groupe A', current_setting('test.daytime_zone')),
+  ('bbbbbbbb-0000-0000-0000-000000000001', 'Groupe B', current_setting('test.daytime_zone'));
 
 insert into member (mbr_id, mbr_group_id, mbr_user_id, mbr_role, mbr_joined_at, mbr_left_at) values
   ('a0000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'ADMIN', '2026-09-01', null),
@@ -34,11 +41,11 @@ insert into member (mbr_id, mbr_group_id, mbr_user_id, mbr_role, mbr_joined_at, 
   ('a0000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', '33333333-3333-3333-3333-333333333333', 'MEMBER', '2026-09-01', '2026-11-30'),
   ('b0000000-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000001', '44444444-4444-4444-4444-444444444444', 'ADMIN', '2026-09-01', null);
 
--- Trip 1, today: Alice drives Bob, then Chloé (who joined before leaving the group).
+-- Trip 1, tonight: Alice drives Bob, then Chloé (who joined before leaving the group).
 -- Trip 2, yesterday: Bob drives Alice. Trip 3, tomorrow: Alice drives Bob.
 -- Trip 4, today in group B: David drives alone.
 insert into trip (trp_id, trp_group_id, trp_driver_id, trp_date, trp_price_cents, trp_seats, trp_departure_time, trp_return_time) values
-  ('c1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', current_setting('test.today')::date, 800, 3, '08:05', '17:45'),
+  ('c1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', current_setting('test.today')::date, 800, 3, '23:05', '23:45'),
   ('c1000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000002', current_setting('test.today')::date - 1, 600, 2, '07:30', '17:00'),
   ('c1000000-0000-0000-0000-000000000003', 'aaaaaaaa-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', current_setting('test.today')::date + 1, 800, 3, '08:00', '18:00'),
   ('c2000000-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', current_setting('test.today')::date, 600, 3, '07:45', '16:30');
@@ -125,7 +132,7 @@ select results_eq(
   $$
     values
       ('c1000000-0000-0000-0000-000000000001'::uuid, 'Groupe A'::text, current_setting('test.today')::date,
-        '08:05'::text, '17:45'::text, 800, 3, 'a0000000-0000-0000-0000-000000000001'::uuid, 'Alice'::text, false),
+        '23:05'::text, '23:45'::text, 800, 3, 'a0000000-0000-0000-0000-000000000001'::uuid, 'Alice'::text, false),
       ('c1000000-0000-0000-0000-000000000003'::uuid, 'Groupe A'::text, current_setting('test.today')::date + 1,
         '08:00'::text, '18:00'::text, 800, 3, 'a0000000-0000-0000-0000-000000000001'::uuid, 'Alice'::text, false)
   $$,
@@ -202,7 +209,7 @@ select throws_ok(
 
 select lives_ok(
   $$ select public.leave_trip('c1000000-0000-0000-0000-000000000001') $$,
-  'a passenger leaves a trip on its day'
+  'a passenger leaves a trip on its day, as long as it has not left'
 );
 
 select lives_ok(

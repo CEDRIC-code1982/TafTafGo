@@ -108,6 +108,17 @@ describe('toTripCardItem', () => {
     expect(item.action).toBe(TripAction.NONE);
   });
 
+  it('does not say that a validated car was full', () => {
+    const validation = {
+      validatedAt: '2026-12-18T17:10:00.123456+00:00',
+      passengerShareCents: aMoney(400),
+      driverShareCents: aMoney(400),
+    };
+    const item = toTripCardItem(aTripOverview({ freeSeats: 0, validation }));
+
+    expect(item.seatsLabel).toBeNull();
+  });
+
   it('says « 1 place libre » in the singular', () => {
     expect(toTripCardItem(aTripOverview({ freeSeats: 1 })).seatsLabel).toBe('1 place libre');
   });

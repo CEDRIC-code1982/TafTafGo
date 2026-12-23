@@ -31,8 +31,11 @@ export {
   useJoinTrip,
   useLeaveTrip,
   useProposeTrip,
+  useTripCandidates,
   useTrips,
   useUpdateTrip,
+  useValidateTrip,
   type TripPeriod,
   type TripUpdate,
+  type TripValidationRequest,
 } from './trip';

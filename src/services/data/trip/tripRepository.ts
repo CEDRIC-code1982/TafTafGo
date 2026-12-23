@@ -1,9 +1,10 @@
 import {
   createTripResponseSchema,
   listMyTripsResponseSchema,
+  listTripCandidatesResponseSchema,
   voidResponseSchema,
 } from './apiSchemas';
-import { toTrips } from './mappers';
+import { toCandidates, toTrips } from './mappers';
 import { TRIP_SERVER_ERRORS, TripRpc } from './tables';
 import type { SupabaseService } from '../../infra/supabase';
 import { callRpc } from '../shared/callRpc';
@@ -85,5 +86,30 @@ export const createTripRepository = (params: TripRepositoryParams): TripReposito
       serverErrors,
     }).map(() => undefined);
 
-  return { listBetween, join, leave, create, update, cancel };
+  const validate: TripRepository['validate'] = (tripId, attendance) =>
+    callRpc({
+      supabaseService,
+      name: TripRpc.VALIDATE,
+      args: {
+        p_trip_id: tripId,
+        p_price_cents: attendance.priceCents,
+        p_validated_at: attendance.validatedAt,
+        p_rider_ids: attendance.riderIds,
+        p_absentee_ids: attendance.absenteeIds,
+        p_added_ids: attendance.addedIds,
+      },
+      schema: voidResponseSchema,
+      serverErrors,
+    }).map(() => undefined);
+
+  const listCandidates: TripRepository['listCandidates'] = (tripId) =>
+    callRpc({
+      supabaseService,
+      name: TripRpc.LIST_CANDIDATES,
+      args: { p_trip_id: tripId },
+      schema: listTripCandidatesResponseSchema,
+      serverErrors,
+    }).andThen(toCandidates);
+
+  return { listBetween, join, leave, create, update, cancel, validate, listCandidates };
 };

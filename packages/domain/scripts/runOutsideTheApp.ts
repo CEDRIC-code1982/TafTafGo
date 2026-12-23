@@ -20,6 +20,8 @@ const tripService = createTripService({
     create: answerNothing,
     update: answerNothing,
     cancel: answerNothing,
+    validate: answerNothing,
+    listCandidates: answerNothing,
   },
 });
 

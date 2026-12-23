@@ -31,10 +31,7 @@ export const TripErrorCode = {
   ALREADY_ON_TRIP: 'alreadyOnTrip',
   /** The caller has no seat to give up: not a passenger, or the driver. */
   NOT_ON_TRIP: 'notOnTrip',
-  /**
-   * Too late to change anything: the day of the trip is over or, for its driver, the trip has
-   * already left.
-   */
+  /** The trip has already left: nobody gets in, gets out or changes its terms any more. */
   TRIP_PAST: 'tripPast',
   /** The caller already drives a trip that day, in one of their groups. */
   ALREADY_DRIVING: 'alreadyDriving',
@@ -52,6 +49,20 @@ export const TripErrorCode = {
   DEPARTURE_PAST: 'departurePast',
   /** Someone got in since the driver read who is aboard: they cancel knowing it, or not at all. */
   PASSENGER_JOINED: 'passengerJoined',
+  /** The driver said who rode: the trip took place, it is corrected and no longer cancelled. */
+  TRIP_VALIDATED: 'tripValidated',
+  /** Too early to say who rode: the trip has not left yet. */
+  TRIP_NOT_LEFT: 'tripNotLeft',
+  /** The month of the trip is closed: what it cost each one no longer changes. */
+  MONTH_CLOSED: 'monthClosed',
+  /** The people on the trip are not the ones the driver read: they validate knowing them. */
+  PASSENGERS_CHANGED: 'passengersChanged',
+  /** The trip was validated since the driver read it, from another phone for instance. */
+  VALIDATION_CHANGED: 'validationChanged',
+  /** Someone the driver counts aboard already rides or drives another trip that day. */
+  PASSENGER_BUSY: 'passengerBusy',
+  /** Someone the driver adds is not in the group, or was not yet on the day of the trip. */
+  PASSENGER_NOT_ADDABLE: 'passengerNotAddable',
 } as const;
 export type TripErrorCode = (typeof TripErrorCode)[keyof typeof TripErrorCode];
 
@@ -82,6 +93,44 @@ export interface TripParticipant {
   isMe: boolean;
 }
 
+/** What the driver's validation booked: these amounts count, they are never computed again. */
+export interface TripValidation {
+  /**
+   * Which validation this is. Sent back to the server as it came, to tell a validation the
+   * driver has not seen: reading it as a date would lose its last digits.
+   */
+  validatedAt: string;
+  /** Null when the driver rode alone: they pay for everything. */
+  passengerShareCents: Money | null;
+  driverShareCents: Money;
+}
+
+/** Someone the driver may count aboard on top of the people already there. */
+export interface TripCandidate {
+  memberId: MemberId;
+  /** Null once the member deleted their account. */
+  firstName: string | null;
+  /** False when another trip already counts them that day: that trip is never told. */
+  isAvailable: boolean;
+}
+
+/**
+ * Who rode a trip, as its driver declares it. The people shown on the trip are split in two,
+ * apart from the ones the driver adds: the server then tells a list that has changed.
+ */
+export interface TripAttendance {
+  /** The price the driver saw. */
+  priceCents: Money;
+  /** The validation the driver corrects, null for the first one. */
+  validatedAt: string | null;
+  /** People shown on the trip who rode it. */
+  riderIds: MemberId[];
+  /** People shown on the trip who did not ride it. */
+  absenteeIds: MemberId[];
+  /** Colleagues who rode it without being shown on it. */
+  addedIds: MemberId[];
+}
+
 /**
  * A trip of a group the signed-in user belongs to. Times are 'HH:MM' in the
  * group's time zone, the return after the departure, both on the trip's day.
@@ -97,15 +146,21 @@ export interface Trip {
   /** Passenger seats, the driver's excluded. */
   seats: number;
   driver: TripParticipant;
-  /** In the order they took their seat. */
+  /** Those who ride, or who rode once the trip is validated, in the order they took their seat. */
   passengers: TripParticipant[];
+  /** Those who took a seat but did not ride, from the validation: they pay nothing. */
+  absentees: TripParticipant[];
+  /** The instant the trip leaves, as an ISO 8601 string. */
+  departsAt: string;
+  /** Null until the driver says who rode. */
+  validation: TripValidation | null;
   /** Cancelled by its driver: only its passengers still see it, and nobody pays for it. */
   isCancelled: boolean;
 }
 
 /**
- * What each passenger pays for the trip as it stands, from the cost split rule.
- * Only a preview: the monthly closing computes the amounts that count, on the server.
+ * What each passenger pays for the trip as it stands. A preview from the cost split rule until
+ * the driver says who rode; the amounts the server booked from then on.
  */
 export interface TripSplitPreview {
   /** Driver included. */
@@ -143,9 +198,9 @@ export interface TripProposal extends TripTerms {
 
 /** A trip with what a screen needs to show it at a glance. */
 export interface TripOverview extends Trip {
-  /** None on a cancelled trip. */
+  /** None on a cancelled trip, nor on a validated one. */
   freeSeats: number;
-  /** Null while the driver rides alone and on a cancelled trip: nothing to split. */
+  /** Null when the driver rides alone and on a cancelled trip: nothing to split. */
   split: TripSplitPreview | null;
   isMeAboard: boolean;
 }
@@ -155,21 +210,29 @@ export interface TripRepository {
   /** Trips of the user's groups from one day to another included, by date, group, departure. */
   listBetween: (from: LocalDate, to: LocalDate) => ResultAsync<Trip[], TripError>;
   /**
-   * Takes a seat for the signed-in user, outbound and return alike. Takes the price they saw: the
-   * server refuses when the driver has changed it since.
+   * Takes a seat for the signed-in user, outbound and return alike, until the trip leaves. Takes
+   * the price they saw: the server refuses when the driver has changed it since.
    */
   join: (tripId: TripId, priceCents: Money) => ResultAsync<void, TripError>;
-  /** Gives up the seat of the signed-in user, outbound and return alike. */
+  /** Gives up the seat of the signed-in user, outbound and return alike, until the trip leaves. */
   leave: (tripId: TripId) => ResultAsync<void, TripError>;
   /** Offers a trip driven by the signed-in user; returns its id. */
   create: (proposal: TripProposal) => ResultAsync<TripId, TripError>;
   /** Changes a trip the signed-in user drives. */
   update: (tripId: TripId, terms: TripTerms) => ResultAsync<void, TripError>;
   /**
-   * Cancels a trip the signed-in user drives; its passengers still see it, as cancelled. Takes the
+   * Cancels a trip the signed-in user drives, before it leaves or because it did not take place,
+   * as long as it is not validated; its passengers still see it, as cancelled. Takes the
    * passengers the driver was told about: the server refuses when someone else is aboard.
    */
   cancel: (tripId: TripId, passengerIds: MemberId[]) => ResultAsync<void, TripError>;
+  /**
+   * Says who rode a trip the signed-in user drives, from its departure until its month is closed.
+   * The server books what each passenger owes; saying it again corrects what was booked.
+   */
+  validate: (tripId: TripId, attendance: TripAttendance) => ResultAsync<void, TripError>;
+  /** The people the driver may count aboard: colleagues not on the trip, and its absentees. */
+  listCandidates: (tripId: TripId) => ResultAsync<TripCandidate[], TripError>;
 }
 
 export interface TripServiceParams {
@@ -190,4 +253,10 @@ export interface TripService {
   updateTrip: (tripId: TripId, terms: TripTerms) => ResultAsync<void, TripError>;
   /** Cancels the trip for the passengers the driver was told about, and no one else. */
   cancelTrip: (tripId: TripId, passengerIds: MemberId[]) => ResultAsync<void, TripError>;
+  /**
+   * Validates the trip as the driver saw it, or corrects its validation: `aboardIds` holds every
+   * passenger who rode it, the driver left out, whether they had taken a seat or not.
+   */
+  validateTrip: (trip: Trip, aboardIds: MemberId[]) => ResultAsync<void, TripError>;
+  listCandidates: (tripId: TripId) => ResultAsync<TripCandidate[], TripError>;
 }

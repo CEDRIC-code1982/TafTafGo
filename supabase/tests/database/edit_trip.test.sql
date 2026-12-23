@@ -230,10 +230,9 @@ select throws_ok(
   'a trip no longer changes once it has left, even on its day'
 );
 
-select throws_ok(
+select lives_ok(
   $$ select public.cancel_trip('e1000000-0000-0000-0000-000000000003', '{}') $$,
-  'P0001', 'TRIP_PAST',
-  'a trip is no longer cancelled once it has left, even on its day'
+  'a trip is still cancelled after its departure time: it may not have taken place'
 );
 
 -- ---------------------------------------------------------------------------

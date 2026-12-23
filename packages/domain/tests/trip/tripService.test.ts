@@ -18,6 +18,7 @@ const D = memberId('d');
 const P = memberId('p');
 const TRIP_ID = toTripId('trip-1')._unsafeUnwrap();
 const TODAY = localDate('2026-12-17');
+const VALIDATED_AT = '2026-12-17T07:41:12.345678+00:00';
 
 const participant = (id: string, isMe = false): TripParticipant => ({
   memberId: memberId(id),
@@ -36,6 +37,9 @@ const aTrip = (overrides: Partial<Trip> = {}): Trip => ({
   seats: 3,
   driver: participant('d'),
   passengers: [],
+  absentees: [],
+  departsAt: '2026-12-17T07:05:00+00:00',
+  validation: null,
   isCancelled: false,
   ...overrides,
 });
@@ -47,6 +51,8 @@ const createFakeRepository = (trips: Trip[] = []): TripRepository => ({
   create: jest.fn(() => okAsync(TRIP_ID)),
   update: jest.fn(() => okAsync(undefined)),
   cancel: jest.fn(() => okAsync(undefined)),
+  validate: jest.fn(() => okAsync(undefined)),
+  listCandidates: jest.fn(() => okAsync([])),
 });
 
 const TERMS: TripTerms = {
@@ -221,6 +227,47 @@ describe('tripService.listTrips', () => {
       expect.objectContaining({ freeSeats: 0, split: null, isMeAboard: true, isCancelled: true }),
     ]);
   });
+
+  it.each([
+    [
+      'uneven shares',
+      ['p1', 'p2'],
+      { passengerShareCents: money(267), driverShareCents: money(266) },
+      { participantCount: 3, passengerShareCents: 267, isEven: false },
+    ],
+    [
+      'even shares',
+      ['p1'],
+      { passengerShareCents: money(400), driverShareCents: money(400) },
+      { participantCount: 2, passengerShareCents: 400, isEven: true },
+    ],
+    [
+      // Not what the rule gives today: the booked amounts are shown, not computed again.
+      'shares the rule would no longer give',
+      ['p1'],
+      { passengerShareCents: money(300), driverShareCents: money(500) },
+      { participantCount: 2, passengerShareCents: 300, isEven: false },
+    ],
+    [
+      'the whole price, on the driver who rode alone',
+      [],
+      { passengerShareCents: null, driverShareCents: money(800) },
+      null,
+    ],
+  ])(
+    'shows a validated trip with %s as booked, without a free seat',
+    async (_, ids, shares, split) => {
+      const trip = aTrip({
+        passengers: ids.map((id) => participant(id)),
+        validation: { validatedAt: VALIDATED_AT, ...shares },
+      });
+      const tripService = createTripService({ tripRepository: createFakeRepository([trip]) });
+
+      const result = await tripService.listTrips(TODAY, TODAY);
+
+      expect(result._unsafeUnwrap()).toEqual([expect.objectContaining({ freeSeats: 0, split })]);
+    },
+  );
 
   it('fails when the split of a trip fails', async () => {
     const tripService = createTripService({
@@ -464,5 +511,103 @@ describe('tripService.cancelTrip', () => {
     const refused = await tripService.cancelTrip(TRIP_ID, [P]);
 
     expect(refused._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.TRIP_PAST });
+  });
+});
+
+describe('tripService.validateTrip', () => {
+  it('tells who rode, who did not and who came on top', async () => {
+    const tripRepository = createFakeRepository();
+    const tripService = createTripService({ tripRepository });
+    const trip = aTrip({ passengers: [participant('p1'), participant('p2')] });
+
+    const result = await tripService.validateTrip(trip, [memberId('p1'), memberId('p3')]);
+
+    expect(result.isOk()).toBe(true);
+    expect(tripRepository.validate).toHaveBeenCalledWith(TRIP_ID, {
+      priceCents: 800,
+      validatedAt: null,
+      riderIds: ['p1'],
+      absenteeIds: ['p2'],
+      addedIds: ['p3'],
+    });
+  });
+
+  it('corrects a validation from the people it shows, absentees included', async () => {
+    const tripRepository = createFakeRepository();
+    const tripService = createTripService({ tripRepository });
+    const trip = aTrip({
+      passengers: [participant('p1'), participant('p3')],
+      absentees: [participant('p2')],
+      validation: {
+        validatedAt: VALIDATED_AT,
+        passengerShareCents: money(267),
+        driverShareCents: money(266),
+      },
+    });
+
+    await tripService.validateTrip(trip, [memberId('p1'), memberId('p2')]);
+
+    expect(tripRepository.validate).toHaveBeenCalledWith(TRIP_ID, {
+      priceCents: 800,
+      validatedAt: VALIDATED_AT,
+      riderIds: ['p1', 'p2'],
+      absenteeIds: ['p3'],
+      addedIds: [],
+    });
+  });
+
+  it('lets the driver say that nobody rode with them', async () => {
+    const tripRepository = createFakeRepository();
+    const tripService = createTripService({ tripRepository });
+
+    const result = await tripService.validateTrip(aTrip({ passengers: [participant('p')] }), []);
+
+    expect(result.isOk()).toBe(true);
+    expect(tripRepository.validate).toHaveBeenCalledWith(
+      TRIP_ID,
+      expect.objectContaining({ riderIds: [], absenteeIds: ['p'], addedIds: [] }),
+    );
+  });
+
+  it.each([
+    [
+      '9 passengers',
+      Array.from({ length: 9 }, (_, i) => memberId(`p${i}`)),
+      TripErrorCode.TOO_MANY_PARTICIPANTS,
+    ],
+    ['the same passenger twice', [P, P], TripErrorCode.DUPLICATE_PARTICIPANT],
+    ['the driver as a passenger', [D], TripErrorCode.DUPLICATE_PARTICIPANT],
+  ])('refuses %s without calling the server', async (_, aboardIds, code) => {
+    const tripRepository = createFakeRepository();
+    const tripService = createTripService({ tripRepository });
+
+    const result = await tripService.validateTrip(aTrip(), aboardIds);
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code });
+    expect(tripRepository.validate).not.toHaveBeenCalled();
+  });
+
+  it('passes on the refusal of the server', async () => {
+    const tripRepository = createFakeRepository();
+    tripRepository.validate = jest.fn(() => errAsync({ code: TripErrorCode.PASSENGERS_CHANGED }));
+    const tripService = createTripService({ tripRepository });
+
+    const result = await tripService.validateTrip(aTrip(), [P]);
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.PASSENGERS_CHANGED });
+  });
+});
+
+describe('tripService.listCandidates', () => {
+  it('reads the candidates from the repository', async () => {
+    const candidates = [{ memberId: P, firstName: 'Paul', isAvailable: false }];
+    const tripRepository = createFakeRepository();
+    tripRepository.listCandidates = jest.fn(() => okAsync(candidates));
+    const tripService = createTripService({ tripRepository });
+
+    const result = await tripService.listCandidates(TRIP_ID);
+
+    expect(result._unsafeUnwrap()).toEqual(candidates);
+    expect(tripRepository.listCandidates).toHaveBeenCalledWith(TRIP_ID);
   });
 });

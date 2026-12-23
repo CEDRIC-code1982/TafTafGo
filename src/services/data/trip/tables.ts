@@ -8,6 +8,8 @@ export const TripRpc = {
   CREATE: 'create_trip',
   UPDATE: 'update_trip',
   CANCEL: 'cancel_trip',
+  VALIDATE: 'validate_trip',
+  LIST_CANDIDATES: 'list_trip_candidates',
 } as const;
 export type TripRpc = (typeof TripRpc)[keyof typeof TripRpc];
 
@@ -17,8 +19,8 @@ export type TripRpc = (typeof TripRpc)[keyof typeof TripRpc];
  * are left out on purpose: the trip service checks the period and the terms of
  * the trip before calling, so they can only mean a bug and read as unexpected. A
  * trip of another group is reported as missing by the server, and reads as not
- * found; offering a trip in a group the caller left, or changing the trip of
- * someone else, reads as forbidden.
+ * found; offering a trip in a group the caller left, or changing or validating the
+ * trip of someone else, reads as forbidden.
  */
 export const TRIP_SERVER_ERRORS: ReadonlyMap<string, TripErrorCode | DomainErrorCode> = new Map<
   string,
@@ -36,6 +38,14 @@ export const TRIP_SERVER_ERRORS: ReadonlyMap<string, TripErrorCode | DomainError
   ['SEATS_TAKEN', TripErrorCode.SEATS_TAKEN],
   ['DEPARTURE_PAST', TripErrorCode.DEPARTURE_PAST],
   ['PASSENGER_JOINED', TripErrorCode.PASSENGER_JOINED],
+  ['TRIP_VALIDATED', TripErrorCode.TRIP_VALIDATED],
+  ['TRIP_NOT_LEFT', TripErrorCode.TRIP_NOT_LEFT],
+  ['MONTH_CLOSED', TripErrorCode.MONTH_CLOSED],
+  ['PASSENGERS_CHANGED', TripErrorCode.PASSENGERS_CHANGED],
+  ['VALIDATION_CHANGED', TripErrorCode.VALIDATION_CHANGED],
+  ['PASSENGER_BUSY', TripErrorCode.PASSENGER_BUSY],
+  ['PASSENGER_NOT_ADDABLE', TripErrorCode.PASSENGER_NOT_ADDABLE],
+  ['TOO_MANY_PARTICIPANTS', TripErrorCode.TOO_MANY_PARTICIPANTS],
   ['NOT_MEMBER', DomainErrorCode.FORBIDDEN],
   ['NOT_DRIVER', DomainErrorCode.FORBIDDEN],
 ]);
