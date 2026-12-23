@@ -117,22 +117,28 @@ describe('tripRepository', () => {
   });
 
   describe('join', () => {
-    it('calls join_trip with the trip', async () => {
+    const seenPrice = toMoney(800)._unsafeUnwrap();
+
+    it('calls join_trip with the trip and the price the user saw', async () => {
       const { supabaseService, tripRepository } = createRepositoryAnswering(null);
 
-      const result = await tripRepository.join(aTripId());
+      const result = await tripRepository.join(aTripId(), seenPrice);
 
-      expect(supabaseService.callRpc).toHaveBeenCalledWith('join_trip', { p_trip_id: TRIP_ID });
+      expect(supabaseService.callRpc).toHaveBeenCalledWith('join_trip', {
+        p_trip_id: TRIP_ID,
+        p_price_cents: 800,
+      });
       expect(result.isOk()).toBe(true);
     });
 
     it.each([
       ['ALREADY_ON_TRIP', TripErrorCode.ALREADY_ON_TRIP],
+      ['PRICE_CHANGED', TripErrorCode.PRICE_CHANGED],
       ['TRIP_FULL', DomainErrorCode.TRIP_FULL],
       ['TRIP_CANCELLED', TripErrorCode.TRIP_CANCELLED],
       ['TRIP_NOT_FOUND', DomainErrorCode.NOT_FOUND],
     ])('translates %s', async (message, code) => {
-      const result = await createRepositoryRaising(message).join(aTripId());
+      const result = await createRepositoryRaising(message).join(aTripId(), seenPrice);
 
       expect(result._unsafeUnwrapErr()).toEqual({ code });
     });
@@ -198,6 +204,7 @@ describe('tripRepository', () => {
       ['ALREADY_DRIVING', TripErrorCode.ALREADY_DRIVING],
       ['ALREADY_RIDING', TripErrorCode.ALREADY_RIDING],
       ['TRIP_PAST', TripErrorCode.TRIP_PAST],
+      ['DEPARTURE_PAST', TripErrorCode.DEPARTURE_PAST],
       ['NOT_MEMBER', DomainErrorCode.FORBIDDEN],
       ['INVALID_TRIP_PRICE', DomainErrorCode.UNEXPECTED],
     ])('translates %s', async (message, code) => {

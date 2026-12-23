@@ -255,14 +255,24 @@ describe('tripService.listTrips', () => {
 });
 
 describe('tripService.joinTrip and leaveTrip', () => {
-  it('takes a seat through the repository', async () => {
+  it('takes a seat at the price the user saw', async () => {
     const tripRepository = createFakeRepository();
     const tripService = createTripService({ tripRepository });
 
-    const result = await tripService.joinTrip(TRIP_ID);
+    const result = await tripService.joinTrip(TRIP_ID, money(800));
 
     expect(result.isOk()).toBe(true);
-    expect(tripRepository.join).toHaveBeenCalledWith(TRIP_ID);
+    expect(tripRepository.join).toHaveBeenCalledWith(TRIP_ID, 800);
+  });
+
+  it('reports a price the driver has just changed', async () => {
+    const tripRepository = createFakeRepository();
+    tripRepository.join = jest.fn(() => errAsync({ code: TripErrorCode.PRICE_CHANGED }));
+    const tripService = createTripService({ tripRepository });
+
+    const result = await tripService.joinTrip(TRIP_ID, money(800));
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.PRICE_CHANGED });
   });
 
   it('gives up a seat through the repository', async () => {

@@ -49,7 +49,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001', 800) $$,
   'P0001', 'NOT_AUTHENTICATED',
   'joining a trip requires a signed-in user'
 );
@@ -172,7 +172,7 @@ select is_empty(
 -- Joining trip 1 (2 seats, driven by Alice)
 -- ---------------------------------------------------------------------------
 select throws_ok(
-  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001', 800) $$,
   'P0001', 'ALREADY_ON_TRIP',
   'the driver does not take a passenger seat'
 );
@@ -182,18 +182,18 @@ set local request.jwt.claim.sub to '22222222-2222-2222-2222-222222222222';
 set local request.jwt.claims to '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
 
 select lives_ok(
-  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001', 800) $$,
   'a member of the group joins a trip with a free seat'
 );
 
 select throws_ok(
-  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001', 800) $$,
   'P0001', 'ALREADY_ON_TRIP',
   'a passenger cannot take a second seat on the same trip'
 );
 
 select throws_ok(
-  $$ select public.join_trip('c9999999-0000-0000-0000-000000000001') $$,
+  $$ select public.join_trip('c9999999-0000-0000-0000-000000000001', 800) $$,
   'P0001', 'TRIP_NOT_FOUND',
   'a trip that does not exist is not found'
 );
@@ -203,7 +203,7 @@ set local request.jwt.claim.sub to '66666666-6666-6666-6666-666666666666';
 set local request.jwt.claims to '{"sub":"66666666-6666-6666-6666-666666666666","role":"authenticated"}';
 
 select lives_ok(
-  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001', 800) $$,
   'a member takes the last seat'
 );
 
@@ -212,7 +212,7 @@ set local request.jwt.claim.sub to '77777777-7777-7777-7777-777777777777';
 set local request.jwt.claims to '{"sub":"77777777-7777-7777-7777-777777777777","role":"authenticated"}';
 
 select throws_ok(
-  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001', 800) $$,
   'P0001', 'TRIP_FULL',
   'a member cannot join a trip whose seats are all taken'
 );
@@ -232,7 +232,7 @@ set local request.jwt.claim.sub to '33333333-3333-3333-3333-333333333333';
 set local request.jwt.claims to '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated"}';
 
 select throws_ok(
-  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001', 800) $$,
   'P0001', 'TRIP_NOT_FOUND',
   'a former member does not find the trips of the group'
 );
@@ -242,7 +242,7 @@ set local request.jwt.claim.sub to '44444444-4444-4444-4444-444444444444';
 set local request.jwt.claims to '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated"}';
 
 select throws_ok(
-  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001', 800) $$,
   'P0001', 'TRIP_NOT_FOUND',
   'a member of another group does not find the trip: its existence is not shown'
 );
@@ -334,7 +334,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001', 800) $$,
   '42501', null,
   'an anonymous client cannot join a trip'
 );

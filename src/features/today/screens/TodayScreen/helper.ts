@@ -176,6 +176,8 @@ export const toActionErrorMessage = (error: TripError): string | null => {
       return FR.today.tripPast;
     case TripErrorCode.TRIP_CANCELLED:
       return FR.today.tripCancelled;
+    case TripErrorCode.PRICE_CHANGED:
+      return FR.today.priceChanged;
     case TripErrorCode.ALREADY_DRIVING:
       return FR.today.alreadyDriving;
     case TripErrorCode.ALREADY_RIDING:

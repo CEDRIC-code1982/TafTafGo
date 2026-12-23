@@ -287,6 +287,8 @@ export const toSubmitErrorMessage = (error: TripError | null): string | null => 
       return FR.proposeTrip.alreadyRiding;
     case TripErrorCode.TRIP_PAST:
       return FR.proposeTrip.tripPast;
+    case TripErrorCode.DEPARTURE_PAST:
+      return FR.proposeTrip.departurePast;
     case TripErrorCode.PRICE_OUT_OF_RANGE:
       return FR.proposeTrip.priceOutOfRange;
     case DomainErrorCode.FORBIDDEN:

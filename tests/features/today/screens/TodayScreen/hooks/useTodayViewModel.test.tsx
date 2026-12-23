@@ -7,7 +7,7 @@ import {
   createFakeServices,
   createStateWrapper,
 } from '../../../../../utils/fakeServices';
-import { aTripOverview } from '../../../../../utils/tripFixtures';
+import { aMoney, aTripOverview } from '../../../../../utils/tripFixtures';
 import { toTodayContent } from '@/features/today/screens/TodayScreen/helper';
 import { useTodayViewModel } from '@/features/today/screens/TodayScreen/hooks/useTodayViewModel';
 import { ScreenStatus } from '@/types/screenState';
@@ -110,7 +110,7 @@ describe('useTodayViewModel', () => {
     });
 
     await waitFor(() => expect(result.current.pendingTripId).toBe('trip-1'));
-    expect(tripService.joinTrip).toHaveBeenCalledWith('trip-1');
+    expect(tripService.joinTrip).toHaveBeenCalledWith('trip-1', 800);
   });
 
   it('tells why a seat could not be taken', async () => {
@@ -125,6 +125,33 @@ describe('useTodayViewModel', () => {
       expect(result.current.actionError).toBe('Cette voiture vient de se remplir.'),
     );
     expect(result.current.pendingTripId).toBeNull();
+  });
+
+  it('shows the new price when it has just changed, then gets in at that price', async () => {
+    const { result, tripService } = await renderWithOneTrip();
+    const repricedTrip = aTripOverview({ priceCents: aMoney(1000) });
+    tripService.joinTrip.mockReturnValue(errAsync({ code: TripErrorCode.PRICE_CHANGED }));
+    tripService.listTrips.mockReturnValue(okAsync([repricedTrip]));
+
+    await act(async () => {
+      result.current.onJoin('trip-1');
+    });
+
+    await waitFor(() =>
+      expect(result.current.state).toEqual({
+        status: ScreenStatus.READY,
+        data: toTodayContent([repricedTrip]),
+      }),
+    );
+    expect(result.current.actionError).toBe(
+      'Le prix vient de changer. Regarde le nouveau prix avant de monter.',
+    );
+
+    await act(async () => {
+      result.current.onJoin('trip-1');
+    });
+
+    expect(tripService.joinTrip).toHaveBeenLastCalledWith('trip-1', 1000);
   });
 
   it('gives up a seat, and keeps quiet when it was already given up', async () => {

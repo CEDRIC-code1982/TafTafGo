@@ -26,9 +26,11 @@ describe('useJoinTrip', () => {
     const { result } = await renderHook(() => useTripsAndJoin(), { wrapper });
     await waitFor(() => expect(result.current.trips.data).toEqual([trip]));
     tripService.listTrips.mockReturnValue(okAsync([boarded]));
-    await act(() => result.current.join.mutateAsync(trip.id));
+    await act(() =>
+      result.current.join.mutateAsync({ tripId: trip.id, priceCents: trip.priceCents }),
+    );
 
-    expect(tripService.joinTrip).toHaveBeenCalledWith(trip.id);
+    expect(tripService.joinTrip).toHaveBeenCalledWith(trip.id, trip.priceCents);
     // The trips were fetched again before the mutation resolved.
     expect(tripService.listTrips).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(result.current.trips.data).toEqual([boarded]));
@@ -43,7 +45,7 @@ describe('useJoinTrip', () => {
     const { result } = await renderHook(() => useTripsAndJoin(), { wrapper });
     await waitFor(() => expect(result.current.trips.data).toEqual([trip]));
     await act(async () => {
-      result.current.join.mutate(trip.id);
+      result.current.join.mutate({ tripId: trip.id, priceCents: trip.priceCents });
     });
 
     await waitFor(() =>

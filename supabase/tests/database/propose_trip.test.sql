@@ -1,14 +1,22 @@
--- Offering a trip from the app: a past day is refused in the group's time zone,
--- a member drives one trip a day, and neither drives the day they ride nor rides
--- the day they drive, whatever the groups of the trips.
+-- Offering a trip from the app: a past day or departure is refused in the group's
+-- time zone, a member drives one trip a day, and neither drives the day they ride
+-- nor rides the day they drive, whatever the groups of the trips.
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(13);
+select plan(15);
 
-select set_config('test.today', (now() at time zone 'Europe/Paris')::date::text, true);
+-- A zone where it is between 6:00 and 18:00 whenever the tests run: midnight of
+-- its today is always past there, and 23:00 never yet.
+select set_config(
+  'test.daytime_zone',
+  case when extract(hour from now() at time zone 'UTC') between 6 and 17 then 'UTC' else 'Etc/GMT-12' end,
+  true
+);
+select set_config('test.today', (now() at time zone current_setting('test.daytime_zone'))::date::text, true);
 -- Pago Pago (UTC-11) is 25 hours behind Kiritimati (UTC+14): its today is always
--- a past day in Kiritimati.
+-- a past day in Kiritimati, and midnight of its tomorrow is always past there,
+-- and never yet in Pago Pago.
 select set_config('test.pago_pago_today', (now() at time zone 'Pacific/Pago_Pago')::date::text, true);
 
 -- Fixtures, written as the table owner: group A (Alice, Bob, Chloé, Frank),
@@ -22,8 +30,8 @@ insert into auth.users (id, email) values
   ('66666666-6666-6666-6666-666666666666', 'frank@exemple.fr');
 
 insert into carpool_group (cpg_id, cpg_name, cpg_time_zone) values
-  ('aaaaaaaa-0000-0000-0000-000000000001', 'Groupe A', 'Europe/Paris'),
-  ('bbbbbbbb-0000-0000-0000-000000000001', 'Groupe B', 'Europe/Paris'),
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'Groupe A', current_setting('test.daytime_zone')),
+  ('bbbbbbbb-0000-0000-0000-000000000001', 'Groupe B', current_setting('test.daytime_zone')),
   ('cccccccc-0000-0000-0000-000000000001', 'Groupe K', 'Pacific/Kiritimati'),
   ('dddddddd-0000-0000-0000-000000000001', 'Groupe P', 'Pacific/Pago_Pago');
 
@@ -66,19 +74,25 @@ select throws_ok(
   'the values of the trip are checked before its day'
 );
 
+select throws_ok(
+  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', current_setting('test.today')::date, 800, 3, '00:00', '23:30') $$,
+  'P0001', 'DEPARTURE_PAST',
+  'a trip is not offered for today at a time already past'
+);
+
 select lives_ok(
-  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', current_setting('test.today')::date, 800, 3, '08:00', '18:00') $$,
-  'a trip is offered for today'
+  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', current_setting('test.today')::date, 800, 3, '23:00', '23:30') $$,
+  'a trip is offered for today, as long as its departure is to come'
 );
 
 select throws_ok(
-  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', current_setting('test.today')::date, 800, 3, '08:00', '18:00') $$,
+  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', current_setting('test.today')::date, 800, 3, '23:00', '23:30') $$,
   'P0001', 'ALREADY_DRIVING',
   'a member drives one trip a day in a group'
 );
 
 select throws_ok(
-  $$ select public.create_trip('bbbbbbbb-0000-0000-0000-000000000001', current_setting('test.today')::date, 800, 3, '08:00', '18:00') $$,
+  $$ select public.create_trip('bbbbbbbb-0000-0000-0000-000000000001', current_setting('test.today')::date, 800, 3, '23:00', '23:30') $$,
   'P0001', 'ALREADY_DRIVING',
   'a member drives one trip a day, whatever the group'
 );
@@ -90,7 +104,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$ select public.join_trip('e2000000-0000-0000-0000-000000000001') $$,
+  $$ select public.join_trip('e2000000-0000-0000-0000-000000000001', 600) $$,
   'P0001', 'ALREADY_DRIVING',
   'a member does not take a seat the day they drive in another group'
 );
@@ -102,7 +116,7 @@ set local request.jwt.claim.sub to '22222222-2222-2222-2222-222222222222';
 set local request.jwt.claims to '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
 
 select throws_ok(
-  $$ select public.join_trip('e1000000-0000-0000-0000-000000000002') $$,
+  $$ select public.join_trip('e1000000-0000-0000-0000-000000000002', 800) $$,
   'P0001', 'ALREADY_DRIVING',
   'a member does not take a seat the day they drive'
 );
@@ -111,7 +125,7 @@ set local request.jwt.claim.sub to '66666666-6666-6666-6666-666666666666';
 set local request.jwt.claims to '{"sub":"66666666-6666-6666-6666-666666666666","role":"authenticated"}';
 
 select lives_ok(
-  $$ select public.join_trip('e1000000-0000-0000-0000-000000000002') $$,
+  $$ select public.join_trip('e1000000-0000-0000-0000-000000000002', 800) $$,
   'a member who does not drive that day takes a seat'
 );
 
@@ -127,9 +141,17 @@ select throws_ok(
   'today in Pago Pago is already past in a group of Kiritimati'
 );
 
+-- That midnight falls on the day before or on the same day in Kiritimati,
+-- depending on when the tests run: either refusal is right.
+select throws_matching(
+  $$ select public.create_trip('cccccccc-0000-0000-0000-000000000001', current_setting('test.pago_pago_today')::date + 1, 800, 3, '00:00', '18:00') $$,
+  '^(TRIP_PAST|DEPARTURE_PAST)$',
+  'midnight of tomorrow in Pago Pago is already past in a group of Kiritimati'
+);
+
 select lives_ok(
-  $$ select public.create_trip('dddddddd-0000-0000-0000-000000000001', current_setting('test.pago_pago_today')::date, 800, 3, '08:00', '18:00') $$,
-  'the same day is today in a group of Pago Pago'
+  $$ select public.create_trip('dddddddd-0000-0000-0000-000000000001', current_setting('test.pago_pago_today')::date + 1, 800, 3, '00:00', '18:00') $$,
+  'the same day and time is still to come in a group of Pago Pago'
 );
 
 select throws_ok(

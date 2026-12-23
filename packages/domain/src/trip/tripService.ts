@@ -127,7 +127,8 @@ export const createTripService = (params: TripServiceParams): TripService => {
       .andThen((trips) => Result.combine(trips.map(toOverview)));
   };
 
-  const joinTrip: TripService['joinTrip'] = (tripId) => params.tripRepository.join(tripId);
+  const joinTrip: TripService['joinTrip'] = (tripId, priceCents) =>
+    params.tripRepository.join(tripId, priceCents);
 
   const leaveTrip: TripService['leaveTrip'] = (tripId) => params.tripRepository.leave(tripId);
 

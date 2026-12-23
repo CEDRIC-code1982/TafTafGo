@@ -206,7 +206,7 @@ select lives_ok(
 );
 
 select lives_ok(
-  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.join_trip('c1000000-0000-0000-0000-000000000001', 800) $$,
   'a passenger who left a trip can join it again'
 );
 

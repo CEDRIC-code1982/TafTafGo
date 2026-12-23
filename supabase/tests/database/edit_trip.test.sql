@@ -1,9 +1,10 @@
 -- Changing and cancelling a trip: who may, until when, what no longer changes
--- once a passenger is aboard, and what a cancelled trip leaves behind it.
+-- once a passenger is aboard, what a new price asks of the next passenger, and
+-- what a cancelled trip leaves behind it.
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(49);
+select plan(54);
 
 select set_config('test.today', (now() at time zone 'Europe/Paris')::date::text, true);
 -- A zone where it is between 6:00 and 18:00 whenever the tests run: midnight of
@@ -102,13 +103,13 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$ select public.join_trip('e1000000-0000-0000-0000-000000000004') $$,
+  $$ select public.join_trip('e1000000-0000-0000-0000-000000000004', 600) $$,
   'P0001', 'ALREADY_RIDING',
   'a member rides in one car a day'
 );
 
 select throws_ok(
-  $$ select public.join_trip('e1000000-0000-0000-0000-000000000005') $$,
+  $$ select public.join_trip('e1000000-0000-0000-0000-000000000005', 600) $$,
   'P0001', 'TRIP_PAST',
   'a member does not take a seat on a trip of a past day'
 );
@@ -363,7 +364,7 @@ select throws_ok(
 );
 
 select lives_ok(
-  $$ select public.join_trip('e1000000-0000-0000-0000-000000000004') $$,
+  $$ select public.join_trip('e1000000-0000-0000-0000-000000000004', 600) $$,
   'a passenger of a cancelled trip takes a seat in another car that day'
 );
 
@@ -402,9 +403,33 @@ select is_empty(
 );
 
 select throws_ok(
-  $$ select public.join_trip('e1000000-0000-0000-0000-000000000001') $$,
+  $$ select public.join_trip('e1000000-0000-0000-0000-000000000001', 800) $$,
   'P0001', 'TRIP_CANCELLED',
   'nobody takes a seat on a cancelled trip'
+);
+
+-- Alice has moved trip 2 from 800 to 1250 cents since Frank read it.
+select throws_ok(
+  $$ select public.join_trip('e1000000-0000-0000-0000-000000000002', 800) $$,
+  'P0001', 'PRICE_CHANGED',
+  'a passenger does not get in at a price that has changed since they saw it'
+);
+
+select throws_ok(
+  $$ select public.join_trip('e1000000-0000-0000-0000-000000000002', null) $$,
+  'P0001', 'PRICE_CHANGED',
+  'a passenger does not get in without the price they saw'
+);
+
+select is(
+  (select count(*) from trip_member where tmb_trip_id = 'e1000000-0000-0000-0000-000000000002'),
+  0::bigint,
+  'a refused price leaves nobody aboard'
+);
+
+select lives_ok(
+  $$ select public.join_trip('e1000000-0000-0000-0000-000000000002', 1250) $$,
+  'a passenger gets in at the price that counts'
 );
 
 select throws_ok(
@@ -446,6 +471,11 @@ select isnt(
   (select trp_cancelled_at from trip where trp_id = 'e1000000-0000-0000-0000-000000000001'),
   null,
   'a cancelled trip keeps the time it was cancelled at'
+);
+
+select hasnt_function(
+  'public', 'join_trip', array['uuid'],
+  'no join_trip is left that takes a seat without the price seen'
 );
 
 select * from finish();

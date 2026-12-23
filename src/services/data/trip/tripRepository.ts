@@ -27,11 +27,11 @@ export const createTripRepository = (params: TripRepositoryParams): TripReposito
       serverErrors,
     }).andThen(toTrips);
 
-  const join: TripRepository['join'] = (tripId) =>
+  const join: TripRepository['join'] = (tripId, priceCents) =>
     callRpc({
       supabaseService,
       name: TripRpc.JOIN,
-      args: { p_trip_id: tripId },
+      args: { p_trip_id: tripId, p_price_cents: priceCents },
       schema: voidResponseSchema,
       serverErrors,
     }).map(() => undefined);

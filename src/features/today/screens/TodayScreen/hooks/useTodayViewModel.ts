@@ -49,8 +49,9 @@ export const useTodayViewModel = (params: TodayViewModelParams): TodayViewModel 
   // The message of the action tapped last, once it failed.
   const lastAction = join.submittedAt >= leave.submittedAt ? join : leave;
   const actionError = lastAction.error === null ? null : toActionErrorMessage(lastAction.error);
-  const pendingAction = join.isPending ? join : leave;
-  const pendingTripId = pendingAction.isPending ? (pendingAction.variables ?? null) : null;
+  const joiningTripId = join.isPending ? join.variables.tripId : null;
+  const leavingTripId = leave.isPending ? leave.variables : null;
+  const pendingTripId = joiningTripId ?? leavingTripId;
 
   const findTrip = (tripId: string) => trips.data?.find((trip) => trip.id === tripId);
 
@@ -64,10 +65,11 @@ export const useTodayViewModel = (params: TodayViewModelParams): TodayViewModel 
       .catch(() => undefined);
   };
 
+  // The price goes along: it is the one on the card the user has just tapped.
   const handleJoin = (tripId: string) => {
     const trip = findTrip(tripId);
     if (trip !== undefined) {
-      join.mutate(trip.id);
+      join.mutate({ tripId: trip.id, priceCents: trip.priceCents });
     }
   };
 
