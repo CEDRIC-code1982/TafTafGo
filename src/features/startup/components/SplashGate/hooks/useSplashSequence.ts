@@ -33,15 +33,17 @@ interface SplashSequence {
 /**
  * Order of the launch: the scene plays once, its last picture holds until the app is ready, then
  * the splash fades while the first screen rises into place. With reduced motion, the first picture
- * holds until the app is ready, then fades: nothing moves.
+ * holds until the app is ready, then fades: nothing moves. When the splash has already played, it
+ * is over from the start and the first screen is in place.
  */
-export const useSplashSequence = (isAppReady: boolean): SplashSequence => {
+export const useSplashSequence = (isAppReady: boolean, hasPlayed: boolean): SplashSequence => {
   const isMotionReduced = useReducedMotion();
+  const isRevealSkipped = isMotionReduced || hasPlayed;
   const sceneClock = useSharedValue(0);
-  const revealClock = useSharedValue(isMotionReduced ? LAUNCH_REVEAL_DURATION_MS : 0);
+  const revealClock = useSharedValue(isRevealSkipped ? LAUNCH_REVEAL_DURATION_MS : 0);
   const splashOpacity = useSharedValue(1);
   const [isSceneOver, setIsSceneOver] = useState(false);
-  const [isOver, setIsOver] = useState(false);
+  const [isOver, setIsOver] = useState(hasPlayed);
   const isOpening = isSceneOver && isAppReady;
 
   // Reduced motion is handled here, by choosing what plays: ReduceMotion.Never keeps Reanimated

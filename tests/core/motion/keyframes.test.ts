@@ -9,7 +9,16 @@ const TRACK: readonly Keyframe[] = [
   [400, -10],
 ];
 
+const { isWorkletFunction } = jest.requireActual('react-native-worklets/src/workletFunction');
+
 describe('sampleKeyframes', () => {
+  // Every animated style calls it on the UI thread, which can only call worklets: without the
+  // directive the app would crash at launch, and nothing else here would tell.
+  it('is a worklet', () => {
+    expect(isWorkletFunction(sampleKeyframes)).toBe(true);
+    expect(isWorkletFunction(linear)).toBe(false);
+  });
+
   it('holds the first value before the track', () => {
     expect(sampleKeyframes(-50, TRACK, linear)).toBe(0);
     expect(sampleKeyframes(100, TRACK, linear)).toBe(0);

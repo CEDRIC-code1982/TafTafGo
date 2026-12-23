@@ -45,7 +45,7 @@ export const LaunchReveal = (props: LaunchRevealProps) => {
     const progress = sampleKeyframes(clock.get() - delayMs, HIDDEN_TO_SHOWN, RISE_EASING);
 
     return { opacity: progress, transform: [{ translateY: (1 - progress) * RISE_DISTANCE }] };
-  }, [clock, delayMs]);
+  });
 
   return <Animated.View style={[props.style, animatedStyle]}>{props.children}</Animated.View>;
 };

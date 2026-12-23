@@ -21,6 +21,14 @@ const hideNativeSplash = () => {
   SplashScreen.hideAsync().catch(() => undefined);
 };
 
+// Outlives App, as the process does: Android can recreate the activity, hence App, without a
+// cold start.
+let hasSplashPlayed = false;
+
+const rememberSplash = () => {
+  hasSplashPlayed = true;
+};
+
 export const App = () => {
   const areFontsReady = useThemeFonts();
   const [isNavigationReady, setIsNavigationReady] = useState(false);
@@ -39,7 +47,12 @@ export const App = () => {
   return bootstrapResult.match(
     (context) => (
       <StateProvider services={context.services}>
-        <SplashGate isAppReady={isNavigationReady} onSplashShown={hideNativeSplash}>
+        <SplashGate
+          hasPlayed={hasSplashPlayed}
+          isAppReady={isNavigationReady}
+          onSplashOver={rememberSplash}
+          onSplashShown={hideNativeSplash}
+        >
           <RootNavigation onReady={() => setIsNavigationReady(true)} />
         </SplashGate>
       </StateProvider>

@@ -5,10 +5,7 @@ import type { SharedValue } from 'react-native-reanimated';
 import appConfig from '../../../../../../../app.json';
 import { SplashScene } from '@/features/startup/components/SplashGate/components/SplashScene';
 import { MARK_SIZE } from '@/features/startup/components/SplashGate/components/SplashScene/styles';
-import {
-  DASH_DELAYS_MS,
-  SCENE_DURATION_MS,
-} from '@/features/startup/components/SplashGate/components/SplashScene/timeline';
+import { SCENE_DURATION_MS } from '@/features/startup/components/SplashGate/components/SplashScene/timeline';
 
 type TestNode = ReturnType<typeof screen.getByTestId>;
 
@@ -85,19 +82,49 @@ describe('SplashScene', () => {
     expect(beats.map((beat) => beat.opacity)).toEqual([0, 0, 0]);
   });
 
-  it('bounces the dashes one after the other', async () => {
-    const topOfTheJump = 416;
+  // The times below are those of the design, written out: read from the code, they would follow
+  // any mistake made there.
+  it.each([
+    [0, 416],
+    [1, 566],
+    [2, 716],
+  ])('has dash %i at the top of its jump at %i ms', async (index, time) => {
+    const { dashes } = await renderSceneAt(time);
 
-    for (const [index, delayMs] of DASH_DELAYS_MS.entries()) {
-      const { dashes } = await renderSceneAt(topOfTheJump + delayMs);
+    expect(dashes[index]?.transform).toEqual([
+      { translateX: 0 },
+      { translateY: -24 },
+      { scaleX: 0.85 },
+      { scaleY: 1.2 },
+    ]);
+  });
 
-      expect(dashes[index]?.transform).toEqual([
-        { translateX: 0 },
-        { translateY: -24 },
-        { scaleX: 0.85 },
-        { scaleY: 1.2 },
-      ]);
-    }
+  it('bounces the dashes one after the other, not together', async () => {
+    const { dashes } = await renderSceneAt(416);
+
+    // The second one is still squashed on the ground, about to jump; the third has not moved.
+    expect(dashes[1]?.transform).toContainEqual({ translateY: 0 });
+    expect(dashes[2]?.transform).toEqual(AT_REST);
+  });
+
+  it('says the name at the pace of the dashes', async () => {
+    const first = await renderSceneAt(416);
+    const second = await renderSceneAt(566);
+    const last = await renderSceneAt(746);
+
+    expect(first.beats.map((beat) => beat.opacity === 1)).toEqual([true, false, false]);
+    expect(second.beats.map((beat) => beat.opacity === 1)).toEqual([true, true, false]);
+    expect(last.beats.map((beat) => beat.opacity)).toEqual([1, 1, 1]);
+    expect(screen.getAllByText('Taf')).toHaveLength(2);
+    expect(screen.getAllByText('Go')).toHaveLength(1);
+  });
+
+  it('grows the disc only once the arrow head has shot off', async () => {
+    const before = await renderSceneAt(1056);
+    const after = await renderSceneAt(1408);
+
+    expect(before.disc.transform).toEqual([{ scale: 0 }]);
+    expect(after.disc.transform).toEqual([{ scale: 1 }]);
   });
 
   it('steps the arrow head back, then shoots it off', async () => {
