@@ -5,6 +5,8 @@ export const TripChangeKind = {
   PROPOSED: 'proposed',
   UPDATED: 'updated',
   CANCELLED: 'cancelled',
+  VALIDATED: 'validated',
+  CORRECTED: 'corrected',
 } as const;
 export type TripChangeKind = (typeof TripChangeKind)[keyof typeof TripChangeKind];
 

@@ -13,6 +13,7 @@ import {
   useUpdateTrip,
 } from '../../../../../state';
 import { TripChangeKind, type TripChange } from '../../../../../types/tripChange';
+import { hasLeft } from '../../../helper';
 import {
   areTimesChanged,
   toDayOptions,
@@ -49,6 +50,8 @@ export const useProposeTripViewModel = (
   params: ProposeTripViewModelParams,
 ): ProposeTripViewModel => {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  // Read once: a departure that passes while the form is open must not blank it.
+  const [openedAt] = useState(() => Date.now());
   const today = useToday(timeZone);
   const myGroups = useMyGroups();
   const proposeTrip = useProposeTrip();
@@ -77,9 +80,11 @@ export const useProposeTripViewModel = (
 
   // The trips are loaded again before a change settles: the form stays as it was sent until then,
   // instead of turning into another one while the screen closes.
+  // A trip that has left is validated, not changed: the form then stays blank, and the server
+  // refuses a second trip that day.
   const form: Partial<SentForm> = sentForm ?? {
     date: openDate,
-    trip: myTrips.find((trip) => trip.date === openDate),
+    trip: myTrips.find((trip) => trip.date === openDate && !hasLeft(trip, openedAt)),
   };
   const selectedDate = form.date;
   const editedTrip = form.trip;

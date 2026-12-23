@@ -2,17 +2,21 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { isValidElement, type ComponentProps } from 'react';
 import type { RefreshControlProps } from 'react-native';
 
+import { AFTER_DEPARTURE, BEFORE_DEPARTURE } from '../../../../utils/deviceTime';
 import { aParticipant, aTripOverview } from '../../../../utils/tripFixtures';
-import { toTodayContent } from '@/features/today/screens/TodayScreen/helper';
+import { toRecentSection, toTodayContent } from '@/features/today/screens/TodayScreen/helper';
 import { TodayView } from '@/features/today/screens/TodayScreen/TodayView';
 import { ScreenStatus } from '@/types/screenState';
-import { DomainErrorCode, toGroupId, toTripId } from '@taftafgo/domain/types';
+import { DomainErrorCode, toGroupId, toTripId, type TripOverview } from '@taftafgo/domain/types';
 
 type TodayViewProps = ComponentProps<typeof TodayView>;
 
+const toContent = (trips: TripOverview[]) => toTodayContent(trips, BEFORE_DEPARTURE);
+
 const aViewModel = (overrides: Partial<TodayViewProps> = {}): TodayViewProps => ({
   dayLabel: 'Vendredi 18 décembre',
-  state: { status: ScreenStatus.READY, data: toTodayContent([aTripOverview()]) },
+  state: { status: ScreenStatus.READY, data: toContent([aTripOverview()]) },
+  recentSection: null,
   actionError: null,
   confirmation: null,
   pendingTripId: null,
@@ -21,6 +25,7 @@ const aViewModel = (overrides: Partial<TodayViewProps> = {}): TodayViewProps => 
   onJoin: jest.fn(),
   onLeave: jest.fn(),
   onEdit: jest.fn(),
+  onValidate: jest.fn(),
   onPropose: jest.fn(),
   onDismissConfirmation: jest.fn(),
   ...overrides,
@@ -82,13 +87,34 @@ describe('TodayView', () => {
   it('opens the trip the user drives', async () => {
     const trip = aTripOverview({ driver: aParticipant('me', 'Sam', true), isMeAboard: true });
     const viewModel = aViewModel({
-      state: { status: ScreenStatus.READY, data: toTodayContent([trip]) },
+      state: { status: ScreenStatus.READY, data: toContent([trip]) },
     });
     await render(<TodayView {...viewModel} />);
 
     await fireEvent.press(screen.getByTestId('today.trip_trip-1.edit_button'));
 
     expect(viewModel.onEdit).toHaveBeenCalledWith('trip-1');
+  });
+
+  it('keeps the last trips under a day without cars, and opens the one to validate', async () => {
+    const trip = aTripOverview({ driver: aParticipant('me', 'Sam', true), isMeAboard: true });
+    const viewModel = aViewModel({
+      state: { status: ScreenStatus.EMPTY },
+      recentSection: toRecentSection([trip], AFTER_DEPARTURE),
+    });
+    await render(<TodayView {...viewModel} />);
+
+    expect(screen.getByTestId('today.empty')).toBeTruthy();
+    expect(screen.getByTestId('today.section_recent')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('today.trip_trip-1.validate_button'));
+
+    expect(viewModel.onValidate).toHaveBeenCalledWith('trip-1');
+  });
+
+  it('has no section for the last trips when there are none', async () => {
+    await render(<TodayView {...aViewModel()} />);
+
+    expect(screen.queryByTestId('today.section_recent')).toBeNull();
   });
 
   it('shows the cars of the day and gets the user in a car', async () => {
@@ -104,7 +130,7 @@ describe('TodayView', () => {
   it('gets the user out of their car', async () => {
     const trip = aTripOverview({ isMeAboard: true, freeSeats: 2 });
     const viewModel = aViewModel({
-      state: { status: ScreenStatus.READY, data: toTodayContent([trip]) },
+      state: { status: ScreenStatus.READY, data: toContent([trip]) },
     });
     await render(<TodayView {...viewModel} />);
 
@@ -119,7 +145,7 @@ describe('TodayView', () => {
       groupId: toGroupId('group-2')._unsafeUnwrap(),
       groupName: 'Les Couche-tard',
     });
-    const data = toTodayContent([aTripOverview(), otherTrip]);
+    const data = toContent([aTripOverview(), otherTrip]);
     await render(
       <TodayView
         {...aViewModel({ pendingTripId: 'trip-2', state: { status: ScreenStatus.READY, data } })}

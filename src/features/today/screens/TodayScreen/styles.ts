@@ -55,13 +55,6 @@ export const getStyles = (theme: Theme) =>
     listContainer: {
       gap: theme.space[5],
     },
-    sectionContainer: {
-      gap: theme.space[3],
-    },
-    sectionTitle: {
-      ...theme.typography.eyebrow,
-      color: theme.color.inkMuted,
-    },
     emptyContainer: {
       gap: theme.space[2],
       paddingVertical: theme.space[6],

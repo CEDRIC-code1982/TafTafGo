@@ -2,8 +2,8 @@ import { Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { getStyles } from './styles';
-import { useTheme } from '../../../../../../core/theme';
-import { FR } from '../../../../../../locales';
+import { useTheme } from '../../../../core/theme';
+import { FR } from '../../../../locales';
 
 const CLOSE_ICON_SIZE = 20;
 
@@ -11,6 +11,8 @@ interface FormHeaderProps {
   title: string;
   /** Scope of the screen: the button is `<scope>.close_button`. */
   scope: string;
+  /** A short line above the title, e.g. the day the form is about. */
+  overline?: string;
   onClose: () => void;
 }
 
@@ -21,9 +23,16 @@ export const FormHeader = (props: FormHeaderProps) => {
 
   return (
     <View style={styles.container}>
-      <Text accessibilityRole="header" style={styles.title} testID={`${props.scope}.title`}>
-        {props.title}
-      </Text>
+      <View style={styles.titleContainer}>
+        {props.overline !== undefined && (
+          <Text style={styles.overline} testID={`${props.scope}.overline`}>
+            {props.overline}
+          </Text>
+        )}
+        <Text accessibilityRole="header" style={styles.title} testID={`${props.scope}.title`}>
+          {props.title}
+        </Text>
+      </View>
       <Pressable
         accessibilityLabel={FR.proposeTrip.close}
         accessibilityRole="button"

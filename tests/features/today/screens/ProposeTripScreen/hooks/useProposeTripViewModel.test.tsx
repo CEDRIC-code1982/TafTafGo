@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { err, errAsync, ok, okAsync } from 'neverthrow';
 
+import { BEFORE_DEPARTURE, setDeviceTime } from '../../../../../utils/deviceTime';
 import { aLocalDate, createAccountStateWrapper } from '../../../../../utils/fakeServices';
 import { aMoney, aParticipant, aTripOverview } from '../../../../../utils/tripFixtures';
 import { useProposeTripViewModel } from '@/features/today/screens/ProposeTripScreen/hooks/useProposeTripViewModel';
@@ -63,6 +64,14 @@ const renderViewModel = async (
 
   return { ...accountWrapper, onDone, result: rendered.result };
 };
+
+beforeEach(() => {
+  setDeviceTime(BEFORE_DEPARTURE);
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 describe('useProposeTripViewModel', () => {
   it('starts on today, at 08:00 and 18:00, with 3 seats and no price', async () => {

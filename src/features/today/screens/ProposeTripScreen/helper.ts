@@ -266,6 +266,8 @@ export const toEditErrorMessage = (error: TripError | null): string | null => {
       return FR.editTrip.departurePast;
     case TripErrorCode.PASSENGER_JOINED:
       return FR.editTrip.passengerJoined;
+    case TripErrorCode.TRIP_VALIDATED:
+      return FR.editTrip.tripValidated;
     case DomainErrorCode.FORBIDDEN:
       return FR.editTrip.forbidden;
     case DomainErrorCode.OFFLINE:

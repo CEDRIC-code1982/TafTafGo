@@ -4,9 +4,11 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { err, ok, okAsync } from 'neverthrow';
 import { Alert } from 'react-native';
 
+import { AFTER_DEPARTURE, BEFORE_DEPARTURE, setDeviceTime } from '../../../../utils/deviceTime';
 import { createAccountStateWrapper } from '../../../../utils/fakeServices';
 import { aMoney, aParticipant, aTripOverview } from '../../../../utils/tripFixtures';
 import { ProposeTripScreen } from '@/features/today/screens/ProposeTripScreen';
+import { ValidateTripScreen } from '@/features/today/screens/ValidateTripScreen';
 import { TabNavigation } from '@/navigation/TabNavigation';
 import type { RootStackParamList } from '@/navigation/types';
 import { DomainErrorCode, MemberRole, toGroupId, toTripId } from '@taftafgo/domain/types';
@@ -19,12 +21,17 @@ const renderTodayStack = async (wrapper: ReturnType<typeof createAccountStateWra
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen component={TabNavigation} name="Tabs" />
         <Stack.Screen component={ProposeTripScreen} name="ProposeTrip" />
+        <Stack.Screen component={ValidateTripScreen} name="ValidateTrip" />
       </Stack.Navigator>
     </NavigationContainer>,
     { wrapper },
   );
 
 describe('TodayScreen', () => {
+  beforeEach(() => setDeviceTime(BEFORE_DEPARTURE));
+
+  afterEach(() => jest.restoreAllMocks());
+
   it('wires its ViewModel to its view: the cars of the day show up', async () => {
     const { tripService, wrapper } = createAccountStateWrapper();
     tripService.listTrips.mockReturnValue(okAsync([aTripOverview()]));
@@ -75,10 +82,13 @@ describe('TodayScreen', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const { tripService, wrapper } = createAccountStateWrapper();
     const passengers = [aParticipant('claire', 'Claire'), aParticipant('paul', 'Paul')];
-    tripService.listTrips.mockReturnValue(
-      okAsync([
-        aTripOverview({ driver: aParticipant('me', 'Sam', true), isMeAboard: true, passengers }),
-      ]),
+    const trip = aTripOverview({
+      driver: aParticipant('me', 'Sam', true),
+      isMeAboard: true,
+      passengers,
+    });
+    tripService.listTrips.mockImplementation((_from, to) =>
+      okAsync(to >= '2026-12-18' ? [trip] : []),
     );
     tripService.previewFullCar.mockReturnValue(err({ code: DomainErrorCode.UNEXPECTED }));
     tripService.cancelTrip.mockReturnValue(okAsync(undefined));
@@ -105,7 +115,30 @@ describe('TodayScreen', () => {
     );
     expect(tripService.cancelTrip).toHaveBeenCalledWith('trip-1', ['claire', 'paul']);
     expect(screen.queryByTestId('today.trip_trip-1')).toBeNull();
-    alert.mockRestore();
+  });
+
+  it('opens my trip once it has left, and confirms its validation back on the day', async () => {
+    setDeviceTime(AFTER_DEPARTURE);
+    const { tripService, wrapper } = createAccountStateWrapper();
+    const trip = aTripOverview({
+      driver: aParticipant('me', 'Sam', true),
+      isMeAboard: true,
+      passengers: [aParticipant('claire', 'Claire')],
+    });
+    tripService.listTrips.mockImplementation((from) =>
+      okAsync(from === '2026-12-18' ? [trip] : []),
+    );
+    tripService.splitCost.mockReturnValue(err({ code: DomainErrorCode.UNEXPECTED }));
+    tripService.validateTrip.mockReturnValue(okAsync(undefined));
+    await renderTodayStack(wrapper);
+
+    await fireEvent.press(await screen.findByTestId('today.trip_trip-1.validate_button'));
+    await fireEvent.press(await screen.findByTestId('validate_trip.submit_button'));
+
+    expect(await screen.findByTestId('today.confirmation_banner_button')).toHaveTextContent(
+      'Trajet de vendredi 18 décembre validé.',
+    );
+    expect(tripService.validateTrip).toHaveBeenCalledTimes(1);
   });
 
   it('closes « Je conduis » without offering anything', async () => {

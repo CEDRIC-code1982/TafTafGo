@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import type { Theme } from '../../../../../../types/theme';
+import type { Theme } from '../../../../types/theme';
 
 // Measures of design/screens/ProposerTrajet.html.
 const TITLE_FONT_SIZE = 26;
@@ -13,10 +13,18 @@ export const getStyles = (theme: Theme) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      gap: theme.space[3],
+    },
+    titleContainer: {
+      flexShrink: 1,
+      gap: theme.space[1],
+    },
+    overline: {
+      ...theme.typography.label,
+      color: theme.color.primary,
     },
     title: {
       ...theme.typography.titleXl,
-      flexShrink: 1,
       fontSize: TITLE_FONT_SIZE,
       lineHeight: TITLE_LINE_HEIGHT,
       letterSpacing: TITLE_LETTER_SPACING,

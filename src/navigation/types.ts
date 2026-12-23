@@ -1,7 +1,7 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
 import type { TripChange } from '../types/tripChange';
-import type { LocalDate } from '@taftafgo/domain/types';
+import type { LocalDate, TripId } from '@taftafgo/domain/types';
 
 /** Tabs of the app and the params each one takes. */
 export type TabParamList = {
@@ -33,4 +33,9 @@ export type RootStackParamList = {
    * drives on `date`, to change or cancel.
    */
   ProposeTrip: { date?: LocalDate } | undefined;
+  /**
+   * « Qui est vraiment monté ? », shown as a modal over the tabs: the driver says who rode in the
+   * trip `tripId` of `date`, or corrects what they said.
+   */
+  ValidateTrip: { tripId: TripId; date: LocalDate };
 };
