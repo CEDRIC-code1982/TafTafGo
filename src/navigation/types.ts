@@ -1,5 +1,6 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
+import type { NewGroup } from '../state';
 import type { TripChange } from '../types/tripChange';
 import type { LocalDate, TripId } from '@taftafgo/domain/types';
 
@@ -10,8 +11,16 @@ export type TabParamList = {
    * just did with their own trip, which the screen confirms.
    */
   Today: { tripChange?: TripChange } | undefined;
-  /** The members of the group and its invitation code. */
-  Group: undefined;
+  /** The members of a group and its invitation code: the group `groupId`, or the first one. */
+  Group: { groupId?: string } | undefined;
+};
+
+/** Screens of the modal that joins or creates another group, and the params each one takes. */
+export type OtherGroupParamList = {
+  JoinOtherGroup: undefined;
+  CreateOtherGroup: undefined;
+  /** The group just created, with its invitation code to share. */
+  OtherGroupCreated: { group: NewGroup };
 };
 
 /** Screens of the root stack and the params each one takes. */
@@ -38,4 +47,6 @@ export type RootStackParamList = {
    * trip `tripId` of `date`, or corrects what they said.
    */
   ValidateTrip: { tripId: TripId; date: LocalDate };
+  /** Joins or creates another group, shown as a modal over the tabs. */
+  OtherGroup: NavigatorScreenParams<OtherGroupParamList> | undefined;
 };

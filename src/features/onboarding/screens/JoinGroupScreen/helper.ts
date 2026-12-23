@@ -44,6 +44,9 @@ export const toGroupErrorMessage = (error: GroupError | null): string | undefine
   if (error.code === GroupErrorCode.ALREADY_MEMBER) {
     return FR.joinGroup.alreadyMember;
   }
+  if (error.code === DomainErrorCode.GROUP_FULL) {
+    return FR.joinGroup.groupFull;
+  }
   if (error.code === DomainErrorCode.OFFLINE) {
     return FR.joinGroup.offline;
   }

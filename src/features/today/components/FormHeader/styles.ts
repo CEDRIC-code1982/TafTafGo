@@ -30,12 +30,4 @@ export const getStyles = (theme: Theme) =>
       letterSpacing: TITLE_LETTER_SPACING,
       color: theme.color.ink,
     },
-    closeButton: {
-      width: theme.size.touchMin,
-      height: theme.size.touchMin,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.color.surfaceSunken,
-    },
   });

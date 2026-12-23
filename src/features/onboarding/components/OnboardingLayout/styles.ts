@@ -22,8 +22,15 @@ export const getStyles = (theme: Theme) =>
     introContainer: {
       gap: theme.space[2],
     },
+    titleContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: theme.space[3],
+    },
     title: {
       ...theme.typography.titleXl,
+      flexShrink: 1,
       color: theme.color.ink,
     },
     text: {

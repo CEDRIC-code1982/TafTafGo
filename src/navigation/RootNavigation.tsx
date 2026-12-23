@@ -1,10 +1,9 @@
 import { NavigationContainer } from '@react-navigation/native';
-import {
-  createNativeStackNavigator,
-  type NativeStackNavigationOptions,
-} from '@react-navigation/native-stack';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { LINKING } from './linking';
+import { OtherGroupNavigation } from './OtherGroupNavigation';
+import { getScreenOptions } from './screenOptions';
 import { TabNavigation } from './TabNavigation';
 import type { RootStackParamList } from './types';
 import { useTheme } from '../core/theme';
@@ -18,14 +17,8 @@ import { JoinGroupScreen } from '../features/onboarding/screens/JoinGroupScreen'
 import { ProposeTripScreen } from '../features/today/screens/ProposeTripScreen';
 import { ValidateTripScreen } from '../features/today/screens/ValidateTripScreen';
 import { AccountSetupStep, useAccountSetup, useSession } from '../state';
-import type { Theme } from '../types/theme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
-
-const getScreenOptions = (theme: Theme): NativeStackNavigationOptions => ({
-  headerShown: false,
-  contentStyle: { backgroundColor: theme.color.surfaceApp },
-});
 
 /** Signed out: sign-in, and the screen its link opens. */
 const SignedOutNavigator = () => {
@@ -74,6 +67,11 @@ const SignedInNavigator = () => {
           <Stack.Screen
             component={ValidateTripScreen}
             name="ValidateTrip"
+            options={{ presentation: 'modal' }}
+          />
+          <Stack.Screen
+            component={OtherGroupNavigation}
+            name="OtherGroup"
             options={{ presentation: 'modal' }}
           />
         </>

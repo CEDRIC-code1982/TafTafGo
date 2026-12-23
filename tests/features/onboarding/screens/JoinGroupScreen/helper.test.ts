@@ -48,6 +48,7 @@ describe('toGroupErrorMessage', () => {
     expect(toGroupErrorMessage({ code: GroupErrorCode.ALREADY_MEMBER })).toBe(
       FR.joinGroup.alreadyMember,
     );
+    expect(toGroupErrorMessage({ code: DomainErrorCode.GROUP_FULL })).toBe(FR.joinGroup.groupFull);
     expect(toGroupErrorMessage({ code: DomainErrorCode.OFFLINE })).toBe(FR.joinGroup.offline);
     expect(toGroupErrorMessage({ code: DomainErrorCode.UNEXPECTED })).toBe(FR.joinGroup.unexpected);
   });

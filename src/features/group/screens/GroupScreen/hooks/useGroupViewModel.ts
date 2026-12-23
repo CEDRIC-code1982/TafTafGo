@@ -18,14 +18,13 @@ import type { GroupError } from '@taftafgo/domain/types';
 
 /**
  * Logic of the screen of a group: its members, the code to invite colleagues, which its admin can
- * replace, and signing out. Someone in several groups picks the one to show.
+ * replace, and signing out. `selectedGroupId` is the group to show for someone in several.
  */
-export const useGroupViewModel = (): GroupViewModel => {
-  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+export const useGroupViewModel = (selectedGroupId?: string): GroupViewModel => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const currentTime = useCurrentTime();
   const myGroups = useMyGroups();
-  // The first group stands in for one the user has just left.
+  // The first group stands in for no choice yet, or for a group the user has just left.
   const groups = myGroups.data ?? [];
   const group = groups.find((g) => g.id === selectedGroupId) ?? groups[0];
   const details = useGroupDetails(group?.id);
@@ -99,7 +98,6 @@ export const useGroupViewModel = (): GroupViewModel => {
     isRefreshing,
     isSigningOut: signOut.isPending,
     onRefresh: handleRefresh,
-    onSelectGroup: setSelectedGroupId,
     onShare: handleShare,
     onRenew: handleRenew,
     onSignOut: () => signOut.mutate(),

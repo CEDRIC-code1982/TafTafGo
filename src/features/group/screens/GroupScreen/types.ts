@@ -41,7 +41,6 @@ export interface GroupViewModel {
   isRefreshing: boolean;
   isSigningOut: boolean;
   onRefresh: () => void;
-  onSelectGroup: (groupId: string) => void;
   onShare: () => void;
   /** Creates a new code; the previous one stops working at once. */
   onRenew: () => void;

@@ -40,18 +40,27 @@ const SECOND_DETAILS = aGroupDetails({
   members: [aGroupMember('lea-2', 'Léa', { isMe: true })],
 });
 
-/** The ViewModel for the member of these groups, before anything has loaded. */
+interface SelectionProps {
+  groupId?: string;
+}
+
+/**
+ * The ViewModel for the member of these groups, before anything has loaded. `rerender` changes the
+ * group the route asks for.
+ */
 const renderViewModel = async (groups: MyGroup[], details: GroupDetails = aGroupDetails()) => {
   const accountWrapper = createAccountStateWrapper();
   accountWrapper.groupService.listMyGroups.mockReturnValue(okAsync(groups));
   accountWrapper.groupService.getGroupDetails.mockImplementation((groupId) =>
     okAsync(groupId === SECOND_GROUP.id ? SECOND_DETAILS : details),
   );
-  const { result } = await renderHook(() => useGroupViewModel(), {
-    wrapper: accountWrapper.wrapper,
-  });
+  const initialProps: SelectionProps = {};
+  const { rerender, result } = await renderHook(
+    (props: SelectionProps) => useGroupViewModel(props.groupId),
+    { initialProps, wrapper: accountWrapper.wrapper },
+  );
 
-  return { ...accountWrapper, result };
+  return { ...accountWrapper, rerender, result };
 };
 
 /** The same, once the group shows. */
@@ -130,19 +139,26 @@ describe('useGroupViewModel', () => {
   });
 
   it('switches to another group', async () => {
-    const { result } = await renderReadyViewModel([FIRST_GROUP, SECOND_GROUP]);
+    const { rerender, result } = await renderReadyViewModel([FIRST_GROUP, SECOND_GROUP]);
     expect(result.current.groups).toEqual([
       { id: 'group-1', name: 'Les Lève-tôt', isSelected: true },
       { id: 'group-2', name: 'Les Couche-tard', isSelected: false },
     ]);
 
-    await act(async () => {
-      result.current.onSelectGroup('group-2');
-    });
+    await rerender({ groupId: 'group-2' });
 
     await waitFor(() => expect(result.current.subtitle).toBe('1 membre'));
     expect(result.current.title).toBe('Les Couche-tard');
     expect(result.current.groups.map((group) => group.isSelected)).toEqual([false, true]);
+  });
+
+  it('shows the first group in place of one the user is not in', async () => {
+    const { rerender, result } = await renderReadyViewModel([FIRST_GROUP, SECOND_GROUP]);
+
+    await rerender({ groupId: 'group-3' });
+
+    expect(result.current.title).toBe('Les Lève-tôt');
+    expect(result.current.groups.map((group) => group.isSelected)).toEqual([true, false]);
   });
 
   it('shares the code with the name of the group', async () => {
@@ -205,7 +221,10 @@ describe('useGroupViewModel', () => {
   });
 
   it('spins only on the group whose code is being created', async () => {
-    const { groupService, result } = await renderReadyViewModel([FIRST_GROUP, SECOND_GROUP]);
+    const { groupService, rerender, result } = await renderReadyViewModel([
+      FIRST_GROUP,
+      SECOND_GROUP,
+    ]);
     groupService.regenerateInvitation.mockReturnValue(
       new ResultAsync<Invitation, GroupError>(new Promise(() => undefined)),
     );
@@ -214,15 +233,16 @@ describe('useGroupViewModel', () => {
       result.current.onRenew();
     });
     await waitFor(() => expect(result.current.isRenewing).toBe(true));
-    await act(async () => {
-      result.current.onSelectGroup('group-2');
-    });
+    await rerender({ groupId: 'group-2' });
 
     expect(result.current.isRenewing).toBe(false);
   });
 
   it('explains a refusal on its own group, until the next refresh', async () => {
-    const { groupService, result } = await renderReadyViewModel([FIRST_GROUP, SECOND_GROUP]);
+    const { groupService, rerender, result } = await renderReadyViewModel([
+      FIRST_GROUP,
+      SECOND_GROUP,
+    ]);
     groupService.regenerateInvitation.mockReturnValue(errAsync({ code: GroupErrorCode.NOT_ADMIN }));
     const message = 'Seul l’admin du groupe peut créer un nouveau code.';
 
@@ -230,13 +250,9 @@ describe('useGroupViewModel', () => {
       result.current.onRenew();
     });
     await waitFor(() => expect(result.current.actionError).toBe(message));
-    await act(async () => {
-      result.current.onSelectGroup('group-2');
-    });
+    await rerender({ groupId: 'group-2' });
     expect(result.current.actionError).toBeNull();
-    await act(async () => {
-      result.current.onSelectGroup('group-1');
-    });
+    await rerender({ groupId: 'group-1' });
     expect(result.current.actionError).toBe(message);
 
     await act(async () => {

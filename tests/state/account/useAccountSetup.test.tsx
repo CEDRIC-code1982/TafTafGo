@@ -73,6 +73,37 @@ describe('useAccountSetup', () => {
     expect(steps).not.toContain(AccountSetupStep.READY);
   });
 
+  it('stays on the app while another group is created', async () => {
+    const { groupService, wrapper } = createAccountStateWrapper();
+    groupService.listMyGroups.mockReturnValue(okAsync(MY_GROUPS));
+    groupService.createGroup.mockReturnValue(
+      okAsync({
+        groupId: toGroupId('group-2')._unsafeUnwrap(),
+        invitation: { code: 'ABCD2345', expiresAt: '2026-12-30' },
+      }),
+    );
+    const steps: AccountSetupStep[] = [];
+
+    const { result } = await renderHook(
+      () => {
+        const value = {
+          setup: useAccountSetup(),
+          create: useCreateGroup({ isOtherGroup: true }),
+        };
+        steps.push(value.setup.step);
+
+        return value;
+      },
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.setup.step).toBe(AccountSetupStep.READY));
+    await act(() => result.current.create.mutateAsync('Les Couche-tard'));
+
+    await waitFor(() => expect(result.current.create.isSuccess).toBe(true));
+    expect(result.current.setup.step).toBe(AccountSetupStep.READY);
+    expect(steps).not.toContain(AccountSetupStep.GROUP_CREATED);
+  });
+
   it('gives an error to retry when nothing was ever loaded', async () => {
     const { profileService, wrapper } = createAccountStateWrapper();
     profileService.getMyProfile.mockReturnValue(errAsync({ code: DomainErrorCode.OFFLINE }));

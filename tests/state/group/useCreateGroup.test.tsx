@@ -43,6 +43,26 @@ describe('useCreateGroup and useCreatedGroup', () => {
     );
   });
 
+  it('keeps nothing for the first steps when it is another group', async () => {
+    const { groupService, wrapper } = createAccountStateWrapper();
+    groupService.createGroup.mockReturnValue(okAsync(CREATED_GROUP));
+
+    const { result } = await renderHook(
+      () => ({
+        create: useCreateGroup({ isOtherGroup: true }),
+        created: useCreatedGroup(),
+        groups: useMyGroups(),
+      }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.groups.data).toEqual([]));
+    await act(() => result.current.create.mutateAsync('Les Couche-tard'));
+
+    await waitFor(() => expect(result.current.create.isSuccess).toBe(true));
+    expect(groupService.listMyGroups).toHaveBeenCalledTimes(2);
+    expect(result.current.created.createdGroup).toBeNull();
+  });
+
   it('forgets the created group once dismissed', async () => {
     const { groupService, wrapper } = createAccountStateWrapper();
     groupService.createGroup.mockReturnValue(okAsync(CREATED_GROUP));

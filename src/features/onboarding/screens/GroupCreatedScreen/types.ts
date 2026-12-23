@@ -8,10 +8,9 @@ export interface GroupCreatedContent {
   expiryLabel: string;
 }
 
-/** What useGroupCreatedViewModel hands to GroupCreatedView: the code to share and the actions. */
+/** What useGroupCreatedViewModel hands to GroupCreatedView: the code to share, and sharing it. */
 export interface GroupCreatedViewModel {
   /** The group just created, or null once it is dismissed. */
   content: GroupCreatedContent | null;
   onShare: () => void;
-  onContinue: () => void;
 }

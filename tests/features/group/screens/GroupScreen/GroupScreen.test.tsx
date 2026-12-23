@@ -1,3 +1,5 @@
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { NavigationContainer } from '@react-navigation/native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { okAsync } from 'neverthrow';
 import { Alert } from 'react-native';
@@ -5,7 +7,19 @@ import { Alert } from 'react-native';
 import { createAccountStateWrapper } from '../../../../utils/fakeServices';
 import { aGroupDetailsForAdmin } from '../../../../utils/groupFixtures';
 import { GroupScreen } from '@/features/group/screens/GroupScreen';
+import type { TabParamList } from '@/navigation/types';
 import { MemberRole } from '@taftafgo/domain/types';
+
+const Tab = createBottomTabNavigator<TabParamList>();
+
+/** The screen in a tab, which gives it its navigation and its route. */
+const GroupTab = () => (
+  <NavigationContainer>
+    <Tab.Navigator>
+      <Tab.Screen component={GroupScreen} name="Group" />
+    </Tab.Navigator>
+  </NavigationContainer>
+);
 
 /** The screen of the group Léa administers, once she asked to replace its code. */
 const renderAndAskToReplace = async () => {
@@ -19,7 +33,7 @@ const renderAndAskToReplace = async () => {
   groupService.regenerateInvitation.mockReturnValue(
     okAsync({ code: 'EFGH6789', expiresAt: '2099-02-01T12:00:00Z' }),
   );
-  await render(<GroupScreen />, { wrapper });
+  await render(<GroupTab />, { wrapper });
   await fireEvent.press(await screen.findByTestId('group.replace_button'));
 
   return { buttons: alert.mock.calls[0]?.[2] ?? [], details, groupService };
