@@ -30,6 +30,24 @@ describe('Field', () => {
     expect(screen.queryByText('Un lien valable 15 minutes.')).toBeNull();
   });
 
+  it('leaves the case alone by default', async () => {
+    await renderField();
+
+    expect(screen.getByTestId('sign_in.email_input')).toHaveProp('autoCapitalize', 'none');
+  });
+
+  it('capitalises when asked to', async () => {
+    await renderField({ autoCapitalize: 'words' });
+
+    expect(screen.getByTestId('sign_in.email_input')).toHaveProp('autoCapitalize', 'words');
+  });
+
+  it('shows a code large and centered', async () => {
+    await renderField({ isCode: true });
+
+    expect(screen.getByTestId('sign_in.email_input')).toHaveStyle({ textAlign: 'center' });
+  });
+
   it('caps the length of the input when asked to', async () => {
     await renderField({ maxLength: 6 });
 

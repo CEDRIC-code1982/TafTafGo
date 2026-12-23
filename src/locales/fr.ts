@@ -48,6 +48,64 @@ export const FR = {
   account: {
     signOut: 'Me déconnecter',
   },
+  firstName: {
+    title: 'Comment t’appelles-tu ?',
+    text: 'Tes collègues te verront sous ce prénom dans le groupe et sur les trajets.',
+    label: 'Ton prénom',
+    submit: 'Continuer',
+    required: 'Indique ton prénom.',
+    tooLong: (max: number) => `Ton prénom tient en ${max} caractères au plus.`,
+    invalid: 'Ce prénom ne passe pas. Vérifie-le puis réessaie.',
+    offline: 'Pas de réseau : réessaie une fois connecté.',
+    unexpected: 'L’enregistrement a échoué. Réessaie dans un instant.',
+  },
+  joinGroup: {
+    title: 'Rejoins ton équipage',
+    text: 'Entre le code qu’un collègue t’a partagé.',
+    codeLabel: 'Code d’invitation',
+    found: 'Groupe trouvé',
+    members: (firstNames: readonly string[], othersCount: number) => {
+      if (othersCount === 0) {
+        return firstNames.join(', ');
+      }
+      const others = othersCount === 1 ? '1 autre' : `${othersCount} autres`;
+
+      return `${firstNames.join(', ')} et ${others}`;
+    },
+    join: 'Rejoindre le groupe',
+    or: 'ou',
+    create: 'Créer un nouveau groupe',
+    createHelp: 'Tu en deviens l’admin et tu reçois un code à partager sur WhatsApp ou Teams.',
+    invalidCode:
+      'Ce code ne mène à aucun groupe. Vérifie-le auprès de ton collègue : un code expire au bout de 7 jours.',
+    tooManyAttempts: (minutes: number) => `Trop de codes erronés : réessaie dans ${minutes} min.`,
+    alreadyMember: 'Tu fais déjà partie de ce groupe.',
+    offline: 'Pas de réseau : réessaie une fois connecté.',
+    unexpected: 'La vérification a échoué. Réessaie dans un instant.',
+  },
+  createGroup: {
+    title: 'Crée ton groupe',
+    text: 'Donne-lui un nom que tes collègues reconnaîtront.',
+    label: 'Nom du groupe',
+    submit: 'Créer le groupe',
+    back: 'J’ai un code d’invitation',
+    required: 'Indique le nom du groupe.',
+    tooLong: (max: number) => `Le nom tient en ${max} caractères au plus.`,
+    invalid: 'Ce nom ne passe pas. Vérifie-le puis réessaie.',
+    limitReached: 'Tu administres déjà 5 groupes, le maximum.',
+    offline: 'Pas de réseau : réessaie une fois connecté.',
+    unexpected: 'La création a échoué. Réessaie dans un instant.',
+  },
+  groupCreated: {
+    title: 'Ton groupe est prêt',
+    text: (name: string) => `Partage ce code pour que tes collègues rejoignent « ${name} ».`,
+    codeLabel: 'Code d’invitation',
+    expiry: (date: string) => `Valable jusqu’au ${date}.`,
+    share: 'Partager le code',
+    shareMessage: (name: string, code: string) =>
+      `Rejoins « ${name} » sur TafTafGo avec le code ${code}.`,
+    next: 'Continuer',
+  },
   startup: {
     configErrorTitle: 'Configuration invalide',
     configErrorHint:

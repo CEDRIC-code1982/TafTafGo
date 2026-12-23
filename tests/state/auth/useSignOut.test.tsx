@@ -20,11 +20,17 @@ describe('useSignOut', () => {
     const { result } = await renderHook(() => useSessionAndSignOut(), { wrapper });
     await waitFor(() => expect(result.current.session.data).toEqual(aSession()));
     result.current.queryClient.setQueryData(['groups'], ['group-1']);
+    result.current.queryClient.getMutationCache().build(result.current.queryClient, {
+      mutationKey: ['createGroup'],
+    });
 
     await act(() => result.current.signOut.mutateAsync());
 
     expect(authService.signOut).toHaveBeenCalled();
     expect(result.current.queryClient.getQueryData(['groups'])).toBeUndefined();
+    expect(
+      result.current.queryClient.getMutationCache().findAll({ mutationKey: ['createGroup'] }),
+    ).toEqual([]);
     await waitFor(() => expect(result.current.session.data).toBeNull());
   });
 

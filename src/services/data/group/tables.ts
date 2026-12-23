@@ -5,6 +5,7 @@ export const GroupRpc = {
   CREATE: 'create_group',
   PREVIEW: 'preview_group',
   JOIN: 'join_group',
+  LIST_MINE: 'list_my_groups',
 } as const;
 export type GroupRpc = (typeof GroupRpc)[keyof typeof GroupRpc];
 

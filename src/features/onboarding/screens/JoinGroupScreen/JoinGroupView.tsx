@@ -1,0 +1,83 @@
+import { Text, View } from 'react-native';
+
+import { GroupPreviewCard } from './components/GroupPreviewCard';
+import { getStyles } from './styles';
+import type { JoinGroupViewModel } from './types';
+import { Button, ButtonVariant } from '../../../../components/Button';
+import { Field } from '../../../../components/Field';
+import { Skeleton } from '../../../../components/Skeleton';
+import { useTheme } from '../../../../core/theme';
+import { FR } from '../../../../locales';
+import { OnboardingLayout } from '../../components/OnboardingLayout';
+
+const SCOPE = 'join_group';
+
+// Room the card of the group takes, kept while the code is being checked.
+const PREVIEW_SKELETON_HEIGHT = 180;
+
+interface JoinGroupViewProps extends JoinGroupViewModel {
+  onCreateGroup: () => void;
+}
+
+/**
+ * Pure view of the join screen (design/screens/RejoindreGroupe.html): the invitation code, the
+ * group it leads to, and the way to create a group instead.
+ */
+export const JoinGroupView = (props: JoinGroupViewProps) => {
+  const theme = useTheme();
+  const styles = getStyles(theme);
+
+  return (
+    <OnboardingLayout scope={SCOPE} text={FR.joinGroup.text} title={FR.joinGroup.title}>
+      <Field
+        autoCapitalize="characters"
+        error={props.codeError}
+        isCode
+        label={FR.joinGroup.codeLabel}
+        maxLength={props.codeMaxLength}
+        onChangeText={props.onChangeCode}
+        testID={`${SCOPE}.code`}
+        value={props.code}
+      />
+      {props.isChecking && (
+        <Skeleton
+          height={PREVIEW_SKELETON_HEIGHT}
+          testID={`${SCOPE}.preview_skeleton`}
+          width="100%"
+        />
+      )}
+      {props.preview !== null && (
+        <GroupPreviewCard
+          error={props.joinError}
+          isJoining={props.isJoining}
+          onJoin={props.onJoin}
+          preview={props.preview}
+          scope={SCOPE}
+        />
+      )}
+      <View style={styles.dividerContainer}>
+        <View style={styles.dividerLine} />
+        <Text style={styles.dividerLabel}>{FR.joinGroup.or}</Text>
+        <View style={styles.dividerLine} />
+      </View>
+      <View style={styles.createContainer}>
+        <Button
+          label={FR.joinGroup.create}
+          onPress={props.onCreateGroup}
+          testID={`${SCOPE}.create_button`}
+          variant={ButtonVariant.OUTLINE}
+        />
+        <Text style={styles.createHelp}>{FR.joinGroup.createHelp}</Text>
+      </View>
+      <View style={styles.footerContainer}>
+        <Button
+          isLoading={props.isSigningOut}
+          label={FR.account.signOut}
+          onPress={props.onSignOut}
+          testID={`${SCOPE}.sign_out_button`}
+          variant={ButtonVariant.TEXT}
+        />
+      </View>
+    </OnboardingLayout>
+  );
+};

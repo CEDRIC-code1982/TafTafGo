@@ -1,0 +1,1 @@
+export { GroupCreatedScreen } from './GroupCreatedScreen';

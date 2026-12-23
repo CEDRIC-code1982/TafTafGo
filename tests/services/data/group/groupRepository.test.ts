@@ -3,7 +3,7 @@ import { errAsync, okAsync } from 'neverthrow';
 import { createFakeSupabaseService } from '../../../utils/fakeSupabaseService';
 import { createGroupRepository } from '@/services/data/group';
 import { SupabaseErrorKind } from '@/services/infra/supabase';
-import { DomainErrorCode, GroupErrorCode } from '@taftafgo/domain/types';
+import { DomainErrorCode, GroupErrorCode, MemberRole } from '@taftafgo/domain/types';
 
 const GROUP_ID = '3f1c2b9e-8a4d-4c1e-9b2a-5d6e7f8a9b0c';
 const DEVICE_ID = '7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d';
@@ -168,6 +168,44 @@ describe('groupRepository', () => {
       ]);
 
       const result = await groupRepository.join(CODE, DEVICE_ID);
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code: DomainErrorCode.UNEXPECTED });
+    });
+  });
+
+  describe('listMine', () => {
+    it('calls list_my_groups and maps each group with its role', async () => {
+      const { supabaseService, groupRepository } = createRepositoryAnswering([
+        { group_id: GROUP_ID, group_name: 'Équipe', member_role: 'ADMIN', member_count: 3 },
+        { group_id: DEVICE_ID, group_name: 'Atelier', member_role: 'MEMBER', member_count: 2 },
+      ]);
+
+      const result = await groupRepository.listMine();
+
+      expect(supabaseService.callRpc).toHaveBeenCalledWith('list_my_groups', {});
+      expect(result._unsafeUnwrap()).toEqual([
+        { id: GROUP_ID, name: 'Équipe', role: MemberRole.ADMIN, memberCount: 3 },
+        { id: DEVICE_ID, name: 'Atelier', role: MemberRole.MEMBER, memberCount: 2 },
+      ]);
+    });
+
+    it('gives no group when the account belongs to none', async () => {
+      const { groupRepository } = createRepositoryAnswering([]);
+
+      const result = await groupRepository.listMine();
+
+      expect(result._unsafeUnwrap()).toEqual([]);
+    });
+
+    it.each([
+      ['a role the app does not know', 'OWNER', 3],
+      ['no member', 'MEMBER', 0],
+    ])('reads a group with %s as unexpected', async (_label, role, count) => {
+      const { groupRepository } = createRepositoryAnswering([
+        { group_id: GROUP_ID, group_name: 'Équipe', member_role: role, member_count: count },
+      ]);
+
+      const result = await groupRepository.listMine();
 
       expect(result._unsafeUnwrapErr()).toEqual({ code: DomainErrorCode.UNEXPECTED });
     });

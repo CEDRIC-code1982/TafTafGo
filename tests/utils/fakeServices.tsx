@@ -10,7 +10,9 @@ import {
   type AuthService,
   type AuthSession,
   type Clock,
+  type GroupService,
   type LocalDate,
+  type ProfileService,
 } from '@taftafgo/domain/types';
 
 /** A local date for tests, from a string known to be valid. */
@@ -59,6 +61,38 @@ export const createFakeAuthService = (): jest.Mocked<AuthService> => ({
   ),
 });
 
+/** A group service whose every method is a mock without implementation. */
+export const createFakeGroupService = (): jest.Mocked<GroupService> => ({
+  createGroup: jest.fn<
+    ReturnType<GroupService['createGroup']>,
+    Parameters<GroupService['createGroup']>
+  >(),
+  previewGroup: jest.fn<
+    ReturnType<GroupService['previewGroup']>,
+    Parameters<GroupService['previewGroup']>
+  >(),
+  joinGroup: jest.fn<
+    ReturnType<GroupService['joinGroup']>,
+    Parameters<GroupService['joinGroup']>
+  >(),
+  listMyGroups: jest.fn<
+    ReturnType<GroupService['listMyGroups']>,
+    Parameters<GroupService['listMyGroups']>
+  >(),
+});
+
+/** A profile service whose every method is a mock without implementation. */
+export const createFakeProfileService = (): jest.Mocked<ProfileService> => ({
+  getMyProfile: jest.fn<
+    ReturnType<ProfileService['getMyProfile']>,
+    Parameters<ProfileService['getMyProfile']>
+  >(),
+  setFirstName: jest.fn<
+    ReturnType<ProfileService['setFirstName']>,
+    Parameters<ProfileService['setFirstName']>
+  >(),
+});
+
 /**
  * A service container whose ports and services are fakes: only the clock is given, plus the auth
  * service and the query cache store when a test needs them set up.
@@ -71,7 +105,8 @@ export const createFakeServices = (
   authService,
   clock,
   entitlements: { canUse: jest.fn() },
-  groupService: { createGroup: jest.fn(), previewGroup: jest.fn(), joinGroup: jest.fn() },
+  groupService: createFakeGroupService(),
+  profileService: createFakeProfileService(),
   tripService: { splitCost: jest.fn() },
   queryCacheStorage,
 });
@@ -109,4 +144,25 @@ export const createAuthStateWrapper = () => {
   const wrapper = createStateWrapper(createFakeServices(clock, createMemoryStorage(), authService));
 
   return { authService, wrapper };
+};
+
+/**
+ * The state layer over fake services, with the auth, profile and group services the test sets
+ * up: by default someone is signed in, has a first name and belongs to no group.
+ */
+export const createAccountStateWrapper = () => {
+  const authService = createFakeAuthService();
+  authService.getSession.mockReturnValue(okAsync(aSession()));
+  const profileService = createFakeProfileService();
+  profileService.getMyProfile.mockReturnValue(okAsync({ firstName: 'Léa' }));
+  const groupService = createFakeGroupService();
+  groupService.listMyGroups.mockReturnValue(okAsync([]));
+  const clock: Clock = { today: () => ok(aLocalDate('2026-12-18')) };
+  const services: ServiceContainer = {
+    ...createFakeServices(clock, createMemoryStorage(), authService),
+    groupService,
+    profileService,
+  };
+
+  return { authService, groupService, profileService, wrapper: createStateWrapper(services) };
 };

@@ -1,0 +1,1 @@
+export { JoinGroupScreen } from './JoinGroupScreen';

@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
-import { getRandomBytes } from 'expo-crypto';
+import { getRandomBytes, randomUUID } from 'expo-crypto';
 import { getItem, setItem } from 'expo-secure-store';
-import { okAsync } from 'neverthrow';
+import { ok, okAsync } from 'neverthrow';
 import { createMMKV } from 'react-native-mmkv';
 
 import { createServiceContainer } from '@/services/serviceContainer';
@@ -17,7 +17,7 @@ jest.mock('@supabase/supabase-js', () => ({
 jest.mock('react-native-mmkv', () => ({
   createMMKV: jest.fn(() => ({ getString: jest.fn(), set: jest.fn(), remove: jest.fn() })),
 }));
-jest.mock('expo-crypto', () => ({ getRandomBytes: jest.fn() }));
+jest.mock('expo-crypto', () => ({ getRandomBytes: jest.fn(), randomUUID: jest.fn() }));
 jest.mock('expo-secure-store', () => ({
   AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 'after-first-unlock-this-device-only',
   getItem: jest.fn(),
@@ -39,6 +39,7 @@ describe('createServiceContainer', () => {
 
     expect(services.tripService.splitCost).toEqual(expect.any(Function));
     expect(services.groupService.joinGroup).toEqual(expect.any(Function));
+    expect(services.profileService.setFirstName).toEqual(expect.any(Function));
     expect(services.clock.today).toEqual(expect.any(Function));
     expect(services.entitlements.canUse).toEqual(expect.any(Function));
     expect(services.queryCacheStorage.readString).toEqual(expect.any(Function));
@@ -84,18 +85,58 @@ describe('createServiceContainer', () => {
       create: jest.fn(),
       preview: jest.fn(),
       join: jest.fn(() => okAsync(toGroupId('group-1')._unsafeUnwrap())),
+      listMine: jest.fn(),
     };
+    const profileRepository = {
+      findMine: jest.fn(() => okAsync({ firstName: 'Léa' })),
+      saveFirstName: jest.fn(),
+    };
+    const deviceIdentity = { getDeviceId: jest.fn(() => ok('device-1')) };
 
     const services = createServiceContainer({
       env: ENV,
-      overrides: { authRepository, clock, entitlements, groupRepository },
+      overrides: {
+        authRepository,
+        clock,
+        deviceIdentity,
+        entitlements,
+        groupRepository,
+        profileRepository,
+      },
     });
-    const joined = await services.groupService.joinGroup('ABCD2345', 'device-1');
+    const joined = await services.groupService.joinGroup('ABCD2345');
+    const profile = await services.profileService.getMyProfile();
 
     expect(createClient).not.toHaveBeenCalled();
     expect(services.clock).toBe(clock);
     expect(services.entitlements).toBe(entitlements);
+    expect(groupRepository.join).toHaveBeenCalledWith('ABCD2345', 'device-1');
     expect(joined._unsafeUnwrap()).toBe('group-1');
+    expect(profile._unsafeUnwrap()).toEqual({ firstName: 'Léa' });
+  });
+
+  it('draws the device id once and keeps it in the keychain', () => {
+    (getItem as jest.Mock).mockReturnValue(null);
+    (randomUUID as jest.Mock).mockReturnValue('7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d');
+    const services = createServiceContainer({
+      env: ENV,
+      overrides: {
+        groupRepository: {
+          create: jest.fn(),
+          preview: jest.fn(),
+          join: jest.fn(),
+          listMine: jest.fn(),
+        },
+      },
+    });
+
+    void services.groupService.previewGroup('ABCD2345');
+
+    expect(setItem).toHaveBeenCalledWith(
+      'device-id',
+      '7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d',
+      expect.any(Object),
+    );
   });
 
   it('encrypts the query cache with a key created on first use and kept in the keychain', () => {

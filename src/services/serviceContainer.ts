@@ -1,8 +1,10 @@
 import { SIGN_IN_REDIRECT_URL } from '../core/deepLinks';
 import type { Env } from '../core/env';
 import { createAuthRepository } from './data/auth';
+import { createDeviceIdentity } from './data/device';
 import { createEntitlementsRepository } from './data/entitlements';
 import { createGroupRepository } from './data/group';
+import { createProfileRepository } from './data/profile';
 import { createClockService } from './infra/clock';
 import { createCryptoService } from './infra/crypto';
 import { createSecureStoreService } from './infra/secureStore';
@@ -11,13 +13,17 @@ import { createSupabaseService, type SupabaseService } from './infra/supabase';
 import {
   createAuthService,
   createGroupService,
+  createProfileService,
   createTripService,
   type AuthRepository,
   type AuthService,
   type Clock,
+  type DeviceIdentity,
   type Entitlements,
   type GroupRepository,
   type GroupService,
+  type ProfileRepository,
+  type ProfileService,
   type TripService,
 } from '@taftafgo/domain';
 
@@ -47,6 +53,7 @@ export interface ServiceContainer {
   clock: Clock;
   entitlements: Entitlements;
   groupService: GroupService;
+  profileService: ProfileService;
   tripService: TripService;
   /** Device store where the state layer keeps the query cache, to show it offline. */
   queryCacheStorage: StorageService;
@@ -56,8 +63,10 @@ export interface ServiceContainer {
 export interface ServiceOverrides {
   authRepository?: AuthRepository;
   clock?: Clock;
+  deviceIdentity?: DeviceIdentity;
   entitlements?: Entitlements;
   groupRepository?: GroupRepository;
+  profileRepository?: ProfileRepository;
   queryCacheStorage?: StorageService;
 }
 
@@ -113,12 +122,18 @@ export const createServiceContainer = (params: ServiceContainerParams): ServiceC
     });
   const groupRepository =
     overrides.groupRepository ?? createGroupRepository({ supabaseService: getSupabaseService() });
+  const profileRepository =
+    overrides.profileRepository ??
+    createProfileRepository({ supabaseService: getSupabaseService() });
+  const deviceIdentity =
+    overrides.deviceIdentity ?? createDeviceIdentity({ cryptoService, secureStoreService });
 
   return {
     authService: createAuthService({ authRepository }),
     clock: overrides.clock ?? createClockService(),
     entitlements: overrides.entitlements ?? createEntitlementsRepository(),
-    groupService: createGroupService({ groupRepository }),
+    groupService: createGroupService({ groupRepository, deviceIdentity }),
+    profileService: createProfileService({ profileRepository }),
     tripService: createTripService(),
     queryCacheStorage:
       overrides.queryCacheStorage ??

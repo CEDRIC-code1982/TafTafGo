@@ -1,0 +1,1 @@
+export { GroupPreviewCard } from './GroupPreviewCard';

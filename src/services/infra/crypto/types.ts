@@ -20,6 +20,8 @@ export interface WebCryptoTarget {
 export interface CryptoService {
   /** byteCount bytes from the secure random source, written as 2 × byteCount hex digits. */
   randomHex: (byteCount: number) => Result<string, CryptoError>;
+  /** A version 4 UUID drawn from the secure random source. */
+  randomUuid: () => Result<string, CryptoError>;
   /**
    * Adds crypto.getRandomValues and crypto.subtle.digest to the target when they are missing,
    * backed by the native module; whatever the target already has is kept.

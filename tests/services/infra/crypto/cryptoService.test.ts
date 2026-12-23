@@ -1,4 +1,4 @@
-import { digest, getRandomBytes, getRandomValues } from 'expo-crypto';
+import { digest, getRandomBytes, getRandomValues, randomUUID } from 'expo-crypto';
 
 import { createCryptoService, type WebCryptoTarget } from '@/services/infra/crypto';
 
@@ -12,10 +12,12 @@ jest.mock('expo-crypto', () => ({
   digest: jest.fn(),
   getRandomBytes: jest.fn(),
   getRandomValues: jest.fn(),
+  randomUUID: jest.fn(),
 }));
 
 const mockDigest = digest as jest.Mock;
 const mockGetRandomBytes = getRandomBytes as jest.Mock;
+const mockRandomUuid = randomUUID as jest.Mock;
 
 /** The digest function the service installed on a target, called the way supabase-js does. */
 const callInstalledDigest = (
@@ -51,6 +53,26 @@ describe('createCryptoService', () => {
       });
 
       expect(createCryptoService().randomHex(16)._unsafeUnwrapErr()).toEqual({
+        message: 'no random source',
+      });
+    });
+  });
+
+  describe('randomUuid', () => {
+    it('gives the UUID of the native module', () => {
+      mockRandomUuid.mockReturnValue('7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d');
+
+      expect(createCryptoService().randomUuid()._unsafeUnwrap()).toBe(
+        '7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d',
+      );
+    });
+
+    it('turns a random source that fails into an error', () => {
+      mockRandomUuid.mockImplementation(() => {
+        throw new Error('no random source');
+      });
+
+      expect(createCryptoService().randomUuid()._unsafeUnwrapErr()).toEqual({
         message: 'no random source',
       });
     });
