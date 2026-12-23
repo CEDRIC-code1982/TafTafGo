@@ -14,6 +14,7 @@ import {
   type LocalDate,
   type ProfileService,
   type TripService,
+  type WeekService,
 } from '@taftafgo/domain/types';
 
 /** A local date for tests, from a string known to be valid. */
@@ -134,6 +135,26 @@ export const createFakeTripService = (): jest.Mocked<TripService> => ({
   >(),
 });
 
+/** A week service whose every method is a mock without implementation. */
+export const createFakeWeekService = (): jest.Mocked<WeekService> => ({
+  getTypicalWeek: jest.fn<
+    ReturnType<WeekService['getTypicalWeek']>,
+    Parameters<WeekService['getTypicalWeek']>
+  >(),
+  saveTypicalWeek: jest.fn<
+    ReturnType<WeekService['saveTypicalWeek']>,
+    Parameters<WeekService['saveTypicalWeek']>
+  >(),
+  listDayPlans: jest.fn<
+    ReturnType<WeekService['listDayPlans']>,
+    Parameters<WeekService['listDayPlans']>
+  >(),
+  setDayPlan: jest.fn<
+    ReturnType<WeekService['setDayPlan']>,
+    Parameters<WeekService['setDayPlan']>
+  >(),
+});
+
 /**
  * A service container whose ports and services are fakes: only the clock is given, plus the auth
  * service and the query cache store when a test needs them set up.
@@ -149,6 +170,7 @@ export const createFakeServices = (
   groupService: createFakeGroupService(),
   profileService: createFakeProfileService(),
   tripService: createFakeTripService(),
+  weekService: createFakeWeekService(),
   queryCacheStorage,
 });
 
@@ -188,9 +210,10 @@ export const createAuthStateWrapper = () => {
 };
 
 /**
- * The state layer over fake services, with the auth, profile, group and trip services the test
- * sets up: by default someone is signed in, has a first name, belongs to no group and sees no
- * trip. Today is Friday 18 December, the last working day of its week, unless a day is given.
+ * The state layer over fake services, with the auth, profile, group, trip and week services the
+ * test sets up: by default someone is signed in, has a first name, belongs to no group, sees no
+ * trip and has no typical week. Today is Friday 18 December, the last working day of its week,
+ * unless a day is given.
  */
 export const createAccountStateWrapper = (today = '2026-12-18') => {
   const authService = createFakeAuthService();
@@ -201,12 +224,16 @@ export const createAccountStateWrapper = (today = '2026-12-18') => {
   groupService.listMyGroups.mockReturnValue(okAsync([]));
   const tripService = createFakeTripService();
   tripService.listTrips.mockReturnValue(okAsync([]));
+  const weekService = createFakeWeekService();
+  weekService.getTypicalWeek.mockReturnValue(okAsync([null, null, null, null, null]));
+  weekService.listDayPlans.mockReturnValue(okAsync([]));
   const clock: Clock = { today: () => ok(aLocalDate(today)) };
   const services: ServiceContainer = {
     ...createFakeServices(clock, createMemoryStorage(), authService),
     groupService,
     profileService,
     tripService,
+    weekService,
   };
 
   return {
@@ -214,6 +241,7 @@ export const createAccountStateWrapper = (today = '2026-12-18') => {
     groupService,
     profileService,
     tripService,
+    weekService,
     wrapper: createStateWrapper(services),
   };
 };

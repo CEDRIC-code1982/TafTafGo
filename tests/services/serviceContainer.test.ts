@@ -39,6 +39,7 @@ describe('createServiceContainer', () => {
 
     expect(services.tripService.splitCost).toEqual(expect.any(Function));
     expect(services.groupService.joinGroup).toEqual(expect.any(Function));
+    expect(services.weekService.listDayPlans).toEqual(expect.any(Function));
     expect(services.profileService.setFirstName).toEqual(expect.any(Function));
     expect(services.clock.today).toEqual(expect.any(Function));
     expect(services.entitlements.canUse).toEqual(expect.any(Function));
@@ -104,6 +105,12 @@ describe('createServiceContainer', () => {
       validate: jest.fn(),
       listCandidates: jest.fn(),
     };
+    const weekRepository = {
+      getTypicalWeek: jest.fn(() => okAsync([])),
+      saveTypicalWeek: jest.fn(),
+      listDayPlans: jest.fn(),
+      setDayPlan: jest.fn(),
+    };
 
     const services = createServiceContainer({
       env: ENV,
@@ -115,8 +122,10 @@ describe('createServiceContainer', () => {
         groupRepository,
         profileRepository,
         tripRepository,
+        weekRepository,
       },
     });
+    const typicalWeek = await services.weekService.getTypicalWeek();
     const joined = await services.groupService.joinGroup('ABCD2345');
     const profile = await services.profileService.getMyProfile();
     const tripId = toTripId('trip-1')._unsafeUnwrap();
@@ -131,6 +140,7 @@ describe('createServiceContainer', () => {
     expect(profile._unsafeUnwrap()).toEqual({ firstName: 'Léa' });
     expect(tripRepository.join).toHaveBeenCalledWith(tripId, priceCents);
     expect(boarded.isOk()).toBe(true);
+    expect(typicalWeek._unsafeUnwrap()).toEqual([]);
   });
 
   it('draws the device id once and keeps it in the keychain', () => {

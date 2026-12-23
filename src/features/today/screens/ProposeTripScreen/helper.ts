@@ -13,7 +13,6 @@ import {
   MAX_TRIP_PRICE_CENTS,
   MIN_TRIP_PRICE_CENTS,
   TripErrorCode,
-  addDays,
   compareLocalDates,
   toMoney,
   type FullCarPreview,
@@ -22,15 +21,6 @@ import {
   type TripError,
   type TripOverview,
 } from '@taftafgo/domain/types';
-
-// Monday to Friday: the days colleagues drive to work.
-const WORKDAY_COUNT = 5;
-// getUTCDay numbers the days from Sunday (0) to Saturday (6).
-const SUNDAY = 0;
-const SATURDAY = 6;
-const MONDAY = 1;
-const DAYS_FROM_SATURDAY_TO_MONDAY = 2;
-const DAYS_FROM_SUNDAY_TO_MONDAY = 1;
 
 const CENTS_PER_EURO = 100;
 const CENT_DIGITS = 2;
@@ -42,30 +32,6 @@ const TIME_DIGITS = 2;
 const PRICE_PATTERN = /^(\d{1,2})(?:[,.](\d{1,2}))?$/;
 // « 08:05 », « 8:05 », « 8h05 », « 8h ».
 const TIME_PATTERN = /^(\d{1,2})[:hH](\d{2})?$/;
-
-/**
- * The 5 workdays the driver can offer a trip on: this week's, or next week's on a weekend, when
- * this week's are all over.
- */
-export const toWeekDates = (today: LocalDate): LocalDate[] => {
-  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
-  let daysToMonday = MONDAY - weekday;
-  if (weekday === SATURDAY) {
-    daysToMonday = DAYS_FROM_SATURDAY_TO_MONDAY;
-  }
-  if (weekday === SUNDAY) {
-    daysToMonday = DAYS_FROM_SUNDAY_TO_MONDAY;
-  }
-  const dates: LocalDate[] = [];
-  for (let i = 0; i < WORKDAY_COUNT; i++) {
-    const date = addDays(today, daysToMonday + i);
-    if (date.isOk()) {
-      dates.push(date.value);
-    }
-  }
-
-  return dates;
-};
 
 /**
  * The day picked until the driver picks another: the first one from today on they do not drive

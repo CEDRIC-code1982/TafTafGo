@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { useTripForm } from './useTripForm';
 import type { GroupOption } from '../../../../../components/GroupPicker';
+import { keepComingWeeks, toWeekOptions } from '../../../../../components/WeekPicker';
 import { FR } from '../../../../../locales';
 import {
   useCancelTrip,
@@ -23,10 +24,16 @@ import {
   toPriceCents,
   toSplitPreviewText,
   toSubmitErrorMessage,
-  toWeekDates,
 } from '../helper';
 import type { ProposeTripViewModel } from '../types';
-import type { GroupId, LocalDate, TripOverview, TripTerms } from '@taftafgo/domain/types';
+import {
+  toWorkWeeks,
+  type GroupId,
+  type LocalDate,
+  type TripOverview,
+  type TripTerms,
+  type WorkWeekId,
+} from '@taftafgo/domain/types';
 
 interface ProposeTripViewModelParams {
   /** The day to open on, e.g. the one of the trip to change; else the first day not driven yet. */
@@ -57,26 +64,33 @@ export const useProposeTripViewModel = (
   const proposeTrip = useProposeTrip();
   const updateTrip = useUpdateTrip();
   const cancelTrip = useCancelTrip();
+  const [pickedWeekId, setPickedWeekId] = useState<WorkWeekId | undefined>(undefined);
   const [pickedDate, setPickedDate] = useState(params.initialDate);
   const [pickedGroupId, setPickedGroupId] = useState<GroupId | undefined>(undefined);
   const [sentForm, setSentForm] = useState<SentForm | null>(null);
 
-  const dates = today.data === undefined ? [] : toWeekDates(today.data);
+  // A week that is over takes no trip: on a weekend, only the next one is left.
+  const weeks =
+    today.data === undefined ? [] : keepComingWeeks(toWorkWeeks(today.data), today.data);
+  const pickedWeek = weeks.find((week) => week.id === pickedWeekId);
+  const dates = weeks.flatMap((week) => week.dates);
   const from = dates[0];
   const to = dates.at(-1);
   const trips = useTrips(from === undefined || to === undefined ? undefined : { from, to });
   const myTrips = (trips.data ?? []).filter((trip) => trip.driver.isMe && !trip.isCancelled);
 
-  // Until the trips of the week are known, no day is picked: it could be one already driven.
+  // Until the trips of these weeks are known, no day is picked: it could be one already driven.
   const defaultDate =
     today.data === undefined || trips.data === undefined
       ? undefined
       : toDefaultDate(
-          dates,
+          pickedWeek?.dates ?? dates,
           today.data,
           myTrips.map((trip) => trip.date),
         );
   const openDate = pickedDate ?? defaultDate;
+  const shownWeek =
+    pickedWeek ?? weeks.find((week) => week.dates.some((date) => date === openDate)) ?? weeks[0];
 
   // The trips are loaded again before a change settles: the form stays as it was sent until then,
   // instead of turning into another one while the screen closes.
@@ -109,6 +123,12 @@ export const useProposeTripViewModel = (
     priceCents === undefined || fullCarPreview === undefined
       ? undefined
       : toSplitPreviewText(priceCents, fullCarPreview);
+
+  const handleSelectWeek = (weekId: WorkWeekId) => {
+    setPickedWeekId(weekId);
+    setPickedDate(undefined);
+    resetRefusal();
+  };
 
   const handleSelectDay = (dayId: string) => {
     const date = dates.find((d) => d === dayId);
@@ -186,7 +206,11 @@ export const useProposeTripViewModel = (
 
   return {
     ...fields,
-    days: today.data === undefined ? [] : toDayOptions(dates, today.data, selectedDate),
+    weeks: weeks.length > 1 ? toWeekOptions(weeks, shownWeek?.id) : [],
+    days:
+      today.data === undefined
+        ? []
+        : toDayOptions(shownWeek?.dates ?? [], today.data, selectedDate),
     groups: toGroupOptions(),
     isEditing: editedTrip !== undefined,
     preview,
@@ -205,6 +229,7 @@ export const useProposeTripViewModel = (
       (editedTrip === undefined && selectedGroupId === undefined),
     isSubmitting: proposeTrip.isPending || updateTrip.isPending,
     isCancelling: cancelTrip.isPending,
+    onSelectWeek: handleSelectWeek,
     onSelectDay: handleSelectDay,
     onSelectGroup: handleSelectGroup,
     onSubmit: () => tripForm.submit(handleValidForm),

@@ -6,6 +6,7 @@ import { createEntitlementsRepository } from './data/entitlements';
 import { createGroupRepository } from './data/group';
 import { createProfileRepository } from './data/profile';
 import { createTripRepository } from './data/trip';
+import { createWeekRepository } from './data/week';
 import { createClockService } from './infra/clock';
 import { createCryptoService } from './infra/crypto';
 import { createSecureStoreService } from './infra/secureStore';
@@ -16,6 +17,7 @@ import {
   createGroupService,
   createProfileService,
   createTripService,
+  createWeekService,
   type AuthRepository,
   type AuthService,
   type Clock,
@@ -27,6 +29,8 @@ import {
   type ProfileService,
   type TripRepository,
   type TripService,
+  type WeekRepository,
+  type WeekService,
 } from '@taftafgo/domain';
 
 export type { StorageService } from './infra/storage';
@@ -57,6 +61,7 @@ export interface ServiceContainer {
   groupService: GroupService;
   profileService: ProfileService;
   tripService: TripService;
+  weekService: WeekService;
   /** Device store where the state layer keeps the query cache, to show it offline. */
   queryCacheStorage: StorageService;
 }
@@ -71,6 +76,7 @@ export interface ServiceOverrides {
   profileRepository?: ProfileRepository;
   queryCacheStorage?: StorageService;
   tripRepository?: TripRepository;
+  weekRepository?: WeekRepository;
 }
 
 export interface ServiceContainerParams {
@@ -130,6 +136,8 @@ export const createServiceContainer = (params: ServiceContainerParams): ServiceC
     createProfileRepository({ supabaseService: getSupabaseService() });
   const tripRepository =
     overrides.tripRepository ?? createTripRepository({ supabaseService: getSupabaseService() });
+  const weekRepository =
+    overrides.weekRepository ?? createWeekRepository({ supabaseService: getSupabaseService() });
   const deviceIdentity =
     overrides.deviceIdentity ?? createDeviceIdentity({ cryptoService, secureStoreService });
 
@@ -140,6 +148,7 @@ export const createServiceContainer = (params: ServiceContainerParams): ServiceC
     groupService: createGroupService({ groupRepository, deviceIdentity }),
     profileService: createProfileService({ profileRepository }),
     tripService: createTripService({ tripRepository }),
+    weekService: createWeekService({ weekRepository }),
     queryCacheStorage:
       overrides.queryCacheStorage ??
       createEncryptedStorage(QUERY_CACHE_STORE_ID, QUERY_CACHE_KEY_NAME),

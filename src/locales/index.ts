@@ -2,6 +2,8 @@ export {
   formatDate,
   formatDayInSentence,
   formatDayLabel,
+  formatDayNumber,
+  formatDayRange,
   formatInvitationCode,
   formatMoney,
   formatNames,

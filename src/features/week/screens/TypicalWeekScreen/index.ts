@@ -1,0 +1,1 @@
+export { TypicalWeekScreen } from './TypicalWeekScreen';

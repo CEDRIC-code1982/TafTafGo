@@ -1,10 +1,33 @@
 import * as fc from 'fast-check';
 
-import { addDays, compareLocalDates, monthOf, toLocalDate } from '../../src/shared/localDate';
+import {
+  addDays,
+  compareLocalDates,
+  isoWeekdayOf,
+  monthOf,
+  toLocalDate,
+} from '../../src/shared/localDate';
 import { DomainErrorCode, type LocalDate } from '../../src/shared/types';
 import { localDate } from '../fixtures';
 
 const INVALID_INPUT = { code: DomainErrorCode.INVALID_INPUT };
+
+describe('isoWeekdayOf', () => {
+  it.each([
+    ['2026-12-14', 1],
+    ['2026-12-18', 5],
+    ['2026-12-20', 7],
+    ['1970-01-01', 4],
+    ['1969-12-28', 7], // days before the epoch have a negative number
+    ['0001-01-01', 1],
+  ])('gives %s the weekday %i', (day, weekday) => {
+    expect(isoWeekdayOf(localDate(day))._unsafeUnwrap()).toBe(weekday);
+  });
+
+  it('refuses a value that is not a day', () => {
+    expect(isoWeekdayOf('demain' as LocalDate)._unsafeUnwrapErr()).toEqual(INVALID_INPUT);
+  });
+});
 
 describe('toLocalDate', () => {
   it.each(['2026-12-18', '2024-02-29', '2000-02-29', '0001-01-01', '9999-12-31'])(

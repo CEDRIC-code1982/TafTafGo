@@ -3,6 +3,8 @@ import { aMoney } from '../utils/tripFixtures';
 import {
   formatDate,
   formatDayLabel,
+  formatDayNumber,
+  formatDayRange,
   formatInvitationCode,
   formatMoney,
   formatNames,
@@ -43,6 +45,27 @@ describe('formatDayLabel', () => {
 
   it('keeps the day whatever the time zone of the device', () => {
     expect(formatDayLabel(aLocalDate('2027-01-01'))).toBe('Vendredi 1 janvier');
+  });
+});
+
+describe('formatDayNumber', () => {
+  it('gives the day of the month, without a leading zero', () => {
+    expect(formatDayNumber(aLocalDate('2026-12-04'))).toBe('4');
+    expect(formatDayNumber(aLocalDate('2026-12-14'))).toBe('14');
+  });
+});
+
+describe('formatDayRange', () => {
+  it('gives the month once when both days share it', () => {
+    expect(formatDayRange(aLocalDate('2026-12-14'), aLocalDate('2026-12-18'))).toBe(
+      'Du 14 au 18 décembre',
+    );
+  });
+
+  it('gives both months of a week across two of them', () => {
+    expect(formatDayRange(aLocalDate('2026-12-28'), aLocalDate('2027-01-01'))).toBe(
+      'Du 28 décembre au 1 janvier',
+    );
   });
 });
 

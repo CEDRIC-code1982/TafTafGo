@@ -11,6 +11,8 @@ export type TabParamList = {
    * just did with their own trip, which the screen confirms.
    */
   Today: { tripChange?: TripChange } | undefined;
+  /** « Ma semaine »: the trips and the plans of the user, this week and the next. */
+  Week: undefined;
   /** The members of a group and its invitation code: the group `groupId`, or the first one. */
   Group: { groupId?: string } | undefined;
 };
@@ -37,11 +39,16 @@ export type RootStackParamList = {
   GroupCreated: undefined;
   /** The app of a member of a group, one tab per screen. */
   Tabs: NavigatorScreenParams<TabParamList> | undefined;
+  /** One day of « Ma semaine », shown as a modal: what the user plans, and the cars of that day. */
+  Day: { date: LocalDate };
+  /** « Ma semaine type », shown as a modal over the tabs. */
+  TypicalWeek: undefined;
   /**
    * « Je conduis », shown as a modal over the tabs: a trip to offer, or the one the user already
-   * drives on `date`, to change or cancel.
+   * drives on `date`, to change or cancel. Once done it goes back to « Jour J », or to the tab
+   * `origin` it was opened from.
    */
-  ProposeTrip: { date?: LocalDate } | undefined;
+  ProposeTrip: { date?: LocalDate; origin?: 'Week' } | undefined;
   /**
    * « Qui est vraiment monté ? », shown as a modal over the tabs: the driver says who rode in the
    * trip `tripId` of `date`, or corrects what they said.

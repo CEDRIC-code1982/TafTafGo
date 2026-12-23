@@ -13,12 +13,12 @@ import {
   toSplitPreviewText,
   toSubmitErrorMessage,
   toTripForm,
-  toWeekDates,
 } from '@/features/today/screens/ProposeTripScreen/helper';
 import { DomainErrorCode, TripErrorCode } from '@taftafgo/domain/types';
 
-const WEEK_OF_14_DECEMBER = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'];
-const WEEK_OF_21_DECEMBER = ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25'];
+const WEEK_DATES = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'].map(
+  aLocalDate,
+);
 
 /** The text of a preview in one line, with the narrow spaces of the French format made plain. */
 const toPlainText = (preview: { lead: string; emphasis: string; tail: string }) =>
@@ -35,21 +35,8 @@ const toFieldMessages = (form: { departureTime: string; returnTime: string; pric
   return messages;
 };
 
-describe('toWeekDates', () => {
-  it('gives Monday to Friday of the current week on a workday', () => {
-    expect(toWeekDates(aLocalDate('2026-12-16'))).toEqual(WEEK_OF_14_DECEMBER);
-    expect(toWeekDates(aLocalDate('2026-12-14'))).toEqual(WEEK_OF_14_DECEMBER);
-    expect(toWeekDates(aLocalDate('2026-12-18'))).toEqual(WEEK_OF_14_DECEMBER);
-  });
-
-  it('gives next week on a Saturday and on a Sunday', () => {
-    expect(toWeekDates(aLocalDate('2026-12-19'))).toEqual(WEEK_OF_21_DECEMBER);
-    expect(toWeekDates(aLocalDate('2026-12-20'))).toEqual(WEEK_OF_21_DECEMBER);
-  });
-});
-
 describe('toDefaultDate', () => {
-  const dates = toWeekDates(aLocalDate('2026-12-16'));
+  const dates = WEEK_DATES;
 
   it('picks today, or the first workday to come', () => {
     expect(toDefaultDate(dates, aLocalDate('2026-12-16'), [])).toBe('2026-12-16');
@@ -102,7 +89,7 @@ describe('areTimesChanged', () => {
 describe('toDayOptions', () => {
   it('greys out the days gone by and marks the day picked', () => {
     const today = aLocalDate('2026-12-16');
-    const options = toDayOptions(toWeekDates(today), today, aLocalDate('2026-12-17'));
+    const options = toDayOptions(WEEK_DATES, today, aLocalDate('2026-12-17'));
 
     expect(options.map((o) => o.isPast)).toEqual([true, true, false, false, false]);
     expect(options.map((o) => o.isSelected)).toEqual([false, false, false, true, false]);
