@@ -54,8 +54,8 @@ run_sql "
       ('dddddddd-0000-0000-0001-' || lpad(i::text, 12, '0'))::uuid,
       case when i = 0 then 'ADMIN' else 'MEMBER' end
     from generate_series(0, $RACERS) i;
-  insert into public.trip (trp_id, trp_group_id, trp_driver_id, trp_date, trp_price_cents, trp_seats)
-    values ('$TRIP_ID', '$GROUP_ID', '$(member_id 0)', '2026-12-21', 800, 1);
+  insert into public.trip (trp_id, trp_group_id, trp_driver_id, trp_date, trp_price_cents, trp_seats, trp_departure_time, trp_return_time)
+    values ('$TRIP_ID', '$GROUP_ID', '$(member_id 0)', '2026-12-21', 800, 1, '08:00', '18:00');
 " >/dev/null
 
 # The gate: holds the advisory lock until every racer waits on it, 30 s at most.
