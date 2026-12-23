@@ -5,6 +5,9 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(36);
 
+-- The trips offered here are for coming days: create_trip refuses a past day.
+select set_config('test.today', (now() at time zone 'Europe/Paris')::date::text, true);
+
 -- Fixtures, written as the table owner: group A (Alice, Bob, Chloé who left,
 -- Frank, Gaby), group B (David), Eve belongs to no group.
 insert into auth.users (id, email) values
@@ -121,25 +124,25 @@ select throws_ok(
 );
 
 select lives_ok(
-  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-22', 100, 1, '08:00', '18:00') $$,
+  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', current_setting('test.today')::date + 1, 100, 1, '08:00', '18:00') $$,
   'a trip at 1 € with one seat is accepted'
 );
 
 select lives_ok(
-  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-23', 3000, 8, '08:00', '18:00') $$,
+  $$ select public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', current_setting('test.today')::date + 2, 3000, 8, '08:00', '18:00') $$,
   'a trip at 30 € with 8 seats is accepted'
 );
 
 select results_eq(
   $$
     select trp_group_id, trp_driver_id, trp_date, trp_price_cents, trp_seats
-    from trip where trp_date = '2026-12-22'
+    from trip where trp_date = current_setting('test.today')::date + 1
   $$,
   $$
     values (
       'aaaaaaaa-0000-0000-0000-000000000001'::uuid,
       'a0000000-0000-0000-0000-000000000001'::uuid,
-      '2026-12-22'::date,
+      current_setting('test.today')::date + 1,
       100,
       1
     )
@@ -150,18 +153,18 @@ select results_eq(
 -- The returned id is kept in a setting: a statement does not see the rows that
 -- a function it calls inserts.
 select lives_ok(
-  $$ select set_config('test.trip_id', public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', '2026-12-24', 800, 3, '08:00', '18:00')::text, true) $$,
+  $$ select set_config('test.trip_id', public.create_trip('aaaaaaaa-0000-0000-0000-000000000001', current_setting('test.today')::date + 3, 800, 3, '08:00', '18:00')::text, true) $$,
   'a member offers a trip'
 );
 
 select is(
   current_setting('test.trip_id')::uuid,
-  (select trp_id from trip where trp_date = '2026-12-24'),
+  (select trp_id from trip where trp_date = current_setting('test.today')::date + 3),
   'create_trip returns the id of the new trip'
 );
 
 select is_empty(
-  $$ select 1 from trip_member tm join trip t on t.trp_id = tm.tmb_trip_id where t.trp_date >= '2026-12-22' $$,
+  $$ select 1 from trip_member tm join trip t on t.trp_id = tm.tmb_trip_id where t.trp_date > current_setting('test.today')::date $$,
   'a new trip has no passenger yet'
 );
 

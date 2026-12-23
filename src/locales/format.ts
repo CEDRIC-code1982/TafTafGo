@@ -8,6 +8,11 @@ const DAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'UTC',
 });
 
+const SHORT_WEEKDAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'short',
+  timeZone: 'UTC',
+});
+
 const TIME_FORMAT = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
 const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
@@ -29,6 +34,16 @@ export const formatDayLabel = (date: LocalDate): string => {
   const label = DAY_FORMAT.format(new Date(`${date}T00:00:00Z`));
 
   return label.charAt(0).toUpperCase() + label.slice(1);
+};
+
+/** « lun »: the short weekday of a date, as a day picker shows it, without the abbreviation dot. */
+export const formatShortWeekday = (date: LocalDate): string => {
+  return SHORT_WEEKDAY_FORMAT.format(new Date(`${date}T00:00:00Z`)).replace('.', '');
+};
+
+/** « vendredi 18 décembre »: the day inside a sentence. */
+export const formatDayInSentence = (date: LocalDate): string => {
+  return DAY_FORMAT.format(new Date(`${date}T00:00:00Z`));
 };
 
 /** « 08:02 »: a time of day on the device, e.g. when cached data was loaded. */

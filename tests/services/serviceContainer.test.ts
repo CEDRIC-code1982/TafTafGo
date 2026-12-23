@@ -96,6 +96,7 @@ describe('createServiceContainer', () => {
       listBetween: jest.fn(),
       join: jest.fn(() => okAsync(undefined)),
       leave: jest.fn(),
+      create: jest.fn(),
     };
 
     const services = createServiceContainer({

@@ -43,6 +43,15 @@ export const getStyles = (theme: Theme) =>
       ...theme.typography.body,
       color: theme.color.warningInkStrong,
     },
+    proposedBanner: {
+      padding: theme.space[3],
+      borderRadius: theme.radius.md,
+      backgroundColor: theme.color.primarySoft,
+    },
+    proposedText: {
+      ...theme.typography.bodyStrong,
+      color: theme.color.onPrimarySoft,
+    },
     listContainer: {
       gap: theme.space[5],
     },

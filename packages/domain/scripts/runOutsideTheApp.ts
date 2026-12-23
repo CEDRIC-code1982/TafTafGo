@@ -13,7 +13,12 @@ const EXPECTED_AMOUNTS = '266,267,267';
 // The split reads no trip: a repository that answers nothing is enough.
 const answerNothing = () => errAsync({ code: DomainErrorCode.UNEXPECTED });
 const tripService = createTripService({
-  tripRepository: { listBetween: answerNothing, join: answerNothing, leave: answerNothing },
+  tripRepository: {
+    listBetween: answerNothing,
+    join: answerNothing,
+    leave: answerNothing,
+    create: answerNothing,
+  },
 });
 
 const amounts = Result.combine([

@@ -8,6 +8,7 @@ import {
   TripErrorCode,
   type Trip,
   type TripParticipant,
+  type TripProposal,
   type TripRepository,
 } from '../../src/trip/types';
 import { groupId, localDate, memberId, money } from '../fixtures';
@@ -41,6 +42,17 @@ const createFakeRepository = (trips: Trip[] = []): TripRepository => ({
   listBetween: jest.fn(() => okAsync(trips)),
   join: jest.fn(() => okAsync(undefined)),
   leave: jest.fn(() => okAsync(undefined)),
+  create: jest.fn(() => okAsync(TRIP_ID)),
+});
+
+const aProposal = (overrides: Partial<TripProposal> = {}): TripProposal => ({
+  groupId: groupId('group-1'),
+  date: TODAY,
+  departureTime: '08:00',
+  returnTime: '18:00',
+  priceCents: money(800),
+  seats: 3,
+  ...overrides,
 });
 
 describe('tripService.splitCost', () => {
@@ -238,5 +250,124 @@ describe('tripService.joinTrip and leaveTrip', () => {
 
     expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.TRIP_PAST });
     expect(tripRepository.leave).toHaveBeenCalledWith(TRIP_ID);
+  });
+});
+
+describe('tripService.previewFullCar', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('previews an even split once the seats are all taken, driver included', () => {
+    const tripService = createTripService({ tripRepository: createFakeRepository() });
+
+    const result = tripService.previewFullCar(money(800), 3);
+
+    expect(result._unsafeUnwrap()).toEqual({
+      participantCount: 4,
+      passengerShareCents: 200,
+      driverShareCents: 200,
+      isEven: true,
+    });
+  });
+
+  it('previews the rounded-up passenger share and the driver absorbing the difference', () => {
+    const tripService = createTripService({ tripRepository: createFakeRepository() });
+
+    const result = tripService.previewFullCar(money(800), 2);
+
+    expect(result._unsafeUnwrap()).toEqual({
+      participantCount: 3,
+      passengerShareCents: 267,
+      driverShareCents: 266,
+      isEven: false,
+    });
+  });
+
+  it('keeps the driver share non-negative at the lowest price with every seat taken', () => {
+    const tripService = createTripService({ tripRepository: createFakeRepository() });
+
+    const result = tripService.previewFullCar(money(100), 8);
+
+    expect(result._unsafeUnwrap()).toEqual({
+      participantCount: 9,
+      passengerShareCents: 12,
+      driverShareCents: 4,
+      isEven: false,
+    });
+  });
+
+  it.each([0, 9, 2.5])('refuses %p seats', (seats) => {
+    const tripService = createTripService({ tripRepository: createFakeRepository() });
+
+    const result = tripService.previewFullCar(money(800), seats);
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code: DomainErrorCode.INVALID_INPUT });
+  });
+
+  it('passes on the error of the split', () => {
+    const tripService = createTripService({ tripRepository: createFakeRepository() });
+
+    const result = tripService.previewFullCar(money(50), 3);
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.PRICE_OUT_OF_RANGE });
+  });
+
+  it('fails when the split comes back without a passenger share', () => {
+    jest.spyOn(helper, 'splitTripCost').mockReturnValue(ok([]));
+    const tripService = createTripService({ tripRepository: createFakeRepository() });
+
+    const result = tripService.previewFullCar(money(800), 3);
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.SPLIT_INVARIANT_VIOLATED });
+  });
+});
+
+describe('tripService.proposeTrip', () => {
+  it('offers a valid trip through the repository and returns its id', async () => {
+    const tripRepository = createFakeRepository();
+    const tripService = createTripService({ tripRepository });
+
+    const result = await tripService.proposeTrip(aProposal());
+
+    expect(result._unsafeUnwrap()).toBe(TRIP_ID);
+    expect(tripRepository.create).toHaveBeenCalledWith(aProposal());
+  });
+
+  it.each([99, 3001])('refuses a price of %p cents without calling the server', async (cents) => {
+    const tripRepository = createFakeRepository();
+    const tripService = createTripService({ tripRepository });
+
+    const result = await tripService.proposeTrip(aProposal({ priceCents: money(cents) }));
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.PRICE_OUT_OF_RANGE });
+    expect(tripRepository.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no seat', { seats: 0 }],
+    ['9 seats', { seats: 9 }],
+    ['a time that is not HH:MM', { departureTime: '8:00' }],
+    ['a time past 23:59', { returnTime: '24:00' }],
+    ['a return at the departure time', { returnTime: '08:00' }],
+    ['a return before the departure', { departureTime: '18:00', returnTime: '08:00' }],
+  ])('refuses %s without calling the server', async (_, overrides) => {
+    const tripRepository = createFakeRepository();
+    const tripService = createTripService({ tripRepository });
+
+    const result = await tripService.proposeTrip(aProposal(overrides));
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code: DomainErrorCode.INVALID_INPUT });
+    expect(tripRepository.create).not.toHaveBeenCalled();
+  });
+
+  it('passes on the refusal of the server', async () => {
+    const tripRepository = createFakeRepository();
+    tripRepository.create = jest.fn(() => errAsync({ code: TripErrorCode.ALREADY_DRIVING }));
+    const tripService = createTripService({ tripRepository });
+
+    const result = await tripService.proposeTrip(aProposal());
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code: TripErrorCode.ALREADY_DRIVING });
   });
 });

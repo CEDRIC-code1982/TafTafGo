@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { getStyles } from './styles';
 import type { TodayContent, TodayViewModel, TripSection } from './types';
@@ -16,7 +16,12 @@ const SCOPE = 'today';
 const SKELETON_IDS = ['first', 'second'];
 const CARD_SKELETON_HEIGHT = 160;
 
-type TodayViewProps = TodayViewModel;
+type TodayViewProps = TodayViewModel & {
+  /** Opens the form to offer a trip. */
+  onPropose: () => void;
+  /** Hides the confirmation of a trip just offered. */
+  onDismissProposed: () => void;
+};
 
 interface TodaySectionProps {
   section: TripSection;
@@ -69,10 +74,21 @@ export const TodayView = (props: TodayViewProps) => {
     </View>
   );
 
+  // Only one of the empty and ready states is mounted, so the button keeps one testID.
+  const renderDriveButton = () => (
+    <Button
+      label={FR.today.drive}
+      onPress={props.onPropose}
+      testID={`${SCOPE}.drive_button`}
+      variant={ButtonVariant.TONAL}
+    />
+  );
+
   const renderEmpty = () => (
     <View style={styles.emptyContainer} testID={`${SCOPE}.empty`}>
       <Text style={styles.emptyTitle}>{FR.today.emptyTitle}</Text>
       <Text style={styles.emptyText}>{FR.today.emptyText}</Text>
+      {renderDriveButton()}
     </View>
   );
 
@@ -90,6 +106,7 @@ export const TodayView = (props: TodayViewProps) => {
           section={section}
         />
       ))}
+      {renderDriveButton()}
     </View>
   );
 
@@ -116,6 +133,17 @@ export const TodayView = (props: TodayViewProps) => {
             {FR.today.title}
           </Text>
         </View>
+        {props.proposedMessage !== null && (
+          <Pressable
+            accessibilityLiveRegion="polite"
+            accessibilityRole="button"
+            onPress={props.onDismissProposed}
+            style={styles.proposedBanner}
+            testID={`${SCOPE}.proposed_banner_button`}
+          >
+            <Text style={styles.proposedText}>{props.proposedMessage}</Text>
+          </Pressable>
+        )}
         {props.actionError !== null && (
           <View
             accessibilityLiveRegion="polite"

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { formatDayLabel } from '../../../../../locales';
+import { FR, formatDayInSentence, formatDayLabel } from '../../../../../locales';
 import {
   mapScreenState,
   toScreenState,
@@ -13,12 +13,14 @@ import {
 import { ScreenStatus } from '../../../../../types/screenState';
 import { toActionErrorMessage, toTodayContent } from '../helper';
 import type { TodayViewModel } from '../types';
+import type { LocalDate } from '@taftafgo/domain/types';
 
 /**
  * Logic of the screen of the day: who drives today, in every group of the signed-in user, and
- * taking or giving up a seat. The day is read in the device's time zone.
+ * taking or giving up a seat. The day is read in the device's time zone. `proposedDate` is the
+ * day of a trip the user just offered, which the screen confirms.
  */
-export const useTodayViewModel = (): TodayViewModel => {
+export const useTodayViewModel = (proposedDate?: LocalDate): TodayViewModel => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const today = useToday(timeZone);
@@ -70,11 +72,14 @@ export const useTodayViewModel = (): TodayViewModel => {
   };
 
   const dayLabel = today.data === undefined ? null : formatDayLabel(today.data);
+  const proposedMessage =
+    proposedDate === undefined ? null : FR.today.proposed(formatDayInSentence(proposedDate));
 
   return {
     dayLabel,
     state,
     actionError,
+    proposedMessage,
     pendingTripId,
     isRefreshing,
     isSigningOut: signOut.isPending,

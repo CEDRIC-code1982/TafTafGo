@@ -1,0 +1,172 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { ComponentProps } from 'react';
+
+import { ProposeTripView } from '@/features/today/screens/ProposeTripScreen/ProposeTripView';
+
+type ProposeTripViewProps = ComponentProps<typeof ProposeTripView>;
+
+const aViewModel = (overrides: Partial<ProposeTripViewProps> = {}): ProposeTripViewProps => ({
+  days: [
+    {
+      id: '2026-12-14',
+      weekdayLabel: 'lun',
+      dayNumber: '14',
+      accessibilityLabel: 'Lundi 14 décembre',
+      isPast: true,
+      isSelected: false,
+    },
+    {
+      id: '2026-12-15',
+      weekdayLabel: 'mar',
+      dayNumber: '15',
+      accessibilityLabel: 'Mardi 15 décembre',
+      isPast: false,
+      isSelected: true,
+    },
+  ],
+  groups: [],
+  departureTime: '08:00',
+  returnTime: '18:00',
+  seats: 3,
+  isFewerSeatsDisabled: false,
+  isMoreSeatsDisabled: false,
+  price: '',
+  preview: undefined,
+  departureTimeError: undefined,
+  returnTimeError: undefined,
+  priceError: undefined,
+  submitError: null,
+  isSubmitDisabled: false,
+  isSubmitting: false,
+  onSelectDay: jest.fn(),
+  onSelectGroup: jest.fn(),
+  onChangeDepartureTime: jest.fn(),
+  onChangeReturnTime: jest.fn(),
+  onFewerSeats: jest.fn(),
+  onMoreSeats: jest.fn(),
+  onChangePrice: jest.fn(),
+  onSubmit: jest.fn(),
+  onClose: jest.fn(),
+  ...overrides,
+});
+
+describe('ProposeTripView', () => {
+  it('shows the form filled with its defaults, without a group to pick from', async () => {
+    await render(<ProposeTripView {...aViewModel()} />);
+
+    expect(screen.getByTestId('propose_trip.screen')).toBeTruthy();
+    expect(screen.getByTestId('propose_trip.day_2026-12-15')).toHaveTextContent(/mar.*15/);
+    expect(screen.getByTestId('propose_trip.departure_time_input')).toHaveDisplayValue('08:00');
+    expect(screen.getByTestId('propose_trip.return_time_input')).toHaveDisplayValue('18:00');
+    expect(screen.getByTestId('propose_trip.seats')).toHaveTextContent('3');
+    expect(screen.queryByTestId('propose_trip.group_group-1')).toBeNull();
+    expect(screen.queryByTestId('propose_trip.preview')).toBeNull();
+    expect(screen.queryByTestId('propose_trip.error_banner')).toBeNull();
+  });
+
+  it('hands every change to its ViewModel', async () => {
+    const viewModel = aViewModel({
+      groups: [
+        { id: 'group-1', name: 'Les Lève-tôt', isSelected: true },
+        { id: 'group-2', name: 'Les Couche-tard', isSelected: false },
+      ],
+    });
+    await render(<ProposeTripView {...viewModel} />);
+
+    await fireEvent.press(screen.getByTestId('propose_trip.day_2026-12-15'));
+    await fireEvent.press(screen.getByTestId('propose_trip.group_group-2'));
+    await fireEvent.changeText(screen.getByTestId('propose_trip.departure_time_input'), '7h30');
+    await fireEvent.changeText(screen.getByTestId('propose_trip.return_time_input'), '17h');
+    await fireEvent.press(screen.getByTestId('propose_trip.fewer_seats_button'));
+    await fireEvent.press(screen.getByTestId('propose_trip.more_seats_button'));
+    await fireEvent.changeText(screen.getByTestId('propose_trip.price_input'), '8');
+    await fireEvent.press(screen.getByTestId('propose_trip.submit_button'));
+    await fireEvent.press(screen.getByTestId('propose_trip.close_button'));
+
+    expect(viewModel.onSelectDay).toHaveBeenCalledWith('2026-12-15');
+    expect(viewModel.onSelectGroup).toHaveBeenCalledWith('group-2');
+    expect(viewModel.onChangeDepartureTime).toHaveBeenCalledWith('7h30');
+    expect(viewModel.onChangeReturnTime).toHaveBeenCalledWith('17h');
+    expect(viewModel.onFewerSeats).toHaveBeenCalled();
+    expect(viewModel.onMoreSeats).toHaveBeenCalled();
+    expect(viewModel.onChangePrice).toHaveBeenCalledWith('8');
+    expect(viewModel.onSubmit).toHaveBeenCalled();
+    expect(viewModel.onClose).toHaveBeenCalled();
+  });
+
+  it('does not pick a day gone by', async () => {
+    const viewModel = aViewModel();
+    await render(<ProposeTripView {...viewModel} />);
+
+    await fireEvent.press(screen.getByTestId('propose_trip.day_2026-12-14'));
+
+    expect(viewModel.onSelectDay).not.toHaveBeenCalled();
+  });
+
+  it('stops the seats at their bounds', async () => {
+    const viewModel = aViewModel({ seats: 1, isFewerSeatsDisabled: true });
+    await render(<ProposeTripView {...viewModel} />);
+
+    await fireEvent.press(screen.getByTestId('propose_trip.fewer_seats_button'));
+
+    expect(viewModel.onFewerSeats).not.toHaveBeenCalled();
+  });
+
+  it('shows the split of a full car once the price reads as one', async () => {
+    await render(
+      <ProposeTripView
+        {...aViewModel({
+          price: '8',
+          preview: { lead: '8,00 € ÷ 4 = ', emphasis: '2,00 € chacun', tail: ', toi compris' },
+        })}
+      />,
+    );
+
+    expect(screen.getByTestId('propose_trip.preview')).toHaveTextContent(
+      /Si la voiture est pleine.*8,00 € ÷ 4 = 2,00 € chacun, toi compris/,
+    );
+  });
+
+  it('shows each field error under its field', async () => {
+    await render(
+      <ProposeTripView
+        {...aViewModel({
+          departureTimeError: 'Indique une heure au format 08:00.',
+          returnTimeError: 'Le retour se fait après le départ, le même jour.',
+          priceError: 'Indique le prix de l’aller-retour.',
+        })}
+      />,
+    );
+
+    expect(screen.getByTestId('propose_trip.departure_time_error')).toHaveTextContent(
+      'Indique une heure au format 08:00.',
+    );
+    expect(screen.getByTestId('propose_trip.return_time_error')).toHaveTextContent(
+      'Le retour se fait après le départ, le même jour.',
+    );
+    expect(screen.getByTestId('propose_trip.price_error')).toHaveTextContent(
+      'Indique le prix de l’aller-retour.',
+    );
+  });
+
+  it('shows why the server refused the trip in a banner', async () => {
+    await render(
+      <ProposeTripView {...aViewModel({ submitError: 'Tu conduis déjà ce jour-là.' })} />,
+    );
+
+    expect(screen.getByTestId('propose_trip.error_banner')).toHaveTextContent(
+      'Tu conduis déjà ce jour-là.',
+    );
+  });
+
+  it('spins its button and locks the form while the trip is sent', async () => {
+    const viewModel = aViewModel({ isSubmitting: true });
+    await render(<ProposeTripView {...viewModel} />);
+
+    expect(screen.getByTestId('propose_trip.submit_button.spinner')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('propose_trip.day_2026-12-15'));
+    await fireEvent.press(screen.getByTestId('propose_trip.more_seats_button'));
+    expect(viewModel.onSelectDay).not.toHaveBeenCalled();
+    expect(viewModel.onMoreSeats).not.toHaveBeenCalled();
+  });
+});

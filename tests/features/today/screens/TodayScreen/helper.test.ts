@@ -143,6 +143,10 @@ describe('toActionErrorMessage', () => {
   it.each([
     [DomainErrorCode.TRIP_FULL, 'Cette voiture vient de se remplir.'],
     [TripErrorCode.TRIP_PAST, 'Ce trajet est passé : il ne se modifie plus.'],
+    [
+      TripErrorCode.ALREADY_DRIVING,
+      'Tu conduis déjà ce jour-là : tu ne peux pas monter dans une autre voiture.',
+    ],
     [DomainErrorCode.OFFLINE, 'Pas de réseau : réessaie une fois connecté.'],
     [DomainErrorCode.UNEXPECTED, 'Ça n’a pas marché. Réessaie dans un instant.'],
   ])('explains %p', (code, message) => {

@@ -3,16 +3,29 @@ import { err, errAsync, ok, Result } from 'neverthrow';
 import { splitTripCost } from './helper';
 import {
   MAX_TRIP_PERIOD_DAYS,
+  MAX_TRIP_PRICE_CENTS,
+  MAX_TRIP_SEATS,
+  MIN_TRIP_PRICE_CENTS,
+  MIN_TRIP_SEATS,
   TripErrorCode,
+  type FullCarPreview,
   type Trip,
   type TripError,
   type TripOverview,
+  type TripProposal,
   type TripService,
   type TripServiceParams,
+  type TripShare,
   type TripSplitPreview,
 } from './types';
+import { toMemberId } from '../shared/ids';
 import { addDays, compareLocalDates } from '../shared/localDate';
-import { DomainErrorCode, type LocalDate } from '../shared/types';
+import { DomainErrorCode, type LocalDate, type Money } from '../shared/types';
+
+/** 'HH:MM', from 00:00 to 23:59. */
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const SPLIT_INVARIANT_ERROR: TripError = { code: TripErrorCode.SPLIT_INVARIANT_VIOLATED };
 
 export const createTripService = (params: TripServiceParams): TripService => {
   // splitTripCost throws only on a broken invariant (a bug): the service turns
@@ -32,6 +45,21 @@ export const createTripService = (params: TripServiceParams): TripService => {
       () => false,
     );
 
+  // Shares come back driver first, then the passengers, who all pay the same.
+  const toFullCarPreview = (shares: TripShare[]): Result<FullCarPreview, TripError> => {
+    const [driverShare, passengerShare] = shares;
+    if (driverShare === undefined || passengerShare === undefined) {
+      return err(SPLIT_INVARIANT_ERROR);
+    }
+
+    return ok({
+      participantCount: shares.length,
+      passengerShareCents: passengerShare.amountCents,
+      driverShareCents: driverShare.amountCents,
+      isEven: driverShare.amountCents === passengerShare.amountCents,
+    });
+  };
+
   const previewSplit = (trip: Trip): Result<TripSplitPreview | null, TripError> => {
     if (trip.passengers.length === 0) {
       return ok(null);
@@ -41,20 +69,26 @@ export const createTripService = (params: TripServiceParams): TripService => {
       priceCents: trip.priceCents,
       driverId: trip.driver.memberId,
       passengerIds: trip.passengers.map((passenger) => passenger.memberId),
-    }).andThen((shares) => {
-      // Shares come back driver first, then the passengers, who all pay the same.
-      const [driverShare, passengerShare] = shares;
-      if (driverShare === undefined || passengerShare === undefined) {
-        return err({ code: TripErrorCode.SPLIT_INVARIANT_VIOLATED });
-      }
-
-      return ok({
-        participantCount: shares.length,
-        passengerShareCents: passengerShare.amountCents,
-        isEven: driverShare.amountCents === passengerShare.amountCents,
-      });
-    });
+    })
+      .andThen(toFullCarPreview)
+      .map((preview) => ({
+        participantCount: preview.participantCount,
+        passengerShareCents: preview.passengerShareCents,
+        isEven: preview.isEven,
+      }));
   };
+
+  const isValidSeats = (seats: number): boolean =>
+    Number.isInteger(seats) && seats >= MIN_TRIP_SEATS && seats <= MAX_TRIP_SEATS;
+
+  const isValidPrice = (priceCents: Money): boolean =>
+    priceCents >= MIN_TRIP_PRICE_CENTS && priceCents <= MAX_TRIP_PRICE_CENTS;
+
+  // Times are zero-padded: comparing them as strings compares them as times.
+  const areValidTimes = (proposal: TripProposal): boolean =>
+    TIME_PATTERN.test(proposal.departureTime) &&
+    TIME_PATTERN.test(proposal.returnTime) &&
+    proposal.returnTime > proposal.departureTime;
 
   const toOverview = (trip: Trip): Result<TripOverview, TripError> =>
     previewSplit(trip).map((split) => ({
@@ -78,5 +112,34 @@ export const createTripService = (params: TripServiceParams): TripService => {
 
   const leaveTrip: TripService['leaveTrip'] = (tripId) => params.tripRepository.leave(tripId);
 
-  return { splitCost, listTrips, joinTrip, leaveTrip };
+  const previewFullCar: TripService['previewFullCar'] = (priceCents, seats) => {
+    if (!isValidSeats(seats)) {
+      return err({ code: DomainErrorCode.INVALID_INPUT });
+    }
+
+    // The shares depend on the number of participants only: the seats are
+    // filled with placeholder passengers.
+    const passengerIds = Result.combine(
+      Array.from({ length: seats }, (_, index) => toMemberId(`passenger-${index}`)),
+    );
+
+    return toMemberId('driver')
+      .andThen((driverId) =>
+        passengerIds.andThen((ids) => splitCost({ priceCents, driverId, passengerIds: ids })),
+      )
+      .andThen(toFullCarPreview);
+  };
+
+  const proposeTrip: TripService['proposeTrip'] = (proposal) => {
+    if (!isValidPrice(proposal.priceCents)) {
+      return errAsync({ code: TripErrorCode.PRICE_OUT_OF_RANGE });
+    }
+    if (!isValidSeats(proposal.seats) || !areValidTimes(proposal)) {
+      return errAsync({ code: DomainErrorCode.INVALID_INPUT });
+    }
+
+    return params.tripRepository.create(proposal);
+  };
+
+  return { splitCost, listTrips, joinTrip, leaveTrip, previewFullCar, proposeTrip };
 };
