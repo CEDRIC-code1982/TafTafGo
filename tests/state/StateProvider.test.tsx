@@ -8,7 +8,7 @@ import {
   createTestQueryClient,
 } from '../utils/fakeServices';
 import type { StorageService } from '@/services/serviceContainer';
-import { createQueryPersister } from '@/state/persistence/queryPersister';
+import { createQueryPersister, QUERY_CACHE_BUSTER } from '@/state/persistence/queryPersister';
 import { StateProvider, useServices } from '@/state/StateProvider';
 
 const GREETING_KEY = ['greeting'];
@@ -49,7 +49,7 @@ const useOfflineGreeting = () =>
 describe('StateProvider', () => {
   it('shows the cache of the last run, with its date, when the network fails', async () => {
     const storage = createMemoryStorage();
-    await persistGreeting(storage, '1');
+    await persistGreeting(storage, QUERY_CACHE_BUSTER);
 
     const { result } = await renderHook(() => useOfflineGreeting(), {
       wrapper: createWrapper(storage),

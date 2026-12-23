@@ -68,6 +68,16 @@ export const formatMoney = (amount: Money): string => {
   return `${EURO_FORMAT.format(euros)},${cents}${EURO_SIGN}`;
 };
 
+/** « Claire », « Claire et Paul », « Claire, Paul et Zoé »: names inside a sentence. */
+export const formatNames = (names: readonly string[]): string => {
+  const last = names.at(-1) ?? '';
+  if (names.length < 2) {
+    return last;
+  }
+
+  return `${names.slice(0, -1).join(', ')} et ${last}`;
+};
+
 /** « K7QM-4XRP »: an invitation code, or the start of one, as it reads and is typed. */
 export const formatInvitationCode = (code: string): string => {
   if (code.length <= CODE_BLOCK_LENGTH) {

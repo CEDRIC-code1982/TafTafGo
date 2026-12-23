@@ -4,6 +4,7 @@ export {
   formatDayLabel,
   formatInvitationCode,
   formatMoney,
+  formatNames,
   formatShortWeekday,
   formatTime,
 } from './format';

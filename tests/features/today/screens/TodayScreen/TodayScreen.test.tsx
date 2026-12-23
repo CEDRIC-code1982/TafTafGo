@@ -1,14 +1,15 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { ok, okAsync } from 'neverthrow';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { err, ok, okAsync } from 'neverthrow';
+import { Alert } from 'react-native';
 
 import { createAccountStateWrapper } from '../../../../utils/fakeServices';
-import { aMoney, aTripOverview } from '../../../../utils/tripFixtures';
+import { aMoney, aParticipant, aTripOverview } from '../../../../utils/tripFixtures';
 import { ProposeTripScreen } from '@/features/today/screens/ProposeTripScreen';
 import { TodayScreen } from '@/features/today/screens/TodayScreen';
 import type { RootStackParamList } from '@/navigation/types';
-import { MemberRole, toGroupId, toTripId } from '@taftafgo/domain/types';
+import { DomainErrorCode, MemberRole, toGroupId, toTripId } from '@taftafgo/domain/types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -61,11 +62,50 @@ describe('TodayScreen', () => {
     await fireEvent.changeText(await screen.findByTestId('propose_trip.price_input'), '8');
     await fireEvent.press(screen.getByTestId('propose_trip.submit_button'));
 
-    expect(await screen.findByTestId('today.proposed_banner_button')).toHaveTextContent(
+    expect(await screen.findByTestId('today.confirmation_banner_button')).toHaveTextContent(
       'Trajet proposé pour vendredi 18 décembre.',
     );
-    await fireEvent.press(screen.getByTestId('today.proposed_banner_button'));
-    await waitFor(() => expect(screen.queryByTestId('today.proposed_banner_button')).toBeNull());
+    await fireEvent.press(screen.getByTestId('today.confirmation_banner_button'));
+    await waitFor(() =>
+      expect(screen.queryByTestId('today.confirmation_banner_button')).toBeNull(),
+    );
+  });
+
+  it('opens my trip from its card, and cancels it once the native alert is confirmed', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { tripService, wrapper } = createAccountStateWrapper();
+    const passengers = [aParticipant('claire', 'Claire'), aParticipant('paul', 'Paul')];
+    tripService.listTrips.mockReturnValue(
+      okAsync([
+        aTripOverview({ driver: aParticipant('me', 'Sam', true), isMeAboard: true, passengers }),
+      ]),
+    );
+    tripService.previewFullCar.mockReturnValue(err({ code: DomainErrorCode.UNEXPECTED }));
+    tripService.cancelTrip.mockReturnValue(okAsync(undefined));
+    await renderTodayStack(wrapper);
+
+    await fireEvent.press(await screen.findByTestId('today.trip_trip-1.edit_button'));
+    await fireEvent.press(await screen.findByTestId('propose_trip.cancel_trip_button'));
+
+    expect(alert).toHaveBeenCalledWith(
+      'Annuler ce trajet ?',
+      expect.stringContaining('Préviens Claire et Paul'),
+      expect.any(Array),
+    );
+    expect(tripService.cancelTrip).not.toHaveBeenCalled();
+
+    tripService.listTrips.mockReturnValue(okAsync([]));
+    const confirmButton = alert.mock.calls[0]?.[2]?.find((b) => b.style === 'destructive');
+    await act(async () => {
+      confirmButton?.onPress?.();
+    });
+
+    expect(await screen.findByTestId('today.confirmation_banner_button')).toHaveTextContent(
+      'Trajet annulé pour vendredi 18 décembre.',
+    );
+    expect(tripService.cancelTrip).toHaveBeenCalledWith('trip-1');
+    expect(screen.queryByTestId('today.trip_trip-1')).toBeNull();
+    alert.mockRestore();
   });
 
   it('closes « Je conduis » without offering anything', async () => {
@@ -77,6 +117,6 @@ describe('TodayScreen', () => {
 
     await waitFor(() => expect(screen.queryByTestId('propose_trip.screen')).toBeNull());
     expect(tripService.proposeTrip).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('today.proposed_banner_button')).toBeNull();
+    expect(screen.queryByTestId('today.confirmation_banner_button')).toBeNull();
   });
 });

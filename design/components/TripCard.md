@@ -16,6 +16,7 @@ Anatomie, de haut en bas :
 | Ma voiture | `shadow-selected` + puce « Ta voiture » | Button `danger` « Me retirer » |
 | Complète | compteur « Complet » | aucune |
 | Je conduis | puce `driver` | « Modifier » en Button `text` |
+| Annulée | puce `cancelled` « Annulé », sans compteur de places, « Rien à payer » ; vue par ses passagers seuls | aucune |
 
 Règles :
 

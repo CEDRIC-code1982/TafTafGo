@@ -43,12 +43,12 @@ export const getStyles = (theme: Theme) =>
       ...theme.typography.body,
       color: theme.color.warningInkStrong,
     },
-    proposedBanner: {
+    confirmationBanner: {
       padding: theme.space[3],
       borderRadius: theme.radius.md,
       backgroundColor: theme.color.primarySoft,
     },
-    proposedText: {
+    confirmationText: {
       ...theme.typography.bodyStrong,
       color: theme.color.onPrimarySoft,
     },

@@ -11,6 +11,7 @@ import { aTripOverview } from '../../../../../utils/tripFixtures';
 import { toTodayContent } from '@/features/today/screens/TodayScreen/helper';
 import { useTodayViewModel } from '@/features/today/screens/TodayScreen/hooks/useTodayViewModel';
 import { ScreenStatus } from '@/types/screenState';
+import { TripChangeKind } from '@/types/tripChange';
 import {
   DomainErrorCode,
   TripErrorCode,
@@ -25,10 +26,13 @@ const aPendingResult = <E,>() => new ResultAsync<void, E>(new Promise(() => unde
 const renderWithOneTrip = async (trip = aTripOverview()) => {
   const accountWrapper = createAccountStateWrapper();
   accountWrapper.tripService.listTrips.mockReturnValue(okAsync([trip]));
-  const rendered = await renderHook(() => useTodayViewModel(), { wrapper: accountWrapper.wrapper });
+  const onEditTrip = jest.fn();
+  const rendered = await renderHook(() => useTodayViewModel({ onEditTrip }), {
+    wrapper: accountWrapper.wrapper,
+  });
   await waitFor(() => expect(rendered.result.current.state.status).toBe(ScreenStatus.READY));
 
-  return { ...accountWrapper, result: rendered.result };
+  return { ...accountWrapper, onEditTrip, result: rendered.result };
 };
 
 describe('useTodayViewModel', () => {
@@ -46,28 +50,48 @@ describe('useTodayViewModel', () => {
   it('is empty when nobody drives today', async () => {
     const { wrapper } = createAccountStateWrapper();
 
-    const { result } = await renderHook(() => useTodayViewModel(), { wrapper });
-
-    await waitFor(() => expect(result.current.state.status).toBe(ScreenStatus.EMPTY));
-    expect(result.current.proposedMessage).toBeNull();
-  });
-
-  it('confirms the day of the trip just offered', async () => {
-    const { wrapper } = createAccountStateWrapper();
-
-    const { result } = await renderHook(() => useTodayViewModel(aLocalDate('2026-12-21')), {
+    const { result } = await renderHook(() => useTodayViewModel({ onEditTrip: jest.fn() }), {
       wrapper,
     });
 
-    expect(result.current.proposedMessage).toBe('Trajet proposé pour lundi 21 décembre.');
     await waitFor(() => expect(result.current.state.status).toBe(ScreenStatus.EMPTY));
+    expect(result.current.confirmation).toBeNull();
+  });
+
+  it('confirms what the user just did with their trip', async () => {
+    const { wrapper } = createAccountStateWrapper();
+    const tripChange = { kind: TripChangeKind.PROPOSED, date: aLocalDate('2026-12-21') };
+
+    const { result } = await renderHook(
+      () => useTodayViewModel({ tripChange, onEditTrip: jest.fn() }),
+      { wrapper },
+    );
+
+    expect(result.current.confirmation).toBe('Trajet proposé pour lundi 21 décembre.');
+    await waitFor(() => expect(result.current.state.status).toBe(ScreenStatus.EMPTY));
+  });
+
+  it('opens the trip to change on its day, and ignores one it does not know', async () => {
+    const { onEditTrip, result } = await renderWithOneTrip();
+
+    await act(async () => {
+      result.current.onEdit('trip-unknown');
+    });
+    expect(onEditTrip).not.toHaveBeenCalled();
+
+    await act(async () => {
+      result.current.onEdit('trip-1');
+    });
+    expect(onEditTrip).toHaveBeenCalledWith('2026-12-18');
   });
 
   it('hands the view the error of the clock, without asking for any trip', async () => {
     const services = createFakeServices({ today: () => err({ code: DomainErrorCode.OFFLINE }) });
     const wrapper = createStateWrapper(services);
 
-    const { result } = await renderHook(() => useTodayViewModel(), { wrapper });
+    const { result } = await renderHook(() => useTodayViewModel({ onEditTrip: jest.fn() }), {
+      wrapper,
+    });
 
     await waitFor(() => expect(result.current.state.status).toBe(ScreenStatus.ERROR));
     expect(result.current.state).toEqual(

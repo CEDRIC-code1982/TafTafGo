@@ -38,6 +38,7 @@ export const aTripOverview = (overrides: Partial<TripOverview> = {}): TripOvervi
   seats: 3,
   driver: aParticipant('lea', 'Léa'),
   passengers: [],
+  isCancelled: false,
   freeSeats: 3,
   split: null,
   isMeAboard: false,

@@ -1,11 +1,14 @@
+import { aLocalDate } from '../../../../utils/fakeServices';
 import { aMoney, aParticipant, aTripOverview } from '../../../../utils/tripFixtures';
 import { ChipVariant } from '@/components/Chip';
 import { TripAction } from '@/features/today/components/TripCard';
 import {
   toActionErrorMessage,
+  toConfirmation,
   toTodayContent,
   toTripCardItem,
 } from '@/features/today/screens/TodayScreen/helper';
+import { TripChangeKind } from '@/types/tripChange';
 import {
   DomainErrorCode,
   toGroupId,
@@ -71,14 +74,31 @@ describe('toTripCardItem', () => {
     expect(item.actionLabel).toBe('Me retirer de la voiture de Léa');
   });
 
-  it('gives the driver their car without any button, and the price while they ride alone', () => {
+  it('gives the driver their car to change, and the price while they ride alone', () => {
     const item = toTripCardItem(aTripOverview({ driver: ME, isMeAboard: true }));
 
     expect(item.title).toBe('Tu conduis');
     expect(item.chip).toEqual({ label: 'Ta voiture', variant: ChipVariant.DRIVER });
-    expect(item.action).toBe(TripAction.NONE);
-    expect(item.actionLabel).toBe('');
+    expect(item.action).toBe(TripAction.EDIT);
+    expect(item.actionLabel).toBe('Modifier mon trajet');
     expect(item.cost).toEqual({ text: '8,00\u00a0€ le trajet' });
+  });
+
+  it('shows a cancelled trip to its passengers with nothing to do, nor to pay', () => {
+    const item = toTripCardItem(
+      aTripOverview({ passengers: [ME], freeSeats: 0, isMeAboard: true, isCancelled: true }),
+    );
+
+    expect(item).toMatchObject({
+      title: 'Léa conduit',
+      isMine: false,
+      chip: { label: 'Annulé', variant: ChipVariant.CANCELLED },
+      freeSeatCount: 0,
+      seatsLabel: null,
+      cost: { text: 'Rien à payer' },
+      action: TripAction.NONE,
+      actionLabel: '',
+    });
   });
 
   it('shows a full car without any button', () => {
@@ -137,6 +157,29 @@ describe('toTodayContent', () => {
   it('counts one car and no free seat in the singular', () => {
     expect(toTodayContent([otherGroupTrip]).subtitle).toBe('1 voiture · 0 place libre');
   });
+
+  it('keeps the card of a cancelled trip but no longer counts its car', () => {
+    const cancelledTrip = aTripOverview({
+      id: toTripId('trip-3')._unsafeUnwrap(),
+      freeSeats: 0,
+      isCancelled: true,
+    });
+
+    const content = toTodayContent([aTripOverview(), cancelledTrip]);
+
+    expect(content.subtitle).toBe('1 voiture · 3 places libres');
+    expect(content.sections[0]?.trips.map((t) => t.id)).toEqual(['trip-1', 'trip-3']);
+  });
+});
+
+describe('toConfirmation', () => {
+  it.each([
+    [TripChangeKind.PROPOSED, 'Trajet proposé pour lundi 21 décembre.'],
+    [TripChangeKind.UPDATED, 'Trajet modifié pour lundi 21 décembre.'],
+    [TripChangeKind.CANCELLED, 'Trajet annulé pour lundi 21 décembre.'],
+  ])('confirms a trip %s', (kind, message) => {
+    expect(toConfirmation({ kind, date: aLocalDate('2026-12-21') })).toBe(message);
+  });
 });
 
 describe('toActionErrorMessage', () => {
@@ -147,6 +190,11 @@ describe('toActionErrorMessage', () => {
       TripErrorCode.ALREADY_DRIVING,
       'Tu conduis déjà ce jour-là : tu ne peux pas monter dans une autre voiture.',
     ],
+    [
+      TripErrorCode.ALREADY_RIDING,
+      'Tu as déjà une place ce jour-là : retire-toi de cette voiture pour en changer.',
+    ],
+    [TripErrorCode.TRIP_CANCELLED, 'Ce trajet vient d’être annulé.'],
     [DomainErrorCode.OFFLINE, 'Pas de réseau : réessaie une fois connecté.'],
     [DomainErrorCode.UNEXPECTED, 'Ça n’a pas marché. Réessaie dans un instant.'],
   ])('explains %p', (code, message) => {

@@ -23,8 +23,11 @@ export interface TodayViewModel {
   state: ScreenState<TodayContent, TripError>;
   /** Why the last « Monter » or « Me retirer » failed, null when there is nothing to say. */
   actionError: string | null;
-  /** « Trajet proposé pour vendredi 18 décembre. » right after a trip was offered, else null. */
-  proposedMessage: string | null;
+  /**
+   * « Trajet proposé pour vendredi 18 décembre. » right after the user offered, changed or
+   * cancelled their trip, else null.
+   */
+  confirmation: string | null;
   /** The trip whose action is under way, null when none is. */
   pendingTripId: string | null;
   /** True only while a pull-to-refresh loads the trips again. */
@@ -33,5 +36,6 @@ export interface TodayViewModel {
   onRefresh: () => void;
   onJoin: (tripId: string) => void;
   onLeave: (tripId: string) => void;
+  onEdit: (tripId: string) => void;
   onSignOut: () => void;
 }

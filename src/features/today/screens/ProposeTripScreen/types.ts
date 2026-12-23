@@ -32,25 +32,37 @@ export interface SplitPreviewText {
 
 /** What useProposeTripViewModel hands to ProposeTripView: the form, its errors and the actions. */
 export interface ProposeTripViewModel {
+  /** The user already drives the day picked: the form changes or cancels that trip. */
+  isEditing: boolean;
   days: DayOption[];
-  /** Empty while the driver belongs to a single group: the trip goes to that group. */
+  /**
+   * Empty while the driver belongs to a single group: the trip goes to that group. The group of
+   * a trip never changes: only that one shows while it is edited.
+   */
   groups: GroupOption[];
   departureTime: string;
   returnTime: string;
+  /** « Préviens Claire et Paul… » once the times of a trip with passengers change, else null. */
+  timesNotice: string | null;
   seats: number;
   isFewerSeatsDisabled: boolean;
   isMoreSeatsDisabled: boolean;
   price: string;
+  /** A passenger is aboard: they took their seat at this price. */
+  isPriceLocked: boolean;
   /** The split if the car fills up; missing while the price is not a valid one. */
   preview?: SplitPreviewText;
   departureTimeError?: string;
   returnTimeError?: string;
   priceError?: string;
-  /** Why the server refused the trip; shown in a banner above the button. */
+  /** Why the server refused the change, or why the trips of the week are missing. */
   submitError: string | null;
-  /** The day or the group is not known yet. */
+  /** The day, the group or the trips of the week are not known yet. */
   isSubmitDisabled: boolean;
   isSubmitting: boolean;
+  /** What to know before cancelling the trip: whom to warn, or that nobody is aboard. */
+  cancelWarning: string;
+  isCancelling: boolean;
   onSelectDay: (dayId: string) => void;
   onSelectGroup: (groupId: string) => void;
   onChangeDepartureTime: (time: string) => void;
@@ -59,4 +71,6 @@ export interface ProposeTripViewModel {
   onMoreSeats: () => void;
   onChangePrice: (price: string) => void;
   onSubmit: () => void;
+  /** Cancels the trip for good: the screen asks for a confirmation first. */
+  onCancelTrip: () => void;
 }

@@ -16,18 +16,14 @@ interface TripCardProps {
   isPending: boolean;
   onJoin: () => void;
   onLeave: () => void;
+  onEdit: () => void;
 }
 
-interface TripCardActionProps {
-  scope: string;
-  item: TripCardItem;
-  isPending: boolean;
-  onJoin: () => void;
-  onLeave: () => void;
-}
-
-/** The button of a card: « Monter » on a car with a free seat, « Me retirer » on mine. */
-const TripCardAction = (props: TripCardActionProps) => {
+/**
+ * The button of a card: « Monter » on a car with a free seat, « Me retirer » on the one I ride in,
+ * « Modifier » on the one I drive. Here the scope is the card's.
+ */
+const TripCardAction = (props: TripCardProps) => {
   if (props.item.action === TripAction.JOIN) {
     return (
       <Button
@@ -49,6 +45,17 @@ const TripCardAction = (props: TripCardActionProps) => {
         onPress={props.onLeave}
         testID={`${props.scope}.leave_button`}
         variant={ButtonVariant.DANGER}
+      />
+    );
+  }
+  if (props.item.action === TripAction.EDIT) {
+    return (
+      <Button
+        accessibilityLabel={props.item.actionLabel}
+        label={FR.today.edit}
+        onPress={props.onEdit}
+        testID={`${props.scope}.edit_button`}
+        variant={ButtonVariant.TEXT}
       />
     );
   }
@@ -97,9 +104,11 @@ export const TripCard = (props: TripCardProps) => {
         {freeSeatKeys.map((key) => (
           <View key={key} style={styles.freeSeat} />
         ))}
-        <Text style={styles.seatsLabel} testID={`${cardScope}.seats_label`}>
-          {item.seatsLabel}
-        </Text>
+        {item.seatsLabel !== null && (
+          <Text style={styles.seatsLabel} testID={`${cardScope}.seats_label`}>
+            {item.seatsLabel}
+          </Text>
+        )}
       </View>
       <View style={styles.footer}>
         <Text style={styles.cost} testID={`${cardScope}.cost`}>
@@ -111,6 +120,7 @@ export const TripCard = (props: TripCardProps) => {
         <TripCardAction
           isPending={props.isPending}
           item={item}
+          onEdit={props.onEdit}
           onJoin={props.onJoin}
           onLeave={props.onLeave}
           scope={cardScope}

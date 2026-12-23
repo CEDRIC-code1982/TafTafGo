@@ -12,7 +12,7 @@ export const QUERY_CACHE_MAX_AGE_MS = 7 * DAY_MS;
  * Version of the shape of the cached data. Bump it when the data a query returns changes
  * shape: a cache written by an older version is then dropped instead of being read.
  */
-export const QUERY_CACHE_BUSTER = '1';
+export const QUERY_CACHE_BUSTER = '2';
 
 /** Key of the whole query cache in its device store. */
 const QUERY_CACHE_KEY = 'tanstack-query';

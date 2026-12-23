@@ -56,6 +56,7 @@ const toTrip = (dto: TripDto): Result<Trip, DomainError> =>
       seats: dto.seats,
       driver: participants.driver,
       passengers: participants.passengers,
+      isCancelled: dto.is_cancelled,
     })),
   );
 
