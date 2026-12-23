@@ -16,6 +16,7 @@ const anItem = (overrides: Partial<TripCardItem> = {}): TripCardItem => ({
   freeSeatCount: 2,
   seatsLabel: '2 places libres',
   cost: { text: '8,00\u00a0€ le trajet' },
+  hint: null,
   action: TripAction.JOIN,
   actionLabel: 'Monter dans la voiture de Léa',
   ...overrides,
@@ -25,6 +26,7 @@ const renderCard = async (item: TripCardItem, isPending = false) => {
   const onJoin = jest.fn();
   const onLeave = jest.fn();
   const onEdit = jest.fn();
+  const onValidate = jest.fn();
   await render(
     <TripCard
       isPending={isPending}
@@ -32,11 +34,12 @@ const renderCard = async (item: TripCardItem, isPending = false) => {
       onEdit={onEdit}
       onJoin={onJoin}
       onLeave={onLeave}
+      onValidate={onValidate}
       scope="today"
     />,
   );
 
-  return { onEdit, onJoin, onLeave };
+  return { onEdit, onJoin, onLeave, onValidate };
 };
 
 describe('TripCard', () => {
@@ -93,6 +96,32 @@ describe('TripCard', () => {
     expect(onJoin).not.toHaveBeenCalled();
     expect(onLeave).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Modifier mon trajet')).toBeTruthy();
+  });
+
+  it.each([
+    { action: TripAction.VALIDATE, button: 'validate_button' },
+    { action: TripAction.CORRECT, button: 'correct_button' },
+  ])('opens the list of who rode on « $action »', async ({ action, button }) => {
+    const { onEdit, onValidate } = await renderCard(
+      anItem({ isMine: true, action, actionLabel: 'Mon trajet de vendredi' }),
+    );
+
+    await fireEvent.press(screen.getByTestId(`${CARD}.${button}`));
+
+    expect(onValidate).toHaveBeenCalledTimes(1);
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Mon trajet de vendredi')).toBeTruthy();
+  });
+
+  it('shows the hint only when there is one', async () => {
+    await renderCard(anItem({ hint: 'Dis qui est vraiment monté.' }));
+
+    expect(screen.getByTestId(`${CARD}.hint`)).toHaveTextContent('Dis qui est vraiment monté.');
+
+    await screen.unmount();
+    await renderCard(anItem());
+
+    expect(screen.queryByTestId(`${CARD}.hint`)).toBeNull();
   });
 
   it('shows no button on a full car', async () => {

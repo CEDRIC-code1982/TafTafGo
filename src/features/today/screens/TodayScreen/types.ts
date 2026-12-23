@@ -2,7 +2,10 @@ import type { ScreenState } from '../../../../types/screenState';
 import type { TripCardItem } from '../../components/TripCard';
 import type { TripError } from '@taftafgo/domain/types';
 
-/** The trips of one group. The title shows only when the day spans several groups. */
+/**
+ * The trips of one group, whose title shows only when the day spans several groups, or the trips of
+ * the days before.
+ */
 export interface TripSection {
   id: string;
   title: string | null;
@@ -21,11 +24,16 @@ export interface TodayViewModel {
   /** « Jeudi 17 décembre », null until the day is known. */
   dayLabel: string | null;
   state: ScreenState<TodayContent, TripError>;
+  /**
+   * « Derniers trajets »: the ones of the last 31 days the user drove, rode in or missed, those
+   * they still have to validate first. Null while there is none.
+   */
+  recentSection: TripSection | null;
   /** Why the last « Monter » or « Me retirer » failed, null when there is nothing to say. */
   actionError: string | null;
   /**
-   * « Trajet proposé pour vendredi 18 décembre. » right after the user offered, changed or
-   * cancelled their trip, else null.
+   * « Trajet proposé pour vendredi 18 décembre. » right after the user offered, changed,
+   * cancelled, validated or corrected their trip, else null.
    */
   confirmation: string | null;
   /** The trip whose action is under way, null when none is. */
@@ -36,4 +44,5 @@ export interface TodayViewModel {
   onJoin: (tripId: string) => void;
   onLeave: (tripId: string) => void;
   onEdit: (tripId: string) => void;
+  onValidate: (tripId: string) => void;
 }

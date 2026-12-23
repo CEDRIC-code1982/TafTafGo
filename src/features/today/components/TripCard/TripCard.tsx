@@ -17,11 +17,14 @@ interface TripCardProps {
   onJoin: () => void;
   onLeave: () => void;
   onEdit: () => void;
+  /** « Valider » or « Corriger »: both open the list of who rode. */
+  onValidate: () => void;
 }
 
 /**
  * The button of a card: « Monter » on a car with a free seat, « Me retirer » on the one I ride in,
- * « Modifier » on the one I drive. Here the scope is the card's.
+ * « Modifier » on the one I drive, then « Valider » once it has left and « Corriger » once
+ * validated. Here the scope is the card's.
  */
 const TripCardAction = (props: TripCardProps) => {
   if (props.item.action === TripAction.JOIN) {
@@ -59,17 +62,60 @@ const TripCardAction = (props: TripCardProps) => {
       />
     );
   }
+  if (props.item.action === TripAction.VALIDATE) {
+    return (
+      <Button
+        accessibilityLabel={props.item.actionLabel}
+        label={FR.today.validate}
+        onPress={props.onValidate}
+        testID={`${props.scope}.validate_button`}
+        variant={ButtonVariant.TONAL}
+      />
+    );
+  }
+  if (props.item.action === TripAction.CORRECT) {
+    return (
+      <Button
+        accessibilityLabel={props.item.actionLabel}
+        label={FR.today.correct}
+        onPress={props.onValidate}
+        testID={`${props.scope}.correct_button`}
+        variant={ButtonVariant.TEXT}
+      />
+    );
+  }
 
   return null;
 };
 
-/** A car of the day: who drives, when, who rides, what it costs (design/components/TripCard.md). */
+/** The car of a trip: who drives, when, who rides, what it costs (design/components/TripCard.md). */
 export const TripCard = (props: TripCardProps) => {
   const theme = useTheme();
   const styles = getStyles(theme);
   const item = props.item;
   const cardScope = `${props.scope}.trip_${item.id}`;
   const freeSeatKeys = Array.from({ length: item.freeSeatCount }, (_, i) => `seat_${i}`);
+
+  const renderSeats = () => (
+    <View style={styles.seats}>
+      {item.passengers.map((passenger) => (
+        <Avatar
+          initial={passenger.initial}
+          key={passenger.id}
+          name={passenger.name}
+          testID={`${cardScope}.passenger_${passenger.id}`}
+        />
+      ))}
+      {freeSeatKeys.map((key) => (
+        <View key={key} style={styles.freeSeat} />
+      ))}
+      {item.seatsLabel !== null && (
+        <Text style={styles.seatsLabel} testID={`${cardScope}.seats_label`}>
+          {item.seatsLabel}
+        </Text>
+      )}
+    </View>
+  );
 
   return (
     <View style={[styles.card, item.isMine && styles.selected]} testID={cardScope}>
@@ -92,24 +138,7 @@ export const TripCard = (props: TripCardProps) => {
           <Chip label={item.chip.label} testID={`${cardScope}.chip`} variant={item.chip.variant} />
         )}
       </View>
-      <View style={styles.seats}>
-        {item.passengers.map((passenger) => (
-          <Avatar
-            initial={passenger.initial}
-            key={passenger.id}
-            name={passenger.name}
-            testID={`${cardScope}.passenger_${passenger.id}`}
-          />
-        ))}
-        {freeSeatKeys.map((key) => (
-          <View key={key} style={styles.freeSeat} />
-        ))}
-        {item.seatsLabel !== null && (
-          <Text style={styles.seatsLabel} testID={`${cardScope}.seats_label`}>
-            {item.seatsLabel}
-          </Text>
-        )}
-      </View>
+      {(item.passengers.length > 0 || item.seatsLabel !== null) && renderSeats()}
       <View style={styles.footer}>
         <Text style={styles.cost} testID={`${cardScope}.cost`}>
           {item.cost.text}
@@ -123,9 +152,15 @@ export const TripCard = (props: TripCardProps) => {
           onEdit={props.onEdit}
           onJoin={props.onJoin}
           onLeave={props.onLeave}
+          onValidate={props.onValidate}
           scope={cardScope}
         />
       </View>
+      {item.hint !== null && (
+        <Text style={styles.hint} testID={`${cardScope}.hint`}>
+          {item.hint}
+        </Text>
+      )}
     </View>
   );
 };

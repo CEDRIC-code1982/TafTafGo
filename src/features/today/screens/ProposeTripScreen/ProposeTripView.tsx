@@ -2,7 +2,6 @@ import { StatusBar } from 'expo-status-bar';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 
 import { DayPicker } from './components/DayPicker';
-import { FormHeader } from './components/FormHeader';
 import { SeatStepper } from './components/SeatStepper';
 import { SplitPreviewCard } from './components/SplitPreviewCard';
 import { getStyles } from './styles';
@@ -12,6 +11,7 @@ import { Field } from '../../../../components/Field';
 import { GroupPicker } from '../../../../components/GroupPicker';
 import { useTheme } from '../../../../core/theme';
 import { FR } from '../../../../locales';
+import { FormHeader } from '../../components/FormHeader';
 
 const SCOPE = 'propose_trip';
 const KEYBOARD_BEHAVIOR = Platform.OS === 'ios' ? 'padding' : undefined;

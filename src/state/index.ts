@@ -35,6 +35,7 @@ export {
   useProposeTrip,
   useTripCandidates,
   useTrips,
+  useTripSplit,
   useUpdateTrip,
   useValidateTrip,
   type TripPeriod,

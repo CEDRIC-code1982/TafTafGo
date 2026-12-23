@@ -1,53 +1,111 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { err, errAsync, okAsync, ResultAsync } from 'neverthrow';
 
+import { AFTER_DEPARTURE, BEFORE_DEPARTURE, setDeviceTime } from '../../../../../utils/deviceTime';
 import {
   aLocalDate,
   createAccountStateWrapper,
   createFakeServices,
   createStateWrapper,
 } from '../../../../../utils/fakeServices';
-import { aMoney, aTripOverview } from '../../../../../utils/tripFixtures';
+import { aMoney, aParticipant, aTripOverview } from '../../../../../utils/tripFixtures';
 import { toTodayContent } from '@/features/today/screens/TodayScreen/helper';
 import { useTodayViewModel } from '@/features/today/screens/TodayScreen/hooks/useTodayViewModel';
 import { ScreenStatus } from '@/types/screenState';
-import { TripChangeKind } from '@/types/tripChange';
-import { DomainErrorCode, TripErrorCode, type TripError } from '@taftafgo/domain/types';
+import { TripChangeKind, type TripChange } from '@/types/tripChange';
+import {
+  DomainErrorCode,
+  toTripId,
+  TripErrorCode,
+  type TripError,
+  type TripOverview,
+} from '@taftafgo/domain/types';
 
 /** A request that never answers, to look at what the screen shows meanwhile. */
 const aPendingResult = () => new ResultAsync<void, TripError>(new Promise(() => undefined));
 
+/** A trip the user drove the day before. */
+const MY_PAST_TRIP = aTripOverview({
+  id: toTripId('trip-past')._unsafeUnwrap(),
+  date: aLocalDate('2026-12-17'),
+  departsAt: '2026-12-17T07:05:00+00:00',
+  driver: aParticipant('me', 'Sam', true),
+  isMeAboard: true,
+});
+
+const renderToday = (
+  wrapper: ReturnType<typeof createAccountStateWrapper>['wrapper'],
+  tripChange?: TripChange,
+) =>
+  renderHook(
+    () => useTodayViewModel({ tripChange, onEditTrip: jest.fn(), onValidateTrip: jest.fn() }),
+    { wrapper },
+  );
+
 /** The ViewModel over one trip of Léa's, once the trips have loaded. */
-const renderWithOneTrip = async (trip = aTripOverview()) => {
+const renderWithOneTrip = async (trip = aTripOverview(), recentTrips: TripOverview[] = []) => {
   const accountWrapper = createAccountStateWrapper();
-  accountWrapper.tripService.listTrips.mockReturnValue(okAsync([trip]));
+  accountWrapper.tripService.listTrips.mockImplementation((from) =>
+    okAsync(from === '2026-12-18' ? [trip] : recentTrips),
+  );
   const onEditTrip = jest.fn();
-  const rendered = await renderHook(() => useTodayViewModel({ onEditTrip }), {
+  const onValidateTrip = jest.fn();
+  const rendered = await renderHook(() => useTodayViewModel({ onEditTrip, onValidateTrip }), {
     wrapper: accountWrapper.wrapper,
   });
   await waitFor(() => expect(rendered.result.current.state.status).toBe(ScreenStatus.READY));
 
-  return { ...accountWrapper, onEditTrip, result: rendered.result };
+  return { ...accountWrapper, onEditTrip, onValidateTrip, result: rendered.result };
 };
 
 describe('useTodayViewModel', () => {
+  beforeEach(() => setDeviceTime(BEFORE_DEPARTURE));
+
+  afterEach(() => jest.restoreAllMocks());
+
   it('hands the view the cars of today, read in the device time zone', async () => {
     const { result, tripService } = await renderWithOneTrip();
 
     expect(result.current.dayLabel).toBe('Vendredi 18 décembre');
     expect(result.current.state).toEqual({
       status: ScreenStatus.READY,
-      data: toTodayContent([aTripOverview()]),
+      data: toTodayContent([aTripOverview()], BEFORE_DEPARTURE),
     });
+    expect(result.current.recentSection).toBeNull();
     expect(tripService.listTrips).toHaveBeenCalledWith('2026-12-18', '2026-12-18');
+    expect(tripService.listTrips).toHaveBeenCalledWith('2026-11-17', '2026-12-17');
+  });
+
+  it('adds the last trips of the user, and opens one of them to say who rode', async () => {
+    const { onValidateTrip, result } = await renderWithOneTrip(aTripOverview(), [MY_PAST_TRIP]);
+
+    await waitFor(() => expect(result.current.recentSection?.trips).toHaveLength(1));
+    await act(async () => {
+      result.current.onValidate('trip-past');
+    });
+
+    expect(onValidateTrip).toHaveBeenCalledWith(MY_PAST_TRIP);
+  });
+
+  it('opens the trip of the day to say who rode, and ignores one it does not know', async () => {
+    setDeviceTime(AFTER_DEPARTURE);
+    const { onValidateTrip, result } = await renderWithOneTrip();
+
+    await act(async () => {
+      result.current.onValidate('trip-unknown');
+    });
+    expect(onValidateTrip).not.toHaveBeenCalled();
+
+    await act(async () => {
+      result.current.onValidate('trip-1');
+    });
+    expect(onValidateTrip).toHaveBeenCalledWith(aTripOverview());
   });
 
   it('is empty when nobody drives today', async () => {
     const { wrapper } = createAccountStateWrapper();
 
-    const { result } = await renderHook(() => useTodayViewModel({ onEditTrip: jest.fn() }), {
-      wrapper,
-    });
+    const { result } = await renderToday(wrapper);
 
     await waitFor(() => expect(result.current.state.status).toBe(ScreenStatus.EMPTY));
     expect(result.current.confirmation).toBeNull();
@@ -57,10 +115,7 @@ describe('useTodayViewModel', () => {
     const { wrapper } = createAccountStateWrapper();
     const tripChange = { kind: TripChangeKind.PROPOSED, date: aLocalDate('2026-12-21') };
 
-    const { result } = await renderHook(
-      () => useTodayViewModel({ tripChange, onEditTrip: jest.fn() }),
-      { wrapper },
-    );
+    const { result } = await renderToday(wrapper, tripChange);
 
     expect(result.current.confirmation).toBe('Trajet proposé pour lundi 21 décembre.');
     await waitFor(() => expect(result.current.state.status).toBe(ScreenStatus.EMPTY));
@@ -84,9 +139,7 @@ describe('useTodayViewModel', () => {
     const services = createFakeServices({ today: () => err({ code: DomainErrorCode.OFFLINE }) });
     const wrapper = createStateWrapper(services);
 
-    const { result } = await renderHook(() => useTodayViewModel({ onEditTrip: jest.fn() }), {
-      wrapper,
-    });
+    const { result } = await renderToday(wrapper);
 
     await waitFor(() => expect(result.current.state.status).toBe(ScreenStatus.ERROR));
     expect(result.current.state).toEqual(
@@ -135,7 +188,7 @@ describe('useTodayViewModel', () => {
     await waitFor(() =>
       expect(result.current.state).toEqual({
         status: ScreenStatus.READY,
-        data: toTodayContent([repricedTrip]),
+        data: toTodayContent([repricedTrip], BEFORE_DEPARTURE),
       }),
     );
     expect(result.current.actionError).toBe(
@@ -197,6 +250,7 @@ describe('useTodayViewModel', () => {
     });
 
     await waitFor(() => expect(result.current.isRefreshing).toBe(false));
-    expect(tripService.listTrips).toHaveBeenCalledTimes(2);
+    // Twice for the day, twice for the last trips.
+    expect(tripService.listTrips).toHaveBeenCalledTimes(4);
   });
 });

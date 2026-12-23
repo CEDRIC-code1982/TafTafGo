@@ -5,7 +5,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useTodayViewModel } from './hooks/useTodayViewModel';
 import { TodayView } from './TodayView';
 import type { RootStackParamList, TabParamList } from '../../../../navigation/types';
-import type { LocalDate } from '@taftafgo/domain/types';
+import type { LocalDate, Trip } from '@taftafgo/domain/types';
 
 type TodayScreenProps = CompositeScreenProps<
   BottomTabScreenProps<TabParamList, 'Today'>,
@@ -23,9 +23,15 @@ export const TodayScreen = (props: TodayScreenProps) => {
     props.navigation.navigate('ProposeTrip', { date });
   };
 
+  const openValidation = (trip: Trip) => {
+    dismissConfirmation();
+    props.navigation.navigate('ValidateTrip', { tripId: trip.id, date: trip.date });
+  };
+
   const viewModel = useTodayViewModel({
     tripChange: props.route.params?.tripChange,
     onEditTrip: openTripForm,
+    onValidateTrip: openValidation,
   });
 
   return (

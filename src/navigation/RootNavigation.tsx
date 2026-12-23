@@ -16,6 +16,7 @@ import { FirstNameScreen } from '../features/onboarding/screens/FirstNameScreen'
 import { GroupCreatedScreen } from '../features/onboarding/screens/GroupCreatedScreen';
 import { JoinGroupScreen } from '../features/onboarding/screens/JoinGroupScreen';
 import { ProposeTripScreen } from '../features/today/screens/ProposeTripScreen';
+import { ValidateTripScreen } from '../features/today/screens/ValidateTripScreen';
 import { AccountSetupStep, useAccountSetup, useSession } from '../state';
 import type { Theme } from '../types/theme';
 
@@ -68,6 +69,11 @@ const SignedInNavigator = () => {
           <Stack.Screen
             component={ProposeTripScreen}
             name="ProposeTrip"
+            options={{ presentation: 'modal' }}
+          />
+          <Stack.Screen
+            component={ValidateTripScreen}
+            name="ValidateTrip"
             options={{ presentation: 'modal' }}
           />
         </>

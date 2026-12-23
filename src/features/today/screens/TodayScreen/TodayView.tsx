@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
+import { TodaySection } from './components/TodaySection';
 import { getStyles } from './styles';
 import type { TodayContent, TodayViewModel, TripSection } from './types';
 import { Button, ButtonVariant } from '../../../../components/Button';
@@ -9,7 +10,6 @@ import { ScreenStateView } from '../../../../components/ScreenStateView';
 import { Skeleton } from '../../../../components/Skeleton';
 import { useTheme } from '../../../../core/theme';
 import { FR } from '../../../../locales';
-import { TripCard } from '../../components/TripCard';
 
 const SCOPE = 'today';
 
@@ -24,42 +24,10 @@ type TodayViewProps = TodayViewModel & {
   onDismissConfirmation: () => void;
 };
 
-interface TodaySectionProps {
-  section: TripSection;
-  pendingTripId: string | null;
-  onJoin: (tripId: string) => void;
-  onLeave: (tripId: string) => void;
-  onEdit: (tripId: string) => void;
-}
-
-/** The cars of one group, under its name when the day spans several groups. */
-const TodaySection = (props: TodaySectionProps) => {
-  const theme = useTheme();
-  const styles = getStyles(theme);
-
-  return (
-    <View style={styles.sectionContainer}>
-      {props.section.title !== null && (
-        <Text accessibilityRole="header" style={styles.sectionTitle}>
-          {props.section.title}
-        </Text>
-      )}
-      {props.section.trips.map((item) => (
-        <TripCard
-          isPending={props.pendingTripId === item.id}
-          item={item}
-          key={item.id}
-          onEdit={() => props.onEdit(item.id)}
-          onJoin={() => props.onJoin(item.id)}
-          onLeave={() => props.onLeave(item.id)}
-          scope={SCOPE}
-        />
-      ))}
-    </View>
-  );
-};
-
-/** Pure view of the day: who drives today, the free seats, and the button to get in or out. */
+/**
+ * Pure view of the day: who drives today, the free seats, and the button to get in or out; below,
+ * the last trips of the user, the ones they still have to validate first.
+ */
 export const TodayView = (props: TodayViewProps) => {
   const theme = useTheme();
   const styles = getStyles(theme);
@@ -95,21 +63,25 @@ export const TodayView = (props: TodayViewProps) => {
     </View>
   );
 
+  const renderSection = (section: TripSection) => (
+    <TodaySection
+      key={section.id}
+      onEdit={props.onEdit}
+      onJoin={props.onJoin}
+      onLeave={props.onLeave}
+      onValidate={props.onValidate}
+      pendingTripId={props.pendingTripId}
+      scope={SCOPE}
+      section={section}
+    />
+  );
+
   const renderReady = (content: TodayContent) => (
     <View style={styles.listContainer} testID={`${SCOPE}.list`}>
       <Text style={styles.subtitle} testID={`${SCOPE}.subtitle`}>
         {content.subtitle}
       </Text>
-      {content.sections.map((section) => (
-        <TodaySection
-          key={section.id}
-          onEdit={props.onEdit}
-          onJoin={props.onJoin}
-          onLeave={props.onLeave}
-          pendingTripId={props.pendingTripId}
-          section={section}
-        />
-      ))}
+      {content.sections.map(renderSection)}
       {renderDriveButton()}
     </View>
   );
@@ -166,6 +138,9 @@ export const TodayView = (props: TodayViewProps) => {
             state={props.state}
           />
         </LaunchReveal>
+        {props.recentSection !== null && (
+          <LaunchReveal order={2}>{renderSection(props.recentSection)}</LaunchReveal>
+        )}
       </ScrollView>
       <StatusBar style="auto" />
     </View>

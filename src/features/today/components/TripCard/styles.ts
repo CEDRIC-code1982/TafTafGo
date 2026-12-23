@@ -80,4 +80,8 @@ export const getStyles = (theme: Theme) =>
       ...theme.typography.bodyStrong,
       color: theme.color.ink,
     },
+    hint: {
+      ...theme.typography.caption,
+      color: theme.color.inkMuted,
+    },
   });
