@@ -5,6 +5,7 @@ import { createDeviceIdentity } from './data/device';
 import { createEntitlementsRepository } from './data/entitlements';
 import { createGroupRepository } from './data/group';
 import { createProfileRepository } from './data/profile';
+import { createSettlementRepository } from './data/settlement';
 import { createTripRepository } from './data/trip';
 import { createWeekRepository } from './data/week';
 import { createClockService } from './infra/clock';
@@ -16,6 +17,7 @@ import {
   createAuthService,
   createGroupService,
   createProfileService,
+  createSettlementService,
   createTripService,
   createWeekService,
   type AuthRepository,
@@ -27,6 +29,8 @@ import {
   type GroupService,
   type ProfileRepository,
   type ProfileService,
+  type SettlementRepository,
+  type SettlementService,
   type TripRepository,
   type TripService,
   type WeekRepository,
@@ -60,6 +64,7 @@ export interface ServiceContainer {
   entitlements: Entitlements;
   groupService: GroupService;
   profileService: ProfileService;
+  settlementService: SettlementService;
   tripService: TripService;
   weekService: WeekService;
   /** Device store where the state layer keeps the query cache, to show it offline. */
@@ -75,6 +80,7 @@ export interface ServiceOverrides {
   groupRepository?: GroupRepository;
   profileRepository?: ProfileRepository;
   queryCacheStorage?: StorageService;
+  settlementRepository?: SettlementRepository;
   tripRepository?: TripRepository;
   weekRepository?: WeekRepository;
 }
@@ -134,6 +140,9 @@ export const createServiceContainer = (params: ServiceContainerParams): ServiceC
   const profileRepository =
     overrides.profileRepository ??
     createProfileRepository({ supabaseService: getSupabaseService() });
+  const settlementRepository =
+    overrides.settlementRepository ??
+    createSettlementRepository({ supabaseService: getSupabaseService() });
   const tripRepository =
     overrides.tripRepository ?? createTripRepository({ supabaseService: getSupabaseService() });
   const weekRepository =
@@ -147,6 +156,7 @@ export const createServiceContainer = (params: ServiceContainerParams): ServiceC
     entitlements: overrides.entitlements ?? createEntitlementsRepository(),
     groupService: createGroupService({ groupRepository, deviceIdentity }),
     profileService: createProfileService({ profileRepository }),
+    settlementService: createSettlementService({ settlementRepository }),
     tripService: createTripService({ tripRepository }),
     weekService: createWeekService({ weekRepository }),
     queryCacheStorage:

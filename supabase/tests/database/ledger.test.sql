@@ -125,8 +125,9 @@ select throws_ok(
   'a closed month is never reopened'
 );
 
+-- Transfers reference closings: without cascade, Postgres refuses before the trigger runs.
 select throws_ok(
-  $$ truncate month_closing $$,
+  $$ truncate month_closing cascade $$,
   'P0001', 'APPEND_ONLY',
   'closings are never truncated'
 );

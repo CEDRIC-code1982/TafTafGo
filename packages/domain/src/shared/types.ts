@@ -25,6 +25,7 @@ export type LocalMonth = Brand<string, 'LocalMonth'>;
 export type GroupId = Brand<string, 'GroupId'>;
 export type MemberId = Brand<string, 'MemberId'>;
 export type OrganizationId = Brand<string, 'OrganizationId'>;
+export type TransferId = Brand<string, 'TransferId'>;
 export type TripId = Brand<string, 'TripId'>;
 export type UserId = Brand<string, 'UserId'>;
 

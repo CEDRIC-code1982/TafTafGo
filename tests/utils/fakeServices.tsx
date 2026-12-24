@@ -13,6 +13,7 @@ import {
   type GroupService,
   type LocalDate,
   type ProfileService,
+  type SettlementService,
   type TripService,
   type WeekService,
 } from '@taftafgo/domain/types';
@@ -103,6 +104,34 @@ export const createFakeProfileService = (): jest.Mocked<ProfileService> => ({
   >(),
 });
 
+/** A settlement service whose every method is a mock without implementation. */
+export const createFakeSettlementService = (): jest.Mocked<SettlementService> => ({
+  listOpenMonths: jest.fn<
+    ReturnType<SettlementService['listOpenMonths']>,
+    Parameters<SettlementService['listOpenMonths']>
+  >(),
+  listClosedMonths: jest.fn<
+    ReturnType<SettlementService['listClosedMonths']>,
+    Parameters<SettlementService['listClosedMonths']>
+  >(),
+  declarePayment: jest.fn<
+    ReturnType<SettlementService['declarePayment']>,
+    Parameters<SettlementService['declarePayment']>
+  >(),
+  cancelPayment: jest.fn<
+    ReturnType<SettlementService['cancelPayment']>,
+    Parameters<SettlementService['cancelPayment']>
+  >(),
+  confirmPayment: jest.fn<
+    ReturnType<SettlementService['confirmPayment']>,
+    Parameters<SettlementService['confirmPayment']>
+  >(),
+  refusePayment: jest.fn<
+    ReturnType<SettlementService['refusePayment']>,
+    Parameters<SettlementService['refusePayment']>
+  >(),
+});
+
 /** A trip service whose every method is a mock without implementation. */
 export const createFakeTripService = (): jest.Mocked<TripService> => ({
   splitCost: jest.fn<ReturnType<TripService['splitCost']>, Parameters<TripService['splitCost']>>(),
@@ -173,6 +202,7 @@ export const createFakeServices = (
   entitlements: { canUse: jest.fn() },
   groupService: createFakeGroupService(),
   profileService: createFakeProfileService(),
+  settlementService: createFakeSettlementService(),
   tripService: createFakeTripService(),
   weekService: createFakeWeekService(),
   queryCacheStorage,
@@ -214,10 +244,10 @@ export const createAuthStateWrapper = () => {
 };
 
 /**
- * The state layer over fake services, with the auth, profile, group, trip and week services the
- * test sets up: by default someone is signed in, has a first name, belongs to no group, sees no
- * trip, has no typical week and no colleague at the office. Today is Friday 18 December, the last
- * working day of its week, unless a day is given.
+ * The state layer over fake services, with the auth, profile, group, settlement, trip and week
+ * services the test sets up: by default someone is signed in, has a first name, belongs to no
+ * group, has no month to settle, sees no trip, has no typical week and no colleague at the office.
+ * Today is Friday 18 December, the last working day of its week, unless a day is given.
  */
 export const createAccountStateWrapper = (today = '2026-12-18') => {
   const authService = createFakeAuthService();
@@ -226,6 +256,9 @@ export const createAccountStateWrapper = (today = '2026-12-18') => {
   profileService.getMyProfile.mockReturnValue(okAsync({ firstName: 'Léa' }));
   const groupService = createFakeGroupService();
   groupService.listMyGroups.mockReturnValue(okAsync([]));
+  const settlementService = createFakeSettlementService();
+  settlementService.listOpenMonths.mockReturnValue(okAsync([]));
+  settlementService.listClosedMonths.mockReturnValue(okAsync([]));
   const tripService = createFakeTripService();
   tripService.listTrips.mockReturnValue(okAsync([]));
   const weekService = createFakeWeekService();
@@ -239,6 +272,7 @@ export const createAccountStateWrapper = (today = '2026-12-18') => {
     ...createFakeServices(clock, createMemoryStorage(), authService),
     groupService,
     profileService,
+    settlementService,
     tripService,
     weekService,
   };
@@ -247,6 +281,7 @@ export const createAccountStateWrapper = (today = '2026-12-18') => {
     authService,
     groupService,
     profileService,
+    settlementService,
     tripService,
     weekService,
     wrapper: createStateWrapper(services),
