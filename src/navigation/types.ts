@@ -13,6 +13,8 @@ export type TabParamList = {
   Today: { tripChange?: TripChange } | undefined;
   /** « Ma semaine »: the trips and the plans of the user, this week and the next. */
   Week: undefined;
+  /** The balances and transfers of the group `groupId`, or of the first one. */
+  Balances: { groupId?: string } | undefined;
   /** The members of a group and its invitation code: the group `groupId`, or the first one. */
   Group: { groupId?: string } | undefined;
 };

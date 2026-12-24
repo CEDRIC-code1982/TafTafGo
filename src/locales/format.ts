@@ -1,4 +1,4 @@
-import type { LocalDate, Money } from '@taftafgo/domain/types';
+import type { LocalDate, LocalMonth, Money } from '@taftafgo/domain/types';
 
 // A local date has no time zone: read at midnight UTC and formatted in UTC, it keeps its day.
 const DAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {
@@ -19,6 +19,8 @@ const DAY_AND_MONTH_FORMAT = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'UTC',
 });
 
+const MONTH_FORMAT = new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone: 'UTC' });
+
 // The year and the month of a local date: « 2026-12 ».
 const MONTH_LENGTH = 7;
 
@@ -38,6 +40,8 @@ const EURO_SIGN = '\u00a0€';
 // An invitation code reads as two blocks of 4 characters.
 const CODE_BLOCK_LENGTH = 4;
 
+const capitalize = (label: string): string => label.charAt(0).toUpperCase() + label.slice(1);
+
 const formatDayAndMonth = (date: LocalDate): string =>
   DAY_AND_MONTH_FORMAT.format(new Date(`${date}T00:00:00Z`));
 
@@ -47,9 +51,7 @@ export const formatDayNumber = (date: LocalDate): string =>
 
 /** « Vendredi 18 décembre »: the day as screens head it. */
 export const formatDayLabel = (date: LocalDate): string => {
-  const label = DAY_FORMAT.format(new Date(`${date}T00:00:00Z`));
-
-  return label.charAt(0).toUpperCase() + label.slice(1);
+  return capitalize(DAY_FORMAT.format(new Date(`${date}T00:00:00Z`)));
 };
 
 /** « lun »: the short weekday of a date, as a day picker shows it, without the abbreviation dot. */
@@ -68,6 +70,21 @@ export const formatDayRange = (from: LocalDate, to: LocalDate): string => {
   const start = isSameMonth ? formatDayNumber(from) : formatDayAndMonth(from);
 
   return `Du ${start} au ${formatDayAndMonth(to)}`;
+};
+
+/** « décembre »: the name of a month inside a sentence. */
+export const formatMonth = (month: LocalMonth): string =>
+  MONTH_FORMAT.format(new Date(`${month}-01T00:00:00Z`));
+
+/** « Décembre »: the name of a month at the start of a line. */
+export const formatMonthLabel = (month: LocalMonth): string => capitalize(formatMonth(month));
+
+/** « 1er janvier »: the day a month closes, the first one of the next month. */
+export const formatClosingDay = (month: LocalMonth): string => {
+  const closingDay = new Date(`${month}-01T00:00:00Z`);
+  closingDay.setUTCMonth(closingDay.getUTCMonth() + 1);
+
+  return `1er ${MONTH_FORMAT.format(closingDay)}`;
 };
 
 /** « 08:02 »: a time of day on the device, e.g. when cached data was loaded. */

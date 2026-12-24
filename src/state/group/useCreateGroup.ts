@@ -2,6 +2,7 @@ import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/r
 
 import { MY_GROUPS_QUERY_KEY } from './useMyGroups';
 import { toQueryPromise } from '../screenState';
+import { OPEN_MONTHS_QUERY_KEY } from '../settlement/useOpenMonths';
 import { useServices } from '../StateProvider';
 import type { CreatedGroup, GroupError } from '@taftafgo/domain/types';
 
@@ -21,7 +22,8 @@ interface CreateGroupOptions {
  * Creates a group, its creator as admin. The first group of an account and its invitation stay in
  * the mutation cache until dismissed: the screen that shares the code reads them from there, even
  * after the screen that created the group is gone. Another group carries no key: the setup of the
- * account is over, and must not start again because of it.
+ * account is over, and must not start again because of it. The balances are loaded again with the
+ * groups, for the current month of the new one.
  */
 export const useCreateGroup = (
   options: CreateGroupOptions = {},
@@ -33,6 +35,10 @@ export const useCreateGroup = (
   return useMutation<CreatedGroup, GroupError, string>({
     ...firstGroupOptions,
     mutationFn: (name) => toQueryPromise(services.groupService.createGroup(name)),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: MY_GROUPS_QUERY_KEY }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: MY_GROUPS_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: OPEN_MONTHS_QUERY_KEY }),
+      ]),
   });
 };

@@ -20,4 +20,8 @@ export const getStyles = (theme: Theme, bottomInset: number) =>
     tabLabel: {
       ...theme.typography.chip,
     },
+    tabBadge: {
+      backgroundColor: theme.color.accent,
+      color: theme.color.onAccent,
+    },
   });

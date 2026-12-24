@@ -26,6 +26,15 @@ export {
 } from './group';
 export { useMyProfile, useSetFirstName } from './profile';
 export { combineScreenStates, mapScreenState, toScreenState } from './screenState';
+export {
+  countPaymentsToHandle,
+  PaymentAction,
+  useClosedMonths,
+  useOpenMonths,
+  usePaymentsToHandleCount,
+  useUpdatePayment,
+  type PaymentUpdate,
+} from './settlement';
 export { StateProvider } from './StateProvider';
 export {
   useCancelTrip,

@@ -3,7 +3,7 @@ import { errAsync, okAsync } from 'neverthrow';
 
 import { aLocalDate, createAccountStateWrapper } from '../../utils/fakeServices';
 import { aMoney, aParticipant, aTripOverview } from '../../utils/tripFixtures';
-import { useTrips, useValidateTrip } from '@/state';
+import { useOpenMonths, useTrips, useValidateTrip } from '@/state';
 import { TripErrorCode } from '@taftafgo/domain/types';
 
 const CLAIRE = aParticipant('claire', 'Claire');
@@ -34,6 +34,21 @@ describe('useValidateTrip', () => {
     expect(tripService.validateTrip).toHaveBeenCalledWith(trip, [CLAIRE.memberId]);
     expect(tripService.listTrips).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(result.current.trips.data).toEqual([validated]));
+  });
+
+  it('loads the open months again, for the balance that the trip changes', async () => {
+    const { settlementService, tripService, wrapper } = createAccountStateWrapper();
+    const trip = aTripOverview({ passengers: [CLAIRE] });
+    tripService.validateTrip.mockReturnValue(okAsync(undefined));
+
+    const { result } = await renderHook(
+      () => ({ openMonths: useOpenMonths(), validate: useValidateTrip() }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.openMonths.isSuccess).toBe(true));
+    await act(() => result.current.validate.mutateAsync({ trip, aboardIds: [CLAIRE.memberId] }));
+
+    await waitFor(() => expect(settlementService.listOpenMonths).toHaveBeenCalledTimes(2));
   });
 
   it('exposes the refusal of the server and loads the trips again', async () => {

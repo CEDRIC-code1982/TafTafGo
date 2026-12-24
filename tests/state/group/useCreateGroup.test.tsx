@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { errAsync, okAsync } from 'neverthrow';
 
 import { createAccountStateWrapper } from '../../utils/fakeServices';
-import { useCreatedGroup, useCreateGroup, useMyGroups } from '@/state';
+import { useCreatedGroup, useCreateGroup, useMyGroups, useOpenMonths } from '@/state';
 import { GroupErrorCode, MemberRole, toGroupId } from '@taftafgo/domain/types';
 
 const GROUP_ID = toGroupId('group-1')._unsafeUnwrap();
@@ -61,6 +61,20 @@ describe('useCreateGroup and useCreatedGroup', () => {
     await waitFor(() => expect(result.current.create.isSuccess).toBe(true));
     expect(groupService.listMyGroups).toHaveBeenCalledTimes(2);
     expect(result.current.created.createdGroup).toBeNull();
+  });
+
+  it('loads the open months again, for the one of the group to show', async () => {
+    const { groupService, settlementService, wrapper } = createAccountStateWrapper();
+    groupService.createGroup.mockReturnValue(okAsync(CREATED_GROUP));
+
+    const { result } = await renderHook(
+      () => ({ create: useCreateGroup(), openMonths: useOpenMonths() }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.openMonths.isSuccess).toBe(true));
+    await act(() => result.current.create.mutateAsync('Les Lève-tôt'));
+
+    await waitFor(() => expect(settlementService.listOpenMonths).toHaveBeenCalledTimes(2));
   });
 
   it('forgets the created group once dismissed', async () => {

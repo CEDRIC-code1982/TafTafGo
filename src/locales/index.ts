@@ -1,4 +1,5 @@
 export {
+  formatClosingDay,
   formatDate,
   formatDayInSentence,
   formatDayLabel,
@@ -6,6 +7,8 @@ export {
   formatDayRange,
   formatInvitationCode,
   formatMoney,
+  formatMonth,
+  formatMonthLabel,
   formatNames,
   formatShortWeekday,
   formatTime,
