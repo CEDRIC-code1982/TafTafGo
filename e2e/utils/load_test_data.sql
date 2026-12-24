@@ -31,7 +31,9 @@ insert into E2E_PERSON (EPR_USER_ID, EPR_FIRST_NAME, EPR_EMAIL) values
   ('e2e00000-0000-4000-8000-000000000005', 'Lou', 'lou@e2e.test'),
   ('e2e00000-0000-4000-8000-000000000006', 'Charlie', 'charlie@e2e.test'),
   ('e2e00000-0000-4000-8000-000000000007', 'Morgan', 'morgan@e2e.test'),
-  ('e2e00000-0000-4000-8000-000000000008', 'Robin', 'robin@e2e.test');
+  ('e2e00000-0000-4000-8000-000000000008', 'Robin', 'robin@e2e.test'),
+  ('e2e00000-0000-4000-8000-000000000009', 'Dana', 'dana@e2e.test'),
+  ('e2e00000-0000-4000-8000-000000000010', 'Ange', 'ange@e2e.test');
 
 -- The auth server fails to read an account whose tokens are NULL: they are empty.
 insert into auth.users (
@@ -70,7 +72,8 @@ cross join (values
   ('e2e00000-0000-4000-8000-000000000101', 'Groupe à rejoindre'),
   ('e2e00000-0000-4000-8000-000000000102', 'Groupe du trajet proposé'),
   ('e2e00000-0000-4000-8000-000000000103', 'Groupe du trajet à valider'),
-  ('e2e00000-0000-4000-8000-000000000104', 'Groupe des soldes')
+  ('e2e00000-0000-4000-8000-000000000104', 'Groupe des soldes'),
+  ('e2e00000-0000-4000-8000-000000000105', 'Groupe du compte à supprimer')
 ) as v (ID, NAME);
 
 insert into MEMBER (MBR_ID, MBR_GROUP_ID, MBR_USER_ID, MBR_ROLE, MBR_JOINED_AT)
@@ -96,7 +99,12 @@ cross join (values
   ('e2e00000-0000-4000-8000-000000000207', 'e2e00000-0000-4000-8000-000000000104',
     'e2e00000-0000-4000-8000-000000000007', 'MEMBER'),
   ('e2e00000-0000-4000-8000-000000000208', 'e2e00000-0000-4000-8000-000000000104',
-    'e2e00000-0000-4000-8000-000000000008', 'ADMIN')
+    'e2e00000-0000-4000-8000-000000000008', 'ADMIN'),
+  -- Dana deletes their account, Ange becomes admin.
+  ('e2e00000-0000-4000-8000-000000000209', 'e2e00000-0000-4000-8000-000000000105',
+    'e2e00000-0000-4000-8000-000000000009', 'ADMIN'),
+  ('e2e00000-0000-4000-8000-000000000210', 'e2e00000-0000-4000-8000-000000000105',
+    'e2e00000-0000-4000-8000-000000000010', 'MEMBER')
 ) as v (ID, GROUP_ID, USER_ID, ROLE);
 
 insert into INVITATION_CODE (ICD_GROUP_ID, ICD_CODE, ICD_CREATED_BY, ICD_CREATED_AT, ICD_EXPIRES_AT)

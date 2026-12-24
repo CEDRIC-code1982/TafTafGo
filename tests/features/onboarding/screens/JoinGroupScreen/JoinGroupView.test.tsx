@@ -7,6 +7,7 @@ import { FR } from '@/locales';
 interface JoinGroupViewProps extends JoinGroupViewModel {
   onCreateGroup: () => void;
   onClose?: () => void;
+  onOpenAccount?: () => void;
 }
 
 const PREVIEW = {
@@ -21,10 +22,9 @@ const createProps = (props: Partial<JoinGroupViewProps> = {}): JoinGroupViewProp
   isChecking: false,
   preview: null,
   isJoining: false,
-  isSigningOut: false,
   onChangeCode: jest.fn(),
   onJoin: jest.fn(),
-  onSignOut: jest.fn(),
+  onOpenAccount: jest.fn(),
   onCreateGroup: jest.fn(),
   ...props,
 });
@@ -36,14 +36,14 @@ describe('JoinGroupView', () => {
 
     await fireEvent.changeText(screen.getByTestId('join_group.code_input'), 'K7QM4');
     await fireEvent.press(screen.getByTestId('join_group.create_button'));
-    await fireEvent.press(screen.getByTestId('join_group.sign_out_button'));
+    await fireEvent.press(screen.getByTestId('join_group.my_account_button'));
 
     expect(screen.getByTestId('join_group.screen')).toBeTruthy();
     expect(screen.getByTestId('join_group.code_input')).toHaveProp('value', 'K7QM');
     expect(screen.queryByTestId('join_group.preview')).toBeNull();
     expect(props.onChangeCode).toHaveBeenCalledWith('K7QM4');
     expect(props.onCreateGroup).toHaveBeenCalled();
-    expect(props.onSignOut).toHaveBeenCalled();
+    expect(props.onOpenAccount).toHaveBeenCalled();
   });
 
   it('is a step of the sign-in without a way to close it', async () => {
@@ -53,14 +53,14 @@ describe('JoinGroupView', () => {
     expect(screen.queryByTestId('join_group.close_button')).toBeNull();
   });
 
-  it('closes, in place of signing out, for a user who already has a group', async () => {
+  it('closes, without a way to the account, for a user who already has a group', async () => {
     const onClose = jest.fn();
-    await render(<JoinGroupView {...createProps({ onClose })} />);
+    await render(<JoinGroupView {...createProps({ onClose, onOpenAccount: undefined })} />);
 
     await fireEvent.press(screen.getByTestId('join_group.close_button'));
 
     expect(screen.getByTestId('join_group.title')).toHaveTextContent(FR.joinGroup.otherTitle);
-    expect(screen.queryByTestId('join_group.sign_out_button')).toBeNull();
+    expect(screen.queryByTestId('join_group.my_account_button')).toBeNull();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

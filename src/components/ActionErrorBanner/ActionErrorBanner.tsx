@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { getStyles } from './styles';
-import { useTheme } from '../../../../../../core/theme';
+import { useTheme } from '../../core/theme';
 
 interface ActionErrorBannerProps {
   message: string;

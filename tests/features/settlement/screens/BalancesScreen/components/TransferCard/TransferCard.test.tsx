@@ -32,6 +32,7 @@ const TRANSFER: TransferItem = {
   status: 'Léa dit avoir payé',
   tone: TransferTone.DUE,
   hint: 'Vérifie ton compte.',
+  isToCloseAlone: false,
   error: null,
   actions: [CONFIRM, REFUSE],
 };

@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useController, useForm } from 'react-hook-form';
 
-import { useSetFirstName, useSignOut } from '../../../../../state';
+import { useSetFirstName } from '../../../../../state';
 import { FIRST_NAME_FORM_SCHEMA, toSaveErrorMessage, type FirstNameForm } from '../helper';
 import type { FirstNameViewModel } from '../types';
 import { MAX_FIRST_NAME_LENGTH } from '@taftafgo/domain/types';
@@ -12,7 +12,6 @@ import { MAX_FIRST_NAME_LENGTH } from '@taftafgo/domain/types';
  */
 export const useFirstNameViewModel = (): FirstNameViewModel => {
   const setFirstName = useSetFirstName();
-  const signOut = useSignOut();
   const form = useForm<FirstNameForm>({
     resolver: zodResolver(FIRST_NAME_FORM_SCHEMA),
     mode: 'onSubmit',
@@ -42,9 +41,7 @@ export const useFirstNameViewModel = (): FirstNameViewModel => {
     maxLength: MAX_FIRST_NAME_LENGTH,
     error: firstNameField.fieldState.error?.message ?? toSaveErrorMessage(setFirstName.error),
     isSaving: setFirstName.isPending,
-    isSigningOut: signOut.isPending,
     onChangeFirstName: handleChangeFirstName,
     onSubmit: handleSubmit,
-    onSignOut: () => signOut.mutate(),
   };
 };

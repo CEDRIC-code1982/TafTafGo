@@ -1,12 +1,12 @@
 import { StatusBar } from 'expo-status-bar';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 
-import { ActionErrorBanner } from './components/ActionErrorBanner';
 import { InvitationCard } from './components/InvitationCard';
 import { LeaveSection } from './components/LeaveSection';
 import { MemberList } from './components/MemberList';
 import { getStyles } from './styles';
 import type { GroupContent, GroupMemberItem, GroupViewModel, LeaveRequest } from './types';
+import { ActionErrorBanner } from '../../../../components/ActionErrorBanner';
 import { Button, ButtonVariant } from '../../../../components/Button';
 import { GroupPicker } from '../../../../components/GroupPicker';
 import { ScreenStateView } from '../../../../components/ScreenStateView';
@@ -26,6 +26,8 @@ type GroupViewProps = GroupViewModel & {
   onSelectGroup: (groupId: string) => void;
   /** Opens the way to join or create another group. */
   onOpenOtherGroup: () => void;
+  /** Opens « Mon compte », to sign out or delete the account. */
+  onOpenAccount: () => void;
   /** Asks to replace a code that still works, which needs a confirmation. */
   onReplace: () => void;
   /** Asks to leave the group, which needs a confirmation. */
@@ -36,7 +38,7 @@ type GroupViewProps = GroupViewModel & {
 
 /**
  * Pure view of a group: the code to invite colleagues, its members, leaving it, the way to another
- * group, and signing out.
+ * group, and the way to « Mon compte ».
  */
 export const GroupView = (props: GroupViewProps) => {
   const theme = useTheme();
@@ -129,10 +131,9 @@ export const GroupView = (props: GroupViewProps) => {
           variant={ButtonVariant.OUTLINE}
         />
         <Button
-          isLoading={props.isSigningOut}
-          label={FR.account.signOut}
-          onPress={props.onSignOut}
-          testID={`${SCOPE}.sign_out_button`}
+          label={FR.account.open}
+          onPress={props.onOpenAccount}
+          testID={`${SCOPE}.my_account_button`}
           variant={ButtonVariant.TEXT}
         />
       </ScrollView>

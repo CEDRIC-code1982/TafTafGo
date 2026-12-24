@@ -10,7 +10,9 @@ import { OnboardingLayout } from '../../components/OnboardingLayout';
 
 const SCOPE = 'first_name';
 
-type FirstNameViewProps = FirstNameViewModel;
+interface FirstNameViewProps extends FirstNameViewModel {
+  onOpenAccount: () => void;
+}
 
 /** Pure view of the first-name screen, the first step of a new account. */
 export const FirstNameView = (props: FirstNameViewProps) => {
@@ -40,10 +42,9 @@ export const FirstNameView = (props: FirstNameViewProps) => {
       />
       <View style={styles.footerContainer}>
         <Button
-          isLoading={props.isSigningOut}
-          label={FR.account.signOut}
-          onPress={props.onSignOut}
-          testID={`${SCOPE}.sign_out_button`}
+          label={FR.account.open}
+          onPress={props.onOpenAccount}
+          testID={`${SCOPE}.my_account_button`}
           variant={ButtonVariant.TEXT}
         />
       </View>

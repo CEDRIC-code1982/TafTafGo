@@ -3,14 +3,17 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { FirstNameView } from '@/features/onboarding/screens/FirstNameScreen/FirstNameView';
 import type { FirstNameViewModel } from '@/features/onboarding/screens/FirstNameScreen/types';
 
-const createProps = (props: Partial<FirstNameViewModel> = {}): FirstNameViewModel => ({
+interface FirstNameViewProps extends FirstNameViewModel {
+  onOpenAccount: () => void;
+}
+
+const createProps = (props: Partial<FirstNameViewProps> = {}): FirstNameViewProps => ({
   firstName: '',
   maxLength: 40,
   isSaving: false,
-  isSigningOut: false,
   onChangeFirstName: jest.fn(),
   onSubmit: jest.fn(),
-  onSignOut: jest.fn(),
+  onOpenAccount: jest.fn(),
   ...props,
 });
 
@@ -27,15 +30,15 @@ describe('FirstNameView', () => {
     expect(props.onChangeFirstName).toHaveBeenCalledWith('Léa');
   });
 
-  it('submits the first name and signs out', async () => {
+  it('submits the first name and leads to the account', async () => {
     const props = createProps({ firstName: 'Léa' });
     await render(<FirstNameView {...props} />);
 
     await fireEvent.press(screen.getByTestId('first_name.submit_button'));
-    await fireEvent.press(screen.getByTestId('first_name.sign_out_button'));
+    await fireEvent.press(screen.getByTestId('first_name.my_account_button'));
 
     expect(props.onSubmit).toHaveBeenCalled();
-    expect(props.onSignOut).toHaveBeenCalled();
+    expect(props.onOpenAccount).toHaveBeenCalled();
   });
 
   it('shows what is wrong under the field', async () => {

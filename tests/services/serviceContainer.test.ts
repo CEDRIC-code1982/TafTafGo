@@ -76,6 +76,10 @@ describe('createServiceContainer', () => {
   it('uses the fake ports it is given, without building a Supabase client', async () => {
     const clock = { today: jest.fn() };
     const entitlements = { canUse: jest.fn() };
+    const accountRepository = {
+      previewDeletion: jest.fn(() => okAsync([])),
+      deleteMine: jest.fn(),
+    };
     const authRepository = {
       sendSignInLink: jest.fn(),
       completeSignIn: jest.fn(),
@@ -128,6 +132,7 @@ describe('createServiceContainer', () => {
     const services = createServiceContainer({
       env: ENV,
       overrides: {
+        accountRepository,
         authRepository,
         clock,
         deviceIdentity,
@@ -139,6 +144,7 @@ describe('createServiceContainer', () => {
         weekRepository,
       },
     });
+    const departures = await services.accountService.previewDeletion();
     const typicalWeek = await services.weekService.getTypicalWeek();
     const openMonths = await services.settlementService.listOpenMonths();
     const joined = await services.groupService.joinGroup('ABCD2345');
@@ -155,6 +161,7 @@ describe('createServiceContainer', () => {
     expect(profile._unsafeUnwrap()).toEqual({ firstName: 'Léa' });
     expect(tripRepository.join).toHaveBeenCalledWith(tripId, priceCents);
     expect(boarded.isOk()).toBe(true);
+    expect(departures._unsafeUnwrap()).toEqual([]);
     expect(typicalWeek._unsafeUnwrap()).toEqual([]);
     expect(openMonths._unsafeUnwrap()).toEqual([]);
   });

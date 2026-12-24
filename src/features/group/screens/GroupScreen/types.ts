@@ -72,7 +72,6 @@ export interface GroupViewModel {
   removingMemberId: MemberId | null;
   /** True only while a pull-to-refresh loads the group again. */
   isRefreshing: boolean;
-  isSigningOut: boolean;
   onRefresh: () => void;
   onShare: () => void;
   /** Creates a new code; the previous one stops working at once. */
@@ -84,5 +83,4 @@ export interface GroupViewModel {
   /** Leaves the group, naming its next admin when it needs one. */
   onLeave: (successorId: MemberId | null) => void;
   onRemoveMember: (memberId: MemberId) => void;
-  onSignOut: () => void;
 }

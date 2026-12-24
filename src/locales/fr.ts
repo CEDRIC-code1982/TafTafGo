@@ -229,7 +229,58 @@ export const FR = {
     backToSignIn: 'Recevoir un nouveau lien',
   },
   account: {
+    open: 'Mon compte',
+    title: 'Mon compte',
+    emailLabel: 'Ton adresse e-mail',
+    emailHint: 'Elle sert à te connecter.',
     signOut: 'Me déconnecter',
+    delete: 'Supprimer mon compte',
+    deleteHint: 'Tu verras d’abord ce que ça change pour toi et tes groupes.',
+    offline: 'Pas de réseau : réessaie une fois connecté.',
+    unexpected: 'Ça n’a pas marché. Réessaie dans un instant.',
+  },
+  deleteAccount: {
+    title: 'Supprimer mon compte',
+    intro: 'C’est immédiat et définitif. Si tu reviens avec la même adresse, tu repars de zéro.',
+    groupErased:
+      'Plus personne d’autre n’y a de compte : le groupe est effacé, avec ses trajets et ses soldes.',
+    upcomingTrips: (count: number) =>
+      count > 1
+        ? `Tu conduis ${count} trajets à venir : ils sont annulés.`
+        : 'Tu conduis 1 trajet à venir : il est annulé.',
+    freedSeats: (count: number) =>
+      `Ta place se libère dans ${pluralize(count, 'trajet', 'trajets')} à venir.`,
+    warnColleagues: 'Préviens tes collègues, l’app ne le fait pas.',
+    pastTrips: (count: number) =>
+      count > 1
+        ? `${count} trajets passés que tu conduisais ne sont pas validés : ils sont annulés et personne ne les paie. Valide-les avant si tu veux qu’ils comptent.`
+        : '1 trajet passé que tu conduisais n’est pas validé : il est annulé et personne ne le paie. Valide-le avant si tu veux qu’il compte.',
+    openBalanceOwes: (amount: string) =>
+      `Tu dois ${amount} pour les mois pas encore clôturés : ce solde reste dans les comptes du groupe.`,
+    openBalanceIsOwed: (amount: string) =>
+      `On te doit ${amount} pour les mois pas encore clôturés : ce solde reste dans les comptes du groupe, mais tu ne le verras plus.`,
+    owed: (amount: string) =>
+      `Il te reste ${amount} à rembourser : fais-le avant de partir. Sinon, tes collègues pourront clore ce qui reste sans toi.`,
+    due: (amount: string) =>
+      `Tu n’as pas confirmé avoir reçu ${amount} : tes collègues pourront clore ce qui reste sans toi.`,
+    successor: (firstName: string) => `${firstName} devient admin du groupe.`,
+    unnamedSuccessor: 'Le membre le plus ancien devient admin du groupe.',
+    nothingPending: 'Aucun trajet à venir ni remboursement à faire dans ce groupe.',
+    erasedTitle: 'Effacé tout de suite',
+    erasedText: 'Ton adresse e-mail, ton prénom, ta semaine type et tes jours prévus.',
+    keptTitle: 'Gardé sans ton prénom',
+    keptText:
+      'Les trajets, les montants et les remboursements restent dans tes groupes sous « Ancien membre », tant que quelqu’un y a un compte. Tes collègues peuvent deviner qu’il s’agit de toi. Si tu dois corriger un trajet, fais-le avant : ce ne sera plus possible.',
+    backupsTitle: 'Dans les sauvegardes',
+    backupsText: 'Une copie chiffrée reste jusqu’à 30 jours, puis disparaît.',
+    submit: 'Supprimer mon compte',
+    keep: 'Garder mon compte',
+    confirmTitle: 'Supprimer ton compte ?',
+    confirmText: 'C’est immédiat et définitif : personne ne pourra le récupérer.',
+    confirmCancel: 'Garder mon compte',
+    confirmValidate: 'Supprimer',
+    doneTitle: 'Ton compte est supprimé.',
+    doneClose: 'Fermer',
   },
   firstName: {
     title: 'Comment t’appelles-tu ?',
@@ -402,7 +453,9 @@ export const FR = {
     declaredToMe: (debtor: string) => `${debtor} dit t’avoir payé`,
     checkAccount:
       'Vérifie ton compte ou ton appli de paiement. Une fois confirmé, ce remboursement est clos pour vous deux.',
+    closingSoon: 'Payé · bientôt clos',
     confirmed: 'Réglé et confirmé',
+    closed: 'Clos',
     declare: 'J’ai payé',
     cancel: 'Finalement, je n’ai pas payé',
     confirm: 'Je confirme l’avoir reçu',
@@ -412,6 +465,12 @@ export const FR = {
       `${debtor} t’a bien versé ${amount} ? Une fois confirmé, ce remboursement est clos et ne peut plus être modifié.`,
     confirmCancel: 'Annuler',
     confirmValidate: 'Confirmer',
+    accountDeleted: 'Ce compte n’existe plus.',
+    close: 'Clore',
+    closeTitle: 'Ce compte n’existe plus.',
+    closeText: 'Clore ce remboursement, payé ou non ? Une fois clos, il ne peut plus être modifié.',
+    closeCancel: 'Annuler',
+    closeValidate: 'Clore',
     alreadyConfirmed: 'Ce remboursement est déjà confirmé.',
     notFound: 'Ce remboursement n’existe plus.',
     offline: 'Pas de réseau : réessaie une fois connecté.',

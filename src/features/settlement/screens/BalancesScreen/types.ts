@@ -59,6 +59,8 @@ export interface TransferItem {
   tone: TransferTone;
   /** What to check before answering, null when there is nothing to add. */
   hint: string | null;
+  /** The other person deleted their account: the user closes the transfer alone, paid or not. */
+  isToCloseAlone: boolean;
   /** Why the last answer of the user was not saved, null when there is nothing to say. */
   error: string | null;
   actions: TransferActionItem[];

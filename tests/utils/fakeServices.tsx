@@ -8,6 +8,7 @@ import { StateProvider } from '@/state';
 import {
   toLocalDate,
   toUserId,
+  type AccountService,
   type AuthService,
   type AuthSession,
   type Clock,
@@ -42,6 +43,18 @@ export const createMemoryStorage = (entries: Record<string, string> = {}): Stora
     },
   };
 };
+
+/** An account service whose every method is a mock without implementation. */
+export const createFakeAccountService = (): jest.Mocked<AccountService> => ({
+  previewDeletion: jest.fn<
+    ReturnType<AccountService['previewDeletion']>,
+    Parameters<AccountService['previewDeletion']>
+  >(),
+  deleteMyAccount: jest.fn<
+    ReturnType<AccountService['deleteMyAccount']>,
+    Parameters<AccountService['deleteMyAccount']>
+  >(),
+});
 
 /** An auth service where nobody is signed in and every call succeeds, unless a test says otherwise. */
 export const createFakeAuthService = (): jest.Mocked<AuthService> => ({
@@ -210,6 +223,7 @@ export const createFakeServices = (
   queryCacheStorage: StorageService = createMemoryStorage(),
   authService: AuthService = createFakeAuthService(),
 ): ServiceContainer => ({
+  accountService: createFakeAccountService(),
   authService,
   clock,
   entitlements: { canUse: jest.fn() },
@@ -257,12 +271,17 @@ export const createAuthStateWrapper = () => {
 };
 
 /**
- * The state layer over fake services, with the auth, profile, group, settlement, trip and week
- * services the test sets up: by default someone is signed in, has a first name, belongs to no
- * group, has no month to settle, sees no trip, has no typical week and no colleague at the office.
+ * The state layer over fake services, with the account, auth, profile, group, settlement, trip and
+ * week services the test sets up, and the store of the query cache: by default someone is signed
+ * in, can delete their account, has a first name, belongs to no group, has no month to settle,
+ * sees no trip, has no typical week and no colleague at the office.
  * Today is Friday 18 December, the last working day of its week, unless a day is given.
  */
 export const createAccountStateWrapper = (today = '2026-12-18') => {
+  const queryCacheStorage = createMemoryStorage();
+  const accountService = createFakeAccountService();
+  accountService.previewDeletion.mockReturnValue(okAsync([]));
+  accountService.deleteMyAccount.mockReturnValue(okAsync(undefined));
   const authService = createFakeAuthService();
   authService.getSession.mockReturnValue(okAsync(aSession()));
   const profileService = createFakeProfileService();
@@ -283,7 +302,8 @@ export const createAccountStateWrapper = (today = '2026-12-18') => {
   );
   const clock: Clock = { today: () => ok(aLocalDate(today)) };
   const services: ServiceContainer = {
-    ...createFakeServices(clock, createMemoryStorage(), authService),
+    ...createFakeServices(clock, queryCacheStorage, authService),
+    accountService,
     groupService,
     profileService,
     settlementService,
@@ -292,9 +312,11 @@ export const createAccountStateWrapper = (today = '2026-12-18') => {
   };
 
   return {
+    accountService,
     authService,
     groupService,
     profileService,
+    queryCacheStorage,
     settlementService,
     tripService,
     weekService,

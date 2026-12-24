@@ -1,12 +1,12 @@
 import { Text, View } from 'react-native';
 
 import { getStyles } from './styles';
+import { ActionErrorBanner } from '../../../../../../components/ActionErrorBanner';
 import { Avatar, AvatarTone } from '../../../../../../components/Avatar';
 import { Button, ButtonVariant } from '../../../../../../components/Button';
 import { useTheme } from '../../../../../../core/theme';
 import { FR } from '../../../../../../locales';
 import type { GroupMemberItem } from '../../types';
-import { ActionErrorBanner } from '../ActionErrorBanner';
 import type { MemberId } from '@taftafgo/domain/types';
 
 interface MemberListProps {

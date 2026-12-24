@@ -69,6 +69,38 @@ const toPartyItem = (party: TransferParty): TransferPartyItem => ({
   isMe: party.isMe,
 });
 
+/**
+ * True when the transfer is still open, the user is one side of it and the other side deleted
+ * their account: only a deleted account has no first name.
+ */
+const isToCloseAlone = (transfer: Transfer): boolean => {
+  const { creditor, debtor } = transfer;
+  if (transfer.status === TransferStatus.CONFIRMED) {
+    return false;
+  }
+
+  return (
+    (debtor.isMe && creditor.firstName === null) || (creditor.isMe && debtor.firstName === null)
+  );
+};
+
+/**
+ * What the user sees of a payment with a deleted account: nobody is left to answer, so they close
+ * it alone, paid or not. The server confirms a payment declared to a deleted account at once.
+ */
+const getDeletedAccountSituation = (transfer: Transfer): TransferSituation => ({
+  status: FR.balances.accountDeleted,
+  tone: TransferTone.DUE,
+  hint: null,
+  actions: [
+    {
+      action: transfer.debtor.isMe ? PaymentAction.DECLARE : PaymentAction.CONFIRM,
+      label: FR.balances.close,
+      variant: ButtonVariant.TONAL,
+    },
+  ],
+});
+
 /** What the user sees of a payment they have to make. */
 const getDebtorSituation = (transfer: Transfer, creditorName: string): TransferSituation => {
   if (transfer.status === TransferStatus.TO_PAY) {
@@ -120,6 +152,28 @@ const getCreditorSituation = (transfer: Transfer, debtorName: string): TransferS
   };
 };
 
+/** A transfer closed with a deleted account may never have been paid: it is not said settled. */
+const getConfirmedLabel = (transfer: Transfer): string => {
+  if (transfer.debtor.firstName === null || transfer.creditor.firstName === null) {
+    return FR.balances.closed;
+  }
+
+  return FR.balances.confirmed;
+};
+
+/** Where a transfer between two other members stands. */
+const getOthersLabel = (transfer: Transfer, creditorName: string): string => {
+  if (transfer.status === TransferStatus.TO_PAY) {
+    return FR.balances.notPaidYet;
+  }
+  if (transfer.creditor.firstName === null) {
+    // Nobody is left to confirm it: the server closes it on its own within a day.
+    return FR.balances.closingSoon;
+  }
+
+  return FR.balances.waitingForCreditor(creditorName);
+};
+
 const getSituation = (
   transfer: Transfer,
   debtorName: string,
@@ -127,11 +181,14 @@ const getSituation = (
 ): TransferSituation => {
   if (transfer.status === TransferStatus.CONFIRMED) {
     return {
-      status: FR.balances.confirmed,
+      status: getConfirmedLabel(transfer),
       tone: TransferTone.CONFIRMED,
       hint: null,
       actions: [],
     };
+  }
+  if (isToCloseAlone(transfer)) {
+    return getDeletedAccountSituation(transfer);
   }
   if (transfer.debtor.isMe) {
     return getDebtorSituation(transfer, creditorName);
@@ -141,10 +198,7 @@ const getSituation = (
   }
 
   return {
-    status:
-      transfer.status === TransferStatus.TO_PAY
-        ? FR.balances.notPaidYet
-        : FR.balances.waitingForCreditor(creditorName),
+    status: getOthersLabel(transfer, creditorName),
     tone: TransferTone.WAITING,
     hint: null,
     actions: [],
@@ -183,6 +237,7 @@ const toTransferItem = (transfer: Transfer, progress: PaymentProgress | null): T
     status: situation.status,
     tone: situation.tone,
     hint: situation.hint,
+    isToCloseAlone: isToCloseAlone(transfer),
     error: error === null ? null : toUpdateErrorMessage(error),
     // One answer at a time: the other buttons wait until this one is saved.
     actions: situation.actions.map((item) => {

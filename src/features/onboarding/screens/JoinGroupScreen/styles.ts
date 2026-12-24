@@ -28,7 +28,7 @@ export const getStyles = (theme: Theme) =>
       color: theme.color.inkMuted,
       textAlign: 'center',
     },
-    // Pushes signing out to the bottom of the screen, away from the form.
+    // Pushes the way to « Mon compte » to the bottom of the screen, away from the form.
     footerContainer: {
       flex: 1,
       justifyContent: 'flex-end',

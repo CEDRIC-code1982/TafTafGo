@@ -1,6 +1,7 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { AccountNavigation } from './AccountNavigation';
 import { LINKING } from './linking';
 import { OtherGroupNavigation } from './OtherGroupNavigation';
 import { getScreenOptions } from './screenOptions';
@@ -38,6 +39,9 @@ const SignedOutNavigator = () => {
 /**
  * Signed in: the screens of the step the account is at. A first name first, then a group to
  * join or create, then the app. Each step reached swaps the screens without any navigation call.
+ *
+ * « Mon compte » exists at several steps, hence its navigation key: without it, the open modal
+ * would survive the change of step as the only route left, with nothing under it to go back to.
  */
 const SignedInNavigator = () => {
   const theme = useTheme();
@@ -45,13 +49,29 @@ const SignedInNavigator = () => {
 
   const renderScreens = () => {
     if (setup.step === AccountSetupStep.FIRST_NAME) {
-      return <Stack.Screen component={FirstNameScreen} name="FirstName" />;
+      return (
+        <>
+          <Stack.Screen component={FirstNameScreen} name="FirstName" />
+          <Stack.Screen
+            component={AccountNavigation}
+            name="Account"
+            navigationKey={setup.step}
+            options={{ presentation: 'modal' }}
+          />
+        </>
+      );
     }
     if (setup.step === AccountSetupStep.GROUP) {
       return (
         <>
           <Stack.Screen component={JoinGroupScreen} name="JoinGroup" />
           <Stack.Screen component={CreateGroupScreen} name="CreateGroup" />
+          <Stack.Screen
+            component={AccountNavigation}
+            name="Account"
+            navigationKey={setup.step}
+            options={{ presentation: 'modal' }}
+          />
         </>
       );
     }
@@ -86,6 +106,12 @@ const SignedInNavigator = () => {
           <Stack.Screen
             component={OtherGroupNavigation}
             name="OtherGroup"
+            options={{ presentation: 'modal' }}
+          />
+          <Stack.Screen
+            component={AccountNavigation}
+            name="Account"
+            navigationKey={setup.step}
             options={{ presentation: 'modal' }}
           />
         </>

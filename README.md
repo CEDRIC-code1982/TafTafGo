@@ -51,11 +51,11 @@ bash e2e/run_ios.sh                # tous les parcours ; UDID puis parcours en a
 ```
 
 - **Jamais en production** : l'app est compilée sans lire `.env`, avec l'adresse locale. `run_ios.sh` refuse de démarrer si le bundle ne vise pas la base locale ou contient l'adresse d'un projet Supabase hébergé.
-- **Parcours** : se connecter et créer un groupe (`auth/`), rejoindre un groupe (`group/`), proposer un trajet puis y monter, valider un trajet (`trip/`), déclarer un remboursement (`settlement/`).
+- **Parcours** : se connecter et créer un groupe (`auth/`), rejoindre un groupe (`group/`), proposer un trajet puis y monter, valider un trajet (`trip/`), déclarer un remboursement (`settlement/`), supprimer son compte (`account/`).
 - **Données** : les comptes de test sont en `@e2e.test`. Avant chaque lancement, seuls ces comptes et leurs groupes sont effacés de la base locale, puis `e2e/utils/load_test_data.sql` recrée le point de départ des parcours : un groupe par parcours, pour qu'ils passent dans n'importe quel ordre.
 - **Simulateur** : l'app TafTafGo installée est remplacée, et le trousseau du simulateur est vidé avant chaque parcours.
 - **Code de connexion** : il est lu dans la boîte mail locale (`http://127.0.0.1:54324`). Le modèle d'email de `supabase/templates/` ne sert qu'en local ; après une modification, il faut relancer Supabase (`stop` puis `start`).
-- **Écrire un parcours** : un fichier `e2e/<feature>/<parcours>.flow.yaml`, qui part de `e2e/utils/launch_cleared_app.yaml`, ne sélectionne que par testID et attend un élément plutôt qu'une durée.
+- **Écrire un parcours** : un fichier `e2e/<feature>/<parcours>.flow.yaml`, qui part de `e2e/utils/launch_cleared_app.yaml`, ne sélectionne que par testID et attend un élément plutôt qu'une durée. Seuls les textes et boutons d'une alerte du téléphone, qui n'ont pas de testID, se cherchent par leur libellé.
 
 ## Architecture
 

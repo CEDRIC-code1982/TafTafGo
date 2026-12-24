@@ -1,4 +1,4 @@
-import { createClient, type AuthError, type User } from '@supabase/supabase-js';
+import { createClient, type AuthError, type Subscription, type User } from '@supabase/supabase-js';
 import { ResultAsync, errAsync, okAsync } from 'neverthrow';
 import { AppState } from 'react-native';
 
@@ -125,10 +125,25 @@ export const createSupabaseService = (params: SupabaseServiceParams): SupabaseSe
 
   // The local scope removes the session from this device before calling the server, which
   // only revokes the refresh token: a failure of that call does not keep anybody signed in.
-  const signOut: SupabaseService['signOut'] = () =>
-    ResultAsync.fromPromise(client.auth.signOut({ scope: 'local' }), toNetworkError).map(
-      () => undefined,
-    );
+  // Nor does it have to be waited for: Android never gives up on a request without an answer, so
+  // the sign-out is done as soon as the client says that the session has left the device.
+  const signOut: SupabaseService['signOut'] = () => {
+    let subscription: Subscription | undefined;
+    const sessionRemoval = new Promise<void>((resolve) => {
+      const { data } = client.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') {
+          resolve();
+        }
+      });
+      subscription = data.subscription;
+    });
+    const firstEnd = Promise.race([sessionRemoval, client.auth.signOut({ scope: 'local' })]);
+
+    return ResultAsync.fromPromise(
+      firstEnd.finally(() => subscription?.unsubscribe()),
+      toNetworkError,
+    ).map(() => undefined);
+  };
 
   return { callRpc, sendEmailLink, exchangeAuthCode, verifyEmailOtp, getCurrentUser, signOut };
 };
