@@ -36,6 +36,26 @@ npx supabase@3.6.0 db reset    # rejoue les migrations et le seed
 npx supabase@3.6.0 test db     # tests pgTAP (RLS sur toutes les tables publiques)
 ```
 
+### Parcours de bout en bout
+
+Les parcours critiques sont joués par [Maestro](https://maestro.mobile.dev) sur l'app compilée en Release, dans un simulateur iOS, avec la base Supabase locale. Ils se lancent à la main, avant chaque livraison sur `main` ; la CI ne les joue pas.
+
+Il faut Xcode, Docker, Java 17 ou plus et Maestro 2.14.0.
+
+```bash
+npx supabase@3.6.0 start
+npx supabase@3.6.0 migration up    # migrations absentes de la base locale
+open -a Simulator
+bash e2e/build_ios.sh              # à refaire quand le code de l'app change
+bash e2e/run_ios.sh                # tous les parcours ; UDID puis parcours en arguments au besoin
+```
+
+- **Jamais en production** : l'app est compilée sans lire `.env`, avec l'adresse locale. `run_ios.sh` refuse de démarrer si le bundle ne vise pas la base locale ou contient l'adresse d'un projet Supabase hébergé.
+- **Données** : les comptes de test sont en `@e2e.test`. Avant chaque lancement, seuls ces comptes et leurs groupes sont effacés de la base locale.
+- **Simulateur** : l'app TafTafGo installée est remplacée, et le trousseau du simulateur est vidé avant chaque parcours.
+- **Code de connexion** : il est lu dans la boîte mail locale (`http://127.0.0.1:54324`). Le modèle d'email de `supabase/templates/` ne sert qu'en local ; après une modification, il faut relancer Supabase (`stop` puis `start`).
+- **Écrire un parcours** : un fichier `e2e/<feature>/<parcours>.flow.yaml`, qui part de `e2e/utils/launch_cleared_app.yaml`, ne sélectionne que par testID et attend un élément plutôt qu'une durée.
+
 ## Architecture
 
 Clean Architecture en trois couches : présentation (`src/features`, `src/components`), état (`src/state`, TanStack Query) et services (`src/services/data` et `src/services/infra` pour Supabase et les briques techniques). Le métier pur vit à part, dans le paquet `packages/domain` (`@taftafgo/domain`, workspace npm), que l'app branche dans `src/services/serviceContainer.ts`. Le détail et les conventions sont dans [CLAUDE.md](CLAUDE.md).

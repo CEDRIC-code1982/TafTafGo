@@ -1,0 +1,17 @@
+# Opens the app as on its first launch: no data, no session, no permission.
+# The session and the key of the cache live in the keychain, hence its clearing.
+appId: com.cedricpineau.taftafgo
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: deny
+- extendedWaitUntil:
+    visible:
+      id: 'sign_in\.screen'
+    timeout: 30000
+# The animated splash covers the screen, but is hidden from the accessibility
+# tree: only its picture tells that it still plays.
+- waitForAnimationToEnd:
+    timeout: 5000

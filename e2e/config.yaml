@@ -1,0 +1,4 @@
+# Workspace of the end-to-end tests: `maestro test e2e` runs every *.flow.yaml.
+# The files of utils/ are steps shared by the flows, never run on their own.
+flows:
+  - '**/*.flow.yaml'

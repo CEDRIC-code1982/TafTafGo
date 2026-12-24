@@ -1,0 +1,57 @@
+# A person who has no account signs in with the code received by email, gives
+# their first name, creates a group and lands on the trips of the day.
+appId: com.cedricpineau.taftafgo
+name: Sign in and create a group
+tags:
+  - auth
+---
+- runFlow: ../utils/launch_cleared_app.yaml
+- runFlow:
+    file: ../utils/sign_in.yaml
+    env:
+      EMAIL: camille@e2e.test
+
+- extendedWaitUntil:
+    visible:
+      id: 'first_name\.screen'
+    timeout: 15000
+- tapOn:
+    id: 'first_name\.first_name_input'
+- inputText: Camille
+- pressKey: Enter
+
+- extendedWaitUntil:
+    visible:
+      id: 'join_group\.screen'
+    timeout: 15000
+- tapOn:
+    id: 'join_group\.create_button'
+
+- extendedWaitUntil:
+    visible:
+      id: 'create_group\.screen'
+    timeout: 15000
+- tapOn:
+    id: 'create_group\.name_input'
+- inputText: Groupe du matin
+- pressKey: Enter
+
+- extendedWaitUntil:
+    visible:
+      id: 'group_created\.code'
+    timeout: 15000
+- tapOn:
+    id: 'group_created\.continue_button'
+
+# A new group has no trip yet.
+- extendedWaitUntil:
+    visible:
+      id: 'today\.empty'
+    timeout: 15000
+
+- tapOn:
+    id: 'tabs\.group_tab'
+- extendedWaitUntil:
+    visible:
+      id: 'group\.code'
+    timeout: 15000
