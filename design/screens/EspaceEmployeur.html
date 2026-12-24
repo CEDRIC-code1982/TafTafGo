@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Espace employeur</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0} a{color:#3B37D6}a:hover{color:#16163A}
+.card{background:#FFFFFF;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box}
+.h2{margin:0;font-family:'Bricolage Grotesque',sans-serif;font-size:20px;font-weight:700}
+.kpi{background:#FFFFFF;border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:4px}
+.btn{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 18px;border-radius:999px;border:0;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F7F7FB; color: #16163A; font-family: Inter, sans-serif;">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #EDEDF5;">
+<div style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px;">
+<div style="display: flex; align-items: center; gap: 12px;">
+<div data-picture-slot="contain" style="width: 40px; height: 40px; border-radius: 10px; background: #ECECF4; font-size: 9px; color: #5A5A7A; display: flex; align-items: center; justify-content: center; text-align: center;">Logo</div>
+<div><p style="margin: 0; font-size: 15px; font-weight: 600;">Société Exemple</p><p style="margin: 0; font-size: 12px; color: #5A5A7A;">Espace employeur · TafTafGo</p></div>
+</div>
+<nav aria-label="Espace employeur" style="display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto;">
+<a href="#" aria-current="page" style="min-height: 40px; padding: 0 14px; border-radius: 999px; display: flex; align-items: center; text-decoration: none; font-size: 14px; font-weight: 600; background: #ECEBFF; color: #3B37D6;">Tableau de bord</a>
+<a href="#" style="min-height: 40px; padding: 0 14px; border-radius: 999px; display: flex; align-items: center; text-decoration: none; font-size: 14px; font-weight: 500; color: #5A5A7A;">Salariés</a>
+<a href="#" style="min-height: 40px; padding: 0 14px; border-radius: 999px; display: flex; align-items: center; text-decoration: none; font-size: 14px; font-weight: 500; color: #5A5A7A;">Invitation</a>
+<a href="#" style="min-height: 40px; padding: 0 14px; border-radius: 999px; display: flex; align-items: center; text-decoration: none; font-size: 14px; font-weight: 500; color: #5A5A7A;">Réglages</a>
+</nav>
+</div>
+</header>
+
+<main style="max-width: 1240px; margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-direction: column; gap: 24px; box-sizing: border-box;">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px;">
+<div style="display: flex; flex-direction: column; gap: 6px;">
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #3B37D6;">Novembre 2026 · données d'exemple</p>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 36px; font-weight: 800; letter-spacing: -0.02em;">Le covoiturage chez vous</h1>
+</div>
+<p style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #1E7D4F; font-weight: 600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Chiffres agrégés uniquement : vous ne voyez jamais qui voyage avec qui</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+<div class="kpi"><p style="margin: 0; font-size: 13px; color: #5A5A7A;">Salariés inscrits</p><p style="margin: 0; font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums;">48</p></div>
+<div class="kpi"><p style="margin: 0; font-size: 13px; color: #5A5A7A;">Covoitureurs actifs ce mois</p><p style="margin: 0; font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums;">31</p></div>
+<div class="kpi"><p style="margin: 0; font-size: 13px; color: #5A5A7A;">Trajets partagés</p><p style="margin: 0; font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums;">126</p></div>
+<div class="kpi"><p style="margin: 0; font-size: 13px; color: #5A5A7A;">Équipages</p><p style="margin: 0; font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums;">9</p></div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start;">
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px;">
+
+<section class="card">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap;"><h2 class="h2">Trajets partagés par semaine</h2><p style="margin: 0; font-size: 13px; color: #5A5A7A;">8 dernières semaines</p></div>
+<svg viewBox="0 0 640 200" role="img" aria-label="Trajets par semaine, de 18 à 33, en hausse" style="width: 100%; height: auto;">
+<line x1="0" y1="170" x2="640" y2="170" stroke="#DCDCEA" stroke-width="1"/>
+<rect x="16" y="98" width="52" height="72" rx="8" fill="#ECEBFF"/><rect x="96" y="82" width="52" height="88" rx="8" fill="#ECEBFF"/><rect x="176" y="70" width="52" height="100" rx="8" fill="#ECEBFF"/><rect x="256" y="86" width="52" height="84" rx="8" fill="#ECEBFF"/><rect x="336" y="62" width="52" height="108" rx="8" fill="#ECEBFF"/><rect x="416" y="50" width="52" height="120" rx="8" fill="#ECEBFF"/><rect x="496" y="58" width="52" height="112" rx="8" fill="#ECEBFF"/><rect x="576" y="38" width="52" height="132" rx="8" fill="#3B37D6"/>
+<g font-family="Inter, sans-serif" font-size="12" fill="#5A5A7A" text-anchor="middle"><text x="42" y="190">S41</text><text x="122" y="190">S42</text><text x="202" y="190">S43</text><text x="282" y="190">S44</text><text x="362" y="190">S45</text><text x="442" y="190">S46</text><text x="522" y="190">S47</text><text x="602" y="190" fill="#16163A" font-weight="600">S48</text></g>
+<g font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="#16163A" text-anchor="middle"><text x="42" y="92">18</text><text x="122" y="76">22</text><text x="202" y="64">25</text><text x="282" y="80">21</text><text x="362" y="56">27</text><text x="442" y="44">30</text><text x="522" y="52">28</text><text x="602" y="32">33</text></g>
+</svg>
+</section>
+
+<section class="card">
+<h2 class="h2">Forfait mobilités durables</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.5;">Chaque covoitureur reçoit son relevé mensuel dans l'app et vous le transmet lui-même avec son attestation. <span style="font-weight: 600;">31 relevés de novembre</span> sont disponibles pour vos salariés.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+<div style="background: #F7F7FB; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px;"><p style="margin: 0; font-size: 14px; font-weight: 600; color: #1E7D4F;">Ce que vous voyez</p><p style="margin: 0; font-size: 14px; line-height: 1.5; color: #5A5A7A;">Nombre d'inscrits, d'actifs, de trajets et d'équipages. Les relevés que vos salariés vous envoient.</p></div>
+<div style="background: #F7F7FB; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px;"><p style="margin: 0; font-size: 14px; font-weight: 600; color: #C62D2D;">Ce que vous ne voyez jamais</p><p style="margin: 0; font-size: 14px; line-height: 1.5; color: #5A5A7A;">Qui voyage avec qui, les horaires de chacun, les montants que les collègues se doivent.</p></div>
+</div>
+</section>
+</div>
+
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 24px;">
+<section class="card">
+<h2 class="h2">Inviter vos salariés</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
+<svg width="120" height="120" viewBox="-2 -2 29 29" role="img" aria-label="QR code d'invitation de Société Exemple" style="flex-shrink: 0;"><rect x="-2" y="-2" width="29" height="29" fill="#FFFFFF"/><g fill="#16163A"><rect x="0" y="0" width="7" height="7"/><rect x="18" y="0" width="7" height="7"/><rect x="0" y="18" width="7" height="7"/></g><g fill="#FFFFFF"><rect x="1" y="1" width="5" height="5"/><rect x="19" y="1" width="5" height="5"/><rect x="1" y="19" width="5" height="5"/></g><g fill="#3B37D6"><rect x="2" y="2" width="3" height="3"/><rect x="20" y="2" width="3" height="3"/><rect x="2" y="20" width="3" height="3"/></g><path fill="#16163A" d="M9 0h2v1h-2zM13 0h1v2h-1zM16 1h2v1h-2zM9 3h3v1h-3zM14 4h1v3h-1zM10 6h2v1h-2zM8 8h4v1h-4zM14 8h2v2h-2zM19 9h3v1h-3zM1 10h4v1h-4zM8 11h1v3h-1zM11 10h2v2h-2zM17 11h2v1h-2zM22 11h2v2h-2zM3 13h3v1h-3zM12 14h3v1h-3zM19 14h1v3h-1zM0 16h2v1h-2zM5 15h2v2h-2zM9 16h3v1h-3zM15 16h2v2h-2zM22 16h2v1h-2zM9 19h2v2h-2zM13 19h4v1h-4zM20 19h2v1h-2zM8 22h3v1h-3zM14 21h2v2h-2zM18 22h4v1h-4zM23 23h2v2h-2zM10 24h3v1h-3z"/></svg>
+<div style="display: flex; flex-direction: column; gap: 10px;">
+<button type="button" class="btn" style="background: #3B37D6; color: #FFFFFF;">Télécharger l'affiche A4</button>
+<button type="button" class="btn" style="background: transparent; color: #3B37D6; box-shadow: inset 0 0 0 2px #3B37D6;">Copier le lien</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<p style="margin: 0; font-size: 14px; font-weight: 600;">Adresses validées automatiquement</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;"><span style="font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: #ECEBFF; color: #3B37D6;">@exemple.fr</span><span style="font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: #ECEBFF; color: #3B37D6;">@exemple-industrie.fr</span><button type="button" class="btn" style="min-height: 36px; padding: 0 10px; background: transparent; color: #3B37D6; font-size: 13px;">Ajouter un domaine</button></div>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5A5A7A;">Sans adresse professionnelle, le salarié demande à vous rejoindre et vous validez ci-dessous.</p>
+</div>
+</section>
+
+<section class="card">
+<div style="display: flex; justify-content: space-between; align-items: baseline;"><h2 class="h2">À valider</h2><p style="margin: 0; font-size: 13px; color: #5A5A7A;">2 demandes</p></div>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px;">
+<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-bottom: 12px; border-bottom: 1px solid #EDEDF5;"><div style="flex: 1 1 160px; min-width: 0;"><p style="margin: 0; font-size: 15px; font-weight: 600;">Julie Martin</p><p style="margin: 0; font-size: 13px; color: #5A5A7A;">Site de production · demandé le 9 déc.</p></div><button type="button" class="btn" style="background: #ECEBFF; color: #3B37D6;">Valider</button><button type="button" class="btn" style="padding: 0 10px; background: transparent; color: #C62D2D;">Refuser</button></li>
+<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;"><div style="flex: 1 1 160px; min-width: 0;"><p style="margin: 0; font-size: 15px; font-weight: 600;">Karim Benali</p><p style="margin: 0; font-size: 13px; color: #5A5A7A;">Intérimaire · demandé le 10 déc.</p></div><button type="button" class="btn" style="background: #ECEBFF; color: #3B37D6;">Valider</button><button type="button" class="btn" style="padding: 0 10px; background: transparent; color: #C62D2D;">Refuser</button></li>
+</ul>
+</section>
+
+<section class="card">
+<h2 class="h2">Personnalisation</h2>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #5A5A7A;">Votre logo et votre nom apparaissent dans l'app de vos salariés. Couleur d'accent au choix parmi des teintes lisibles.</p>
+<div role="radiogroup" aria-label="Couleur d'accent" style="display: flex; gap: 10px;">
+<button type="button" role="radio" aria-checked="true" aria-label="Indigo TafTafGo" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #3B37D6; box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 5px #3B37D6;"></button>
+<button type="button" role="radio" aria-checked="false" aria-label="Vert sapin" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #1E6B52;"></button>
+<button type="button" role="radio" aria-checked="false" aria-label="Bleu océan" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #1F5FA8;"></button>
+<button type="button" role="radio" aria-checked="false" aria-label="Bordeaux" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #9B2C4A;"></button>
+</div>
+</section>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1320}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

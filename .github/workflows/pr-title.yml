@@ -1,0 +1,44 @@
+# The pull request title becomes the squash commit message: it must pass
+# commitlint. Its body and commits must not credit any AI tool (GitHub would
+# list it as a contributor). Kept apart from ci.yml so that editing a title does not rerun
+# (and cancel) the whole CI.
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+# Never cancel a run: a Dependabot rebase pushes (synchronize) and rewrites the
+# body (edited) in the same second, and the cancelled run then blocks the merge
+# as a failed required check. Queued runs finish in order; the last one wins.
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Full history so that every commit of the pull request can be read.
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: commitlint
+        # The title goes through env, never through ${{ }} inside the script,
+        # so that a crafted title cannot inject shell commands.
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE" | npx commitlint --verbose
+      - name: no tool attribution in PR body or commits
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node .github/scripts/check-attribution.cjs "$BASE_SHA" "$HEAD_SHA"

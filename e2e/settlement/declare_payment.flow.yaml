@@ -1,0 +1,37 @@
+# A person who owes money for last month opens their balances and declares the payment:
+# they can then only take the declaration back.
+appId: com.cedricpineau.taftafgo
+name: Declare a payment
+tags:
+  - settlement
+---
+- runFlow: ../utils/launch_cleared_app.yaml
+- runFlow:
+    file: ../utils/sign_in.yaml
+    env:
+      EMAIL: morgan@e2e.test
+
+- extendedWaitUntil:
+    visible:
+      id: 'today\.screen'
+    timeout: 15000
+- tapOn:
+    id: 'tabs\.balances_tab'
+- extendedWaitUntil:
+    visible:
+      id: 'balances\.screen'
+    timeout: 15000
+
+# The closing gave the transfer its id: the test data hold a single one.
+- scrollUntilVisible:
+    element:
+      id: 'balances\.transfer_[0-9a-f-]+\.declare_button'
+    direction: DOWN
+- tapOn:
+    id: 'balances\.transfer_[0-9a-f-]+\.declare_button'
+- extendedWaitUntil:
+    visible:
+      id: 'balances\.transfer_[0-9a-f-]+\.cancel_button'
+    timeout: 15000
+- assertNotVisible:
+    id: 'balances\.transfer_[0-9a-f-]+\.declare_button'

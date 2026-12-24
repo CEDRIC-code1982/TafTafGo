@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Splash animé B</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0} a{color:#3B37D6}a:hover{color:#16163A}
+.an{transform-box:fill-box;transform-origin:center;animation-duration:3.2s;animation-iteration-count:infinite;animation-timing-function:ease-in-out;animation-fill-mode:both}
+.d1{animation-name:tb;transform-origin:center bottom}.d2{animation-name:tb;animation-delay:150ms;transform-origin:center bottom}.d3{animation-name:tb;animation-delay:300ms;transform-origin:center bottom}
+.w1{animation-name:tw}.w2{animation-name:tw;animation-delay:150ms}.w3{animation-name:tw;animation-delay:330ms}
+.chev{animation-name:tch;animation-timing-function:cubic-bezier(.5,-0.4,.3,1.4)}
+.sp{animation-name:tsp;transform-origin:right center}
+.circ{animation-name:tc;animation-timing-function:cubic-bezier(.7,0,.3,1);transform-origin:center}
+.lay{animation-name:tl;animation-timing-function:ease-in}
+.u1{animation-name:tu;animation-timing-function:cubic-bezier(.2,.8,.2,1)}.u2{animation-name:tu;animation-delay:80ms;animation-timing-function:cubic-bezier(.2,.8,.2,1)}.u3{animation-name:tu;animation-delay:160ms;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+@keyframes tb{0%,6.25%{transform:translate(0,0) scale(1,1);opacity:1}9%{transform:translate(0,0) scale(1.3,.7)}13%{transform:translate(0,-12px) scale(.85,1.2)}17%{transform:translate(0,0) scale(1.2,.8)}19%,25%{transform:translate(0,0) scale(1,1);opacity:1}31%,100%{transform:translate(-16px,0);opacity:0}}
+@keyframes tw{0%,8%{opacity:0;transform:translateY(14px) scale(.8)}13%{opacity:1;transform:translateY(-3px) scale(1.06)}16%,28%{opacity:1;transform:none}32%,100%{opacity:0;transform:translateY(-8px)}}
+@keyframes tch{0%,24%{transform:translateX(0);opacity:1}28%{transform:translateX(-7px)}33%{transform:translateX(22px) scaleX(1.15);opacity:1}37%,100%{transform:translateX(30px);opacity:0}}
+@keyframes tsp{0%,27%{opacity:0;transform:scaleX(0)}31%{opacity:1;transform:scaleX(1)}36%,100%{opacity:0;transform:translateX(-10px) scaleX(.3)}}
+@keyframes tc{0%,33%{transform:scale(0)}44%,100%{transform:scale(1)}}
+@keyframes tl{0%,47%{opacity:1}56%,100%{opacity:0}}
+@keyframes tu{0%,50%{opacity:0;transform:translateY(24px)}59%,100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.an{animation:none}.lay{display:none}}
+.spec{border-collapse:separate;border-spacing:0;overflow:clip;border-radius:16px;background:#FFFFFF}
+.spec th,.spec td{padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #EDEDF5;font-size:13px;line-height:1.4}
+.spec tbody tr:last-child td,.spec tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 1040px; min-height: 1000px; box-sizing: border-box; padding: 56px 64px; display: flex; gap: 56px; background: #F7F7FB; color: #16163A; font-family: Inter, sans-serif;">
+
+<div style="flex-shrink: 0; display: flex; flex-direction: column; gap: 14px; align-items: center;">
+<div style="position: relative; width: 300px; height: 640px; border-radius: 40px; overflow: hidden; background: #F7F7FB; box-shadow: 0 0 0 10px #16163A;">
+<div style="position: absolute; inset: 0; padding: 72px 22px; display: flex; flex-direction: column; gap: 12px;">
+<div class="an u1" style="display: flex; flex-direction: column; gap: 6px;">
+<p style="margin: 0; font-size: 11px; font-weight: 600; color: #3B37D6;">Jeudi 17 décembre</p>
+<p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 24px; font-weight: 800; line-height: 1.1;">Qui roule aujourd'hui ?</p>
+</div>
+<div class="an u2" style="height: 120px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 0 0 2px #3B37D6;"></div>
+<div class="an u3" style="height: 120px; border-radius: 16px; background: #FFFFFF;"></div>
+</div>
+<div class="an lay" style="position: absolute; inset: 0; overflow: hidden; background: #3B37D6;">
+<div class="an circ" style="position: absolute; left: -530px; top: -460px; width: 1500px; height: 1500px; border-radius: 50%; background: #FFC93C;"></div>
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;">
+<svg width="150" height="150" viewBox="0 0 100 100" role="img" aria-label="Logo TafTafGo animé" style="overflow: visible;"><rect class="an sp" x="40" y="36" width="24" height="3" rx="1.5" fill="#FFC93C"/><rect class="an sp" x="44" y="61" width="20" height="3" rx="1.5" fill="#FFC93C"/><rect class="an d1" x="14" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><rect class="an d2" x="32" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><rect class="an d3" x="50" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><path class="an chev" d="M70 33 L86 50 L70 67" fill="none" stroke="#FFC93C" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<p aria-hidden="true" style="margin: 0; display: flex; gap: 2px; font-family: 'Bricolage Grotesque', sans-serif; font-size: 34px; font-weight: 800; letter-spacing: -0.02em; color: #FFFFFF;"><span class="an w1" style="display: inline-block;">Taf</span><span class="an w2" style="display: inline-block;">Taf</span><span class="an w3" style="display: inline-block; color: #FFC93C;">Go</span></p>
+</div>
+</div>
+</div>
+<p style="margin: 0; font-size: 13px; color: #5A5A7A;">Aperçu en boucle · 1,8 s d'animation</p>
+</div>
+
+<div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 24px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #3B37D6;">Variante B · plus animée</p>
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 34px; font-weight: 800; letter-spacing: -0.02em;">Taf, taf… go !</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5A5A7A;">Même point de départ que le splash natif, puis le nom se dit au rythme des tirets, le chevron prend son élan et un disque jaune ouvre sur Jour J.</p>
+</div>
+
+<table class="spec" style="width: 100%;">
+<thead>
+<tr>
+<th scope="col" style="width: 22%; font-weight: 600; background: #ECEBFF;">Temps</th>
+<th scope="col" style="width: 52%; font-weight: 600; background: #ECEBFF;">Mouvement</th>
+<th scope="col" style="width: 26%; font-weight: 600; background: #ECEBFF;">Easing</th>
+</tr>
+</thead>
+<tbody>
+<tr><th scope="row" style="font-weight: 600; font-variant-numeric: tabular-nums;">0–200 ms</th><td>Tenue, identique au splash natif</td><td>—</td></tr>
+<tr><th scope="row" style="font-weight: 600; font-variant-numeric: tabular-nums;">200–800 ms</th><td>Les 3 tirets rebondissent l'un après l'autre (écrasement puis étirement, −12 px, décalage 150 ms). « Taf », « Taf », « Go » apparaissent sous le symbole au même rythme.</td><td>ease-in-out</td></tr>
+<tr><th scope="row" style="font-weight: 600; font-variant-numeric: tabular-nums;">800–1 100 ms</th><td>Le chevron recule de 7 px puis file de 22 px avec deux traits de vitesse. Les tirets et le nom glissent hors champ.</td><td>cubic-bezier(.5, −.4, .3, 1.4)</td></tr>
+<tr><th scope="row" style="font-weight: 600; font-variant-numeric: tabular-nums;">1 050–1 400 ms</th><td>Un disque jaune jaillit de la pointe du chevron et remplit l'écran.</td><td>cubic-bezier(.7, 0, .3, 1)</td></tr>
+<tr><th scope="row" style="font-weight: 600; font-variant-numeric: tabular-nums;">1 500–1 800 ms</th><td>Le splash s'efface. L'en-tête et les cartes de Jour J montent de 24 px, décalées de 80 ms.</td><td>cubic-bezier(.2, .8, .2, 1)</td></tr>
+<tr><th scope="row" style="font-weight: 600;">Réduire les animations</th><td>Fondu direct du fond vers Jour J, rien d'autre.</td><td>linear, 250 ms</td></tr>
+</tbody>
+</table>
+
+<div style="background: #FFF4D6; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px;">
+<p style="margin: 0; font-size: 14px; font-weight: 600; color: #6B4600;">À arbitrer avant de l'implémenter</p>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #6B4600;">1,8 s au lieu de 1,5 s : très bien au premier lancement, un peu long tous les matins. Conseil : la jouer seulement au démarrage à froid, et passer directement à Jour J quand l'app revient du fond.</p>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

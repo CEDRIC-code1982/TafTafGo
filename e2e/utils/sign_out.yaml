@@ -1,0 +1,20 @@
+# Signs out from any tab, and ends on the sign-in screen: another person can then
+# sign in on the same simulator.
+appId: com.cedricpineau.taftafgo
+---
+- tapOn:
+    id: 'tabs\.group_tab'
+- extendedWaitUntil:
+    visible:
+      id: 'group\.screen'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: 'group\.sign_out_button'
+    direction: DOWN
+- tapOn:
+    id: 'group\.sign_out_button'
+- extendedWaitUntil:
+    visible:
+      id: 'sign_in\.screen'
+    timeout: 15000

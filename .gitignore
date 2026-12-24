@@ -51,3 +51,9 @@ supabase/.temp/
 supabase/.branches/
 *.dump
 *.dump.age
+
+# Personal editor workspace
+TafTafGo.code-workspace
+
+# Local code index (its socket file breaks the EAS upload)
+.codegraph

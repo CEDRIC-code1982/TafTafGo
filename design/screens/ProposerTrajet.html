@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Proposer un trajet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0} a{color:#3B37D6}a:hover{color:#16163A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 20px 20px 36px; display: flex; flex-direction: column; gap: 18px; background: #F7F7FB; color: #16163A; font-family: Inter, sans-serif; overflow: hidden;">
+
+<div style="display: flex; justify-content: space-between; align-items: center; padding-top: 28px;">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -0.02em;">Je conduis</h1>
+<button type="button" aria-label="Fermer" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #ECECF4; display: flex; align-items: center; justify-content: center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#16163A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px;">
+<legend style="padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 600;">Jour</legend>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px;">
+<button type="button" disabled style="font: inherit; min-height: 56px; border-radius: 14px; border: 0; background: #ECECF4; color: #8A8AA6; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px;">lun<span style="font-size: 16px; font-weight: 600;">14</span></button>
+<button type="button" disabled style="font: inherit; min-height: 56px; border-radius: 14px; border: 0; background: #ECECF4; color: #8A8AA6; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px;">mar<span style="font-size: 16px; font-weight: 600;">15</span></button>
+<button type="button" style="font: inherit; min-height: 56px; border-radius: 14px; border: 0; background: #FFFFFF; color: #16163A; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; box-shadow: inset 0 0 0 1px #DCDCEA;">mer<span style="font-size: 16px; font-weight: 600;">16</span></button>
+<button type="button" style="font: inherit; min-height: 56px; border-radius: 14px; border: 0; background: #FFFFFF; color: #16163A; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; box-shadow: inset 0 0 0 1px #DCDCEA;">jeu<span style="font-size: 16px; font-weight: 600;">17</span></button>
+<button type="button" aria-pressed="true" style="font: inherit; min-height: 56px; border-radius: 14px; border: 0; background: #3B37D6; color: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px;">ven<span style="font-size: 16px; font-weight: 600;">18</span></button>
+</div>
+</fieldset>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<label for="dep" style="font-size: 14px; font-weight: 600;">Départ</label>
+<input id="dep" type="text" value="08:05" style="font: inherit; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; min-height: 52px; box-sizing: border-box; padding: 0 16px; border-radius: 14px; border: 1px solid #6E6E8E; background: #FFFFFF; color: #16163A;">
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<label for="ret" style="font-size: 14px; font-weight: 600;">Retour</label>
+<input id="ret" type="text" value="17:45" style="font: inherit; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; min-height: 52px; box-sizing: border-box; padding: 0 16px; border-radius: 14px; border: 1px solid #6E6E8E; background: #FFFFFF; color: #16163A;">
+</div>
+</div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; background: #FFFFFF; border-radius: 16px; padding: 10px 10px 10px 16px; box-shadow: inset 0 0 0 1px #DCDCEA;">
+<p id="places" style="margin: 0; font-size: 15px; font-weight: 600;">Places passagers</p>
+<div role="group" aria-labelledby="places" style="display: flex; align-items: center; gap: 12px;">
+<button type="button" aria-label="Une place de moins" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #ECEBFF; color: #3B37D6; font: inherit; font-size: 22px; font-weight: 600;">−</button>
+<p style="margin: 0; min-width: 20px; text-align: center; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums;">3</p>
+<button type="button" aria-label="Une place de plus" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #ECEBFF; color: #3B37D6; font: inherit; font-size: 22px; font-weight: 600;">+</button>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<label for="prix" style="font-size: 14px; font-weight: 600;">Prix de l'aller-retour</label>
+<input id="prix" type="text" inputmode="decimal" value="8,00 €" aria-describedby="prix-aide" style="font: inherit; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; min-height: 52px; box-sizing: border-box; padding: 0 16px; border-radius: 14px; border: 2px solid #3B37D6; background: #FFFFFF; color: #16163A;">
+<p id="prix-aide" style="margin: 0; font-size: 13px; line-height: 1.45; color: #5A5A7A;">Partage des frais uniquement : carburant, péage, usure. Pas de bénéfice pour le conducteur.</p>
+</div>
+
+<div style="background: #ECEBFF; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px;">
+<p style="margin: 0; font-size: 13px; color: #3B37D6; font-weight: 600;">Si la voiture est pleine</p>
+<p style="margin: 0; font-size: 15px;">8,00 € ÷ 4 = <span style="font-weight: 600; font-variant-numeric: tabular-nums;">2,00 € chacun</span>, toi compris</p>
+</div>
+
+<button type="button" style="margin-top: auto; font: inherit; font-size: 16px; font-weight: 600; min-height: 52px; border-radius: 999px; border: 0; background: #3B37D6; color: #FFFFFF;">Proposer ma voiture</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

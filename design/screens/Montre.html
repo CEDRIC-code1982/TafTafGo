@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Montre et trajet du jour</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0} a{color:#3B37D6}a:hover{color:#16163A}
+.lbl{margin:0;font-size:13px;font-weight:600;color:#5A5A7A}
+.wbtn{font:inherit;font-size:13px;font-weight:600;min-height:36px;border-radius:999px;border:0;width:100%}
+</style>
+</helmet>
+<div style="width: 1040px; min-height: 900px; box-sizing: border-box; padding: 56px 64px; display: flex; flex-direction: column; gap: 32px; background: #F7F7FB; color: #16163A; font-family: Inter, sans-serif;">
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 34px; font-weight: 800; letter-spacing: -0.02em;">Montre et trajet du jour</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5A5A7A; max-width: 760px;">Pas d'app montre au MVP : les notifications actionnables suffisent. Le trajet du jour s'affiche en direct sur l'écran verrouillé et remonte sur la montre.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px;">
+
+<section style="display: flex; flex-direction: column; gap: 14px;">
+<p class="lbl">iOS · Live Activity sur l'écran verrouillé (V1.1)</p>
+<div style="background: #16163A; border-radius: 28px; padding: 18px; display: flex; flex-direction: column; gap: 12px;">
+<div style="background: rgba(255,255,255,0.12); border-radius: 22px; padding: 16px; color: #FFFFFF; display: flex; flex-direction: column; gap: 12px;">
+<div style="display: flex; justify-content: space-between; align-items: center;">
+<div style="display: flex; align-items: center; gap: 10px;"><svg width="28" height="28" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#3B37D6"/><rect x="14" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><rect x="32" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><rect x="50" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><path d="M70 33 L86 50 L70 67" fill="none" stroke="#FFC93C" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg><p style="margin: 0; font-size: 15px; font-weight: 600;">Voiture de Léa</p></div>
+<p style="margin: 0; font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums;">08:05</p>
+</div>
+<div style="height: 6px; border-radius: 3px; background: rgba(255,255,255,0.2);"><div style="width: 62%; height: 6px; border-radius: 3px; background: #FFC93C;"></div></div>
+<div style="display: flex; justify-content: space-between; font-size: 13px; color: #D9D8FF;"><span>Départ dans 12 min</span><span>Toi, Claire, Paul, Inès</span></div>
+</div>
+<div style="display: flex; justify-content: center;"><div style="background: #000000; border-radius: 999px; padding: 8px 16px; display: flex; align-items: center; gap: 56px; color: #FFFFFF;"><svg width="22" height="12" viewBox="10 28 82 44" aria-hidden="true"><rect x="14" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><rect x="32" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><rect x="50" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><path d="M70 33 L86 50 L70 67" fill="none" stroke="#FFC93C" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;">08:05</span></div></div>
+<p style="margin: 0; text-align: center; font-size: 12px; color: #B4B4D4;">Version compacte dans la Dynamic Island</p>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5A5A7A;">Démarre 1 h avant le départ, se met à jour si un passager se désiste, s'arrête après le départ. Aucune action : de l'information pure.</p>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 14px;">
+<p class="lbl">Android · notification persistante du trajet du jour (V1.1)</p>
+<div style="background: #FFFFFF; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: inset 0 0 0 1px #DCDCEA;">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #5A5A7A;"><svg width="16" height="16" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="50" fill="#3B37D6"/><rect x="18" y="46" width="11" height="8" rx="4" fill="#FFC93C"/><rect x="34" y="46" width="11" height="8" rx="4" fill="#FFC93C"/><rect x="50" y="46" width="11" height="8" rx="4" fill="#FFC93C"/><path d="M67 35 L81 50 L67 65" fill="none" stroke="#FFC93C" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>TafTafGo · trajet du jour</div>
+<p style="margin: 0; font-size: 15px; font-weight: 600;">Voiture de Léa · départ 08:05</p>
+<p style="margin: 0; font-size: 14px; color: #5A5A7A;">Dans 12 min · Toi, Claire, Paul, Inès</p>
+<div style="display: flex; gap: 8px;"><button type="button" style="font: inherit; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 0; background: #ECEBFF; color: #3B37D6;">Voir le trajet</button></div>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5A5A7A;">Même contenu et même cycle de vie que la Live Activity. Elle apparaît aussi sur les montres Wear OS reliées.</p>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 14px;">
+<p class="lbl">Apple Watch · notification actionnable (MVP)</p>
+<div style="display: flex; gap: 24px; align-items: center;">
+<div style="width: 200px; height: 244px; flex-shrink: 0; box-sizing: border-box; border-radius: 48px; background: #000000; box-shadow: 0 0 0 6px #2E2E52; padding: 18px 14px; display: flex; flex-direction: column; gap: 8px; color: #FFFFFF;">
+<p style="margin: 0; font-size: 11px; color: #FFC93C; font-weight: 600;">TafTafGo</p>
+<p style="margin: 0; font-size: 14px; font-weight: 600; line-height: 1.25;">Personne ne conduit demain</p>
+<p style="margin: 0; font-size: 12px; line-height: 1.3; color: #B4B4D4;">5 collègues seront au bureau.</p>
+<button type="button" class="wbtn" style="margin-top: auto; background: #8F8CFF; color: #0F0F24;">Je conduis</button>
+<button type="button" class="wbtn" style="background: #2E2E52; color: #FFFFFF;">Pas demain</button>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5A5A7A;">« Je conduis » ouvre l'app sur le téléphone pour saisir prix et places. « Pas demain » s'exécute directement.</p>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 14px;">
+<p class="lbl">Wear OS · paiement à confirmer (MVP)</p>
+<div style="display: flex; gap: 24px; align-items: center;">
+<div style="width: 224px; height: 224px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; background: #000000; box-shadow: 0 0 0 6px #2E2E52; padding: 34px 30px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: #FFFFFF; text-align: center;">
+<p style="margin: 0; font-size: 11px; color: #FFC93C; font-weight: 600;">TafTafGo</p>
+<p style="margin: 0; font-size: 13px; font-weight: 600; line-height: 1.3;">Paul dit t'avoir payé 12,00&nbsp;€</p>
+<button type="button" class="wbtn" style="margin-top: auto; background: #8F8CFF; color: #0F0F24;">Confirmer</button>
+<button type="button" class="wbtn" style="background: #2E2E52; color: #FFFFFF;">Pas reçu</button>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #5A5A7A;">Tout ce qui touche à l'argent demande le déverrouillage du téléphone avant de s'exécuter : pas de confirmation de paiement par un tap accidentel.</p>
+</div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

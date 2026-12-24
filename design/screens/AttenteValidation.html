@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Vérification de l'adresse</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0} a{color:#3B37D6}a:hover{color:#16163A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 64px 20px 36px; display: flex; flex-direction: column; gap: 20px; background: #F7F7FB; color: #16163A; font-family: Inter, sans-serif; overflow: hidden;">
+
+<div style="width: 72px; height: 72px; border-radius: 22px; background: #ECEBFF; display: flex; align-items: center; justify-content: center;"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#3B37D6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 8l9 6 9-6"/></svg></div>
+
+<div style="display: flex; flex-direction: column; gap: 8px;">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1;">Ouvre le lien reçu</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5A5A7A;">On a écrit à <span style="font-weight: 600; color: #16163A;">prenom.nom@exemple.fr</span>. Le lien confirme que tu fais partie de Société Exemple, il est valable 24 heures.</p>
+</div>
+
+<button type="button" style="font: inherit; font-size: 15px; font-weight: 600; min-height: 48px; border-radius: 999px; border: 0; background: #ECEBFF; color: #3B37D6;">Renvoyer le lien</button>
+<button type="button" style="font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; border-radius: 999px; border: 0; background: transparent; color: #3B37D6;">Modifier l'adresse</button>
+
+<div style="height: 1px; background: #DCDCEA;"></div>
+<p style="margin: 0; font-size: 13px; font-weight: 600; color: #5A5A7A;">Autre cas : sans adresse professionnelle</p>
+
+<section style="background: #FFFFFF; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 0 0 2px #FFC93C;">
+<div style="display: flex; gap: 10px; align-items: center;">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A5A00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+<p style="margin: 0; font-size: 16px; font-weight: 600;">Demande envoyée</p>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #5A5A7A;">Les RH de Société Exemple vont confirmer que tu fais partie de l'entreprise. Tu reçois une notification dès que c'est fait.</p>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #5A5A7A;">En attendant, tu peux déjà utiliser l'app avec tes collègues : seul le relevé mensuel attend la validation.</p>
+</section>
+
+<button type="button" style="margin-top: auto; font: inherit; font-size: 16px; font-weight: 600; min-height: 52px; border-radius: 999px; border: 0; background: #3B37D6; color: #FFFFFF;">Continuer vers l'app</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

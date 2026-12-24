@@ -1,9 +1,208 @@
+import { createClient } from '@supabase/supabase-js';
+import { getRandomBytes, randomUUID } from 'expo-crypto';
+import { getItem, setItem } from 'expo-secure-store';
+import { ok, okAsync } from 'neverthrow';
+import { createMMKV } from 'react-native-mmkv';
+
 import { createServiceContainer } from '@/services/serviceContainer';
+import { toGroupId, toMoney, toTripId } from '@taftafgo/domain/types';
+
+jest.mock('@supabase/supabase-js', () => ({
+  createClient: jest.fn(() => ({
+    rpc: jest.fn(),
+    auth: { startAutoRefresh: jest.fn(), stopAutoRefresh: jest.fn() },
+  })),
+}));
+// The device store loads its native module on import, which Jest does not have.
+jest.mock('react-native-mmkv', () => ({
+  createMMKV: jest.fn(() => ({ getString: jest.fn(), set: jest.fn(), remove: jest.fn() })),
+}));
+jest.mock('expo-crypto', () => ({ getRandomBytes: jest.fn(), randomUUID: jest.fn() }));
+jest.mock('expo-secure-store', () => ({
+  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 'after-first-unlock-this-device-only',
+  getItem: jest.fn(),
+  setItem: jest.fn(),
+}));
+
+const ENV = {
+  supabaseUrl: 'https://example.supabase.co',
+  supabasePublishableKey: 'sb_publishable_x',
+};
 
 describe('createServiceContainer', () => {
-  it('exposes the domain services to the state layer', () => {
-    const services = createServiceContainer();
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('exposes the domain services and ports to the state layer', () => {
+    const services = createServiceContainer({ env: ENV });
 
     expect(services.tripService.splitCost).toEqual(expect.any(Function));
+    expect(services.groupService.joinGroup).toEqual(expect.any(Function));
+    expect(services.weekService.listDayPlans).toEqual(expect.any(Function));
+    expect(services.profileService.setFirstName).toEqual(expect.any(Function));
+    expect(services.settlementService.declarePayment).toEqual(expect.any(Function));
+    expect(services.clock.today).toEqual(expect.any(Function));
+    expect(services.entitlements.canUse).toEqual(expect.any(Function));
+    expect(services.queryCacheStorage.readString).toEqual(expect.any(Function));
+  });
+
+  it('builds one Supabase client from the environment, keeping the session', () => {
+    createServiceContainer({ env: ENV });
+
+    expect(createClient).toHaveBeenCalledTimes(1);
+    expect(createClient).toHaveBeenCalledWith(ENV.supabaseUrl, ENV.supabasePublishableKey, {
+      auth: expect.objectContaining({ persistSession: true }),
+    });
+  });
+
+  it('keeps the session in its own encrypted store', () => {
+    (getItem as jest.Mock).mockReturnValue('cd'.repeat(16));
+    createServiceContainer({ env: ENV });
+    const options = (createClient as jest.Mock).mock.calls[0]?.[2] as {
+      auth: { storage: { getItem: (key: string) => unknown } };
+    };
+
+    options.auth.storage.getItem('session');
+
+    expect(getItem).toHaveBeenCalledWith('session-key', expect.any(Object));
+    expect(createMMKV).toHaveBeenCalledWith({
+      id: 'encrypted-session',
+      encryptionKey: 'cd'.repeat(16),
+      encryptionType: 'AES-256',
+    });
+  });
+
+  it('uses the fake ports it is given, without building a Supabase client', async () => {
+    const clock = { today: jest.fn() };
+    const entitlements = { canUse: jest.fn() };
+    const authRepository = {
+      sendSignInLink: jest.fn(),
+      completeSignIn: jest.fn(),
+      verifyEmailCode: jest.fn(),
+      getSession: jest.fn(),
+      signOut: jest.fn(),
+    };
+    const groupRepository = {
+      create: jest.fn(),
+      preview: jest.fn(),
+      join: jest.fn(() => okAsync(toGroupId('group-1')._unsafeUnwrap())),
+      listMine: jest.fn(),
+      findDetails: jest.fn(),
+      regenerateInvitation: jest.fn(),
+      leave: jest.fn(),
+      removeMember: jest.fn(),
+    };
+    const profileRepository = {
+      findMine: jest.fn(() => okAsync({ firstName: 'Léa' })),
+      saveFirstName: jest.fn(),
+    };
+    const deviceIdentity = { getDeviceId: jest.fn(() => ok('device-1')) };
+    const settlementRepository = {
+      listOpenMonths: jest.fn(() => okAsync([])),
+      listClosedMonths: jest.fn(),
+      getMonthTrips: jest.fn(),
+      declarePayment: jest.fn(),
+      cancelPayment: jest.fn(),
+      confirmPayment: jest.fn(),
+      refusePayment: jest.fn(),
+    };
+    const tripRepository = {
+      listBetween: jest.fn(),
+      join: jest.fn(() => okAsync(undefined)),
+      leave: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      cancel: jest.fn(),
+      validate: jest.fn(),
+      listCandidates: jest.fn(),
+    };
+    const weekRepository = {
+      getTypicalWeek: jest.fn(() => okAsync([])),
+      saveTypicalWeek: jest.fn(),
+      listDayPlans: jest.fn(),
+      setDayPlan: jest.fn(),
+      getTodayPresence: jest.fn(),
+    };
+
+    const services = createServiceContainer({
+      env: ENV,
+      overrides: {
+        authRepository,
+        clock,
+        deviceIdentity,
+        entitlements,
+        groupRepository,
+        profileRepository,
+        settlementRepository,
+        tripRepository,
+        weekRepository,
+      },
+    });
+    const typicalWeek = await services.weekService.getTypicalWeek();
+    const openMonths = await services.settlementService.listOpenMonths();
+    const joined = await services.groupService.joinGroup('ABCD2345');
+    const profile = await services.profileService.getMyProfile();
+    const tripId = toTripId('trip-1')._unsafeUnwrap();
+    const priceCents = toMoney(800)._unsafeUnwrap();
+    const boarded = await services.tripService.joinTrip(tripId, priceCents);
+
+    expect(createClient).not.toHaveBeenCalled();
+    expect(services.clock).toBe(clock);
+    expect(services.entitlements).toBe(entitlements);
+    expect(groupRepository.join).toHaveBeenCalledWith('ABCD2345', 'device-1');
+    expect(joined._unsafeUnwrap()).toBe('group-1');
+    expect(profile._unsafeUnwrap()).toEqual({ firstName: 'Léa' });
+    expect(tripRepository.join).toHaveBeenCalledWith(tripId, priceCents);
+    expect(boarded.isOk()).toBe(true);
+    expect(typicalWeek._unsafeUnwrap()).toEqual([]);
+    expect(openMonths._unsafeUnwrap()).toEqual([]);
+  });
+
+  it('draws the device id once and keeps it in the keychain', () => {
+    (getItem as jest.Mock).mockReturnValue(null);
+    (randomUUID as jest.Mock).mockReturnValue('7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d');
+    const services = createServiceContainer({
+      env: ENV,
+      overrides: {
+        groupRepository: {
+          create: jest.fn(),
+          preview: jest.fn(),
+          join: jest.fn(),
+          listMine: jest.fn(),
+          findDetails: jest.fn(),
+          regenerateInvitation: jest.fn(),
+          leave: jest.fn(),
+          removeMember: jest.fn(),
+        },
+      },
+    });
+
+    void services.groupService.previewGroup('ABCD2345');
+
+    expect(setItem).toHaveBeenCalledWith(
+      'device-id',
+      '7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d',
+      expect.any(Object),
+    );
+  });
+
+  it('encrypts the query cache with a key created on first use and kept in the keychain', () => {
+    (getItem as jest.Mock).mockReturnValue(null);
+    (getRandomBytes as jest.Mock).mockReturnValue(new Uint8Array(16).fill(171));
+    const services = createServiceContainer({ env: ENV });
+
+    expect(createMMKV).not.toHaveBeenCalled();
+
+    services.queryCacheStorage.readString('tanstack-query');
+
+    const key = 'ab'.repeat(16);
+    expect(getRandomBytes).toHaveBeenCalledWith(16);
+    expect(setItem).toHaveBeenCalledWith('query-cache-key', key, expect.any(Object));
+    expect(createMMKV).toHaveBeenCalledWith({
+      id: 'encrypted-query-cache',
+      encryptionKey: key,
+      encryptionType: 'AES-256',
+    });
   });
 });

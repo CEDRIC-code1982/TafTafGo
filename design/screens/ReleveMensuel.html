@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Relevé mensuel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFFFF} a{color:#3B37D6}a:hover{color:#16163A}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;border-radius:10px;box-shadow:inset 0 0 0 1px #C9C9DA}
+.t th,.t td{padding:6px 10px;text-align:left;vertical-align:top;font-size:13px;line-height:18px;border-bottom:1px solid #DCDCEA}
+.t thead th{background:#ECEBFF;font-weight:600;border-bottom:1px solid #C9C9DA}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:1px solid #C9C9DA}
+.t tfoot tr:last-child th,.t tfoot tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 794px; height: 1123px; box-sizing: border-box; padding: 52px 64px 44px; display: flex; flex-direction: column; gap: 20px; background: #FFFFFF; color: #16163A; font-family: Inter, sans-serif; overflow: hidden;">
+
+<header style="display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-bottom: 16px; border-bottom: 2px solid #3B37D6;">
+<div style="display: flex; flex-direction: column; gap: 4px;">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -0.01em;">Relevé de covoiturage domicile-travail</h1>
+<p style="margin: 0; font-size: 15px; color: #3B37D6; font-weight: 600;">Novembre 2026</p>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+<svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#3B37D6"/><rect x="14" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><rect x="32" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><rect x="50" y="46" width="12" height="8" rx="4" fill="#FFC93C"/><path d="M70 33 L86 50 L70 67" fill="none" stroke="#FFC93C" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<p style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 16px; font-weight: 800;">TafTafGo</p>
+</div>
+</header>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 32px; font-size: 14px; line-height: 20px;">
+<p style="margin: 0;"><span style="color: #5A5A7A;">Salarié</span><br><span style="font-weight: 600;">[Prénom Nom]</span></p>
+<p style="margin: 0;"><span style="color: #5A5A7A;">Employeur</span><br><span style="font-weight: 600;">Société Exemple</span></p>
+<p style="margin: 0;"><span style="color: #5A5A7A;">Équipage</span><br><span style="font-weight: 600;">Covoit' du bureau</span></p>
+<p style="margin: 0;"><span style="color: #5A5A7A;">Période</span><br><span style="font-weight: 600;">du 1er au 30 novembre 2026 · 12 jours covoiturés</span></p>
+</div>
+
+<table class="t" style="width: 100%;">
+<thead>
+<tr><th scope="col" style="width: 14%;">Date</th><th scope="col" style="width: 16%;">Rôle</th><th scope="col" style="width: 44%;">Trajet aller-retour</th><th scope="col" style="width: 26%; text-align: right;">Frais partagés</th></tr>
+</thead>
+<tbody>
+<tr><td style="font-variant-numeric: tabular-nums;">03/11</td><td>Passager</td><td>Voiture de Léa · 7,00 € ÷ 2</td><td style="text-align: right; font-variant-numeric: tabular-nums;">payé 3,50 €</td></tr>
+<tr><td style="font-variant-numeric: tabular-nums;">04/11</td><td>Conducteur</td><td>2 passagers · 8,00 € ÷ 3</td><td style="text-align: right; font-variant-numeric: tabular-nums;">reçu 5,34 €</td></tr>
+<tr><td style="font-variant-numeric: tabular-nums;">06/11</td><td>Passager</td><td>Voiture de Marc · 10,00 € ÷ 3</td><td style="text-align: right; font-variant-numeric: tabular-nums;">payé 3,34 €</td></tr>
+<tr><td style="font-variant-numeric: tabular-nums;">10/11</td><td>Passager</td><td>Voiture de Léa · 8,00 € ÷ 2</td><td style="text-align: right; font-variant-numeric: tabular-nums;">payé 4,00 €</td></tr>
+<tr><td style="font-variant-numeric: tabular-nums;">12/11</td><td>Passager</td><td>Voiture de Marc · 8,00 € ÷ 2</td><td style="text-align: right; font-variant-numeric: tabular-nums;">payé 4,00 €</td></tr>
+<tr><td style="font-variant-numeric: tabular-nums;">13/11</td><td>Passager</td><td>Voiture de Léa · 10,00 € ÷ 3</td><td style="text-align: right; font-variant-numeric: tabular-nums;">payé 3,34 €</td></tr>
+<tr><td style="font-variant-numeric: tabular-nums;">17/11</td><td>Passager</td><td>Voiture de Marc · 6,00 € ÷ 3</td><td style="text-align: right; font-variant-numeric: tabular-nums;">payé 2,00 €</td></tr>
+<tr><td style="font-variant-numeric: tabular-nums;">18/11</td><td>Conducteur</td><td>1 passager · 8,00 € ÷ 2</td><td style="text-align: right; font-variant-numeric: tabular-nums;">reçu 4,00 €</td></tr>
+<tr><td style="font-variant-numeric: tabular-nums;">20/11</td><td>Passager</td><td>Voiture de Léa · 10,00 € ÷ 4</td><td style="text-align: right; font-variant-numeric: tabular-nums;">payé 2,50 €</td></tr>
+<tr><td style="font-variant-numeric: tabular-nums;">24/11</td><td>Passager</td><td>Voiture de Marc · 6,00 € ÷ 3</td><td style="text-align: right; font-variant-numeric: tabular-nums;">payé 2,00 €</td></tr>
+<tr><td style="font-variant-numeric: tabular-nums;">25/11</td><td>Conducteur</td><td>2 passagers · 8,00 € ÷ 3</td><td style="text-align: right; font-variant-numeric: tabular-nums;">reçu 5,34 €</td></tr>
+<tr><td style="font-variant-numeric: tabular-nums;">27/11</td><td>Passager</td><td>Voiture de Léa · 8,00 € ÷ 4</td><td style="text-align: right; font-variant-numeric: tabular-nums;">payé 2,00 €</td></tr>
+</tbody>
+<tfoot>
+<tr><th scope="row" style="font-weight: 600;">Total</th><td>Passager</td><td>9 trajets</td><td style="text-align: right; font-weight: 600; font-variant-numeric: tabular-nums;">payé 26,68 €</td></tr>
+<tr><th scope="row" style="font-weight: 600;">Total</th><td>Conducteur</td><td>3 trajets · 5 passagers</td><td style="text-align: right; font-weight: 600; font-variant-numeric: tabular-nums;">reçu 14,68 €</td></tr>
+</tfoot>
+</table>
+
+<section style="border-radius: 10px; box-shadow: inset 0 0 0 1px #C9C9DA; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600;">Attestation sur l'honneur</h2>
+<p style="margin: 0; font-size: 14px; line-height: 21px;">Je soussigné(e) [Prénom Nom] atteste sur l'honneur avoir effectué en covoiturage les trajets domicile-travail listés ci-dessus au cours du mois de novembre 2026.</p>
+<div style="display: flex; justify-content: space-between; gap: 24px; font-size: 14px; padding-top: 4px;">
+<p style="margin: 0;">Fait le ____ / ____ / ______</p>
+<p style="margin: 0; width: 240px; padding-bottom: 28px; border-bottom: 1px solid #5A5A7A;">Signature</p>
+</div>
+</section>
+
+<footer style="margin-top: auto; font-size: 12px; line-height: 17px; color: #5A5A7A;">
+Relevé généré par TafTafGo à partir des trajets validés par les conducteurs de l'équipage. Il récapitule des trajets déclarés et ne vaut pas preuve au sens du registre de preuve de covoiturage. Les montants sont des partages de frais entre collègues, sans bénéfice pour le conducteur.
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":794,"height":1123}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

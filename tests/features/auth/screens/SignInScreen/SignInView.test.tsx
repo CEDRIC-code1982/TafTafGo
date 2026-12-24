@@ -1,0 +1,113 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { SignInView } from '@/features/auth/screens/SignInScreen/SignInView';
+import { SignInStatus, type SignInViewModel } from '@/features/auth/screens/SignInScreen/types';
+
+const createProps = (props: Partial<SignInViewModel> = {}): SignInViewModel => ({
+  status: SignInStatus.EDITING,
+  email: '',
+  code: '',
+  codeLength: 6,
+  onChangeEmail: jest.fn(),
+  onBlurEmail: jest.fn(),
+  onSubmit: jest.fn(),
+  onChangeCode: jest.fn(),
+  onVerify: jest.fn(),
+  onChangeAddress: jest.fn(),
+  ...props,
+});
+
+describe('SignInView', () => {
+  it('shows the field and the button to get a code', async () => {
+    const props = createProps({ email: 'lea@example.com' });
+    await render(<SignInView {...props} />);
+
+    await fireEvent.press(screen.getByTestId('sign_in.submit_button'));
+
+    expect(screen.getByTestId('sign_in.email_input')).toHaveProp('value', 'lea@example.com');
+    expect(
+      screen.getByText(
+        'Pas de mot de passe : on t’envoie un code à 6 chiffres, valable 15 minutes.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByTestId('sign_in.code_input')).toBeNull();
+    expect(props.onSubmit).toHaveBeenCalled();
+  });
+
+  it('hands the typed address and the end of the input', async () => {
+    const props = createProps();
+    await render(<SignInView {...props} />);
+    const input = screen.getByTestId('sign_in.email_input');
+
+    await fireEvent.changeText(input, 'lea@example.com');
+    await fireEvent(input, 'blur');
+
+    expect(props.onChangeEmail).toHaveBeenCalledWith('lea@example.com');
+    expect(props.onBlurEmail).toHaveBeenCalled();
+  });
+
+  it('shows what is wrong with the address under the field', async () => {
+    await render(<SignInView {...createProps({ emailError: 'Adresse incomplète.' })} />);
+
+    expect(screen.getByTestId('sign_in.email_error')).toHaveTextContent('Adresse incomplète.');
+  });
+
+  it('shows why the code was not sent', async () => {
+    await render(<SignInView {...createProps({ sendError: 'Pas de réseau.' })} />);
+
+    expect(screen.getByTestId('sign_in.send_error')).toHaveTextContent('Pas de réseau.');
+  });
+
+  it('locks the form while sending', async () => {
+    await render(<SignInView {...createProps({ status: SignInStatus.SENDING })} />);
+
+    expect(screen.getByTestId('sign_in.submit_button.spinner')).toBeTruthy();
+    expect(screen.getByTestId('sign_in.email_input')).toHaveProp('editable', false);
+  });
+
+  it('replaces the button with the code field once the code is sent', async () => {
+    const props = createProps({ status: SignInStatus.SENT, code: '0123' });
+    await render(<SignInView {...props} />);
+
+    await fireEvent.press(screen.getByTestId('sign_in.change_address_button'));
+
+    expect(screen.getByTestId('sign_in.sent_card')).toHaveTextContent('Code envoyé', {
+      exact: false,
+    });
+    expect(screen.queryByTestId('sign_in.submit_button')).toBeNull();
+    expect(screen.getByTestId('sign_in.email_input')).toHaveProp('editable', false);
+    expect(screen.getByTestId('sign_in.code_input')).toHaveProp('value', '0123');
+    expect(screen.getByTestId('sign_in.code_input')).toHaveProp('maxLength', 6);
+    expect(props.onChangeAddress).toHaveBeenCalled();
+  });
+
+  it('hands the typed code and the request to sign in', async () => {
+    const props = createProps({ status: SignInStatus.SENT });
+    await render(<SignInView {...props} />);
+    const input = screen.getByTestId('sign_in.code_input');
+
+    await fireEvent.changeText(input, '012345');
+    await fireEvent(input, 'submitEditing');
+    await fireEvent.press(screen.getByTestId('sign_in.verify_button'));
+
+    expect(props.onChangeCode).toHaveBeenCalledWith('012345');
+    expect(props.onVerify).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows why the code did not sign in', async () => {
+    await render(
+      <SignInView
+        {...createProps({ status: SignInStatus.SENT, codeError: 'Ce code ne marche pas.' })}
+      />,
+    );
+
+    expect(screen.getByTestId('sign_in.code_error')).toHaveTextContent('Ce code ne marche pas.');
+  });
+
+  it('locks the code field while checking the code', async () => {
+    await render(<SignInView {...createProps({ status: SignInStatus.VERIFYING })} />);
+
+    expect(screen.getByTestId('sign_in.verify_button.spinner')).toBeTruthy();
+    expect(screen.getByTestId('sign_in.code_input')).toHaveProp('editable', false);
+  });
+});

@@ -1,0 +1,94 @@
+# A driver proposes a trip for the Monday of next week and signs out; a colleague
+# signs in on the same phone, finds the trip in their week and gets in.
+appId: com.cedricpineau.taftafgo
+name: Propose a trip, then join it
+tags:
+  - trip
+---
+- runScript: ../utils/next_monday.js
+- runFlow: ../utils/launch_cleared_app.yaml
+
+# The driver.
+- runFlow:
+    file: ../utils/sign_in.yaml
+    env:
+      EMAIL: noor@e2e.test
+- extendedWaitUntil:
+    visible:
+      id: 'today\.drive_button'
+    timeout: 15000
+- tapOn:
+    id: 'today\.drive_button'
+
+- extendedWaitUntil:
+    visible:
+      id: 'propose_trip\.screen'
+    timeout: 15000
+# Once this week is over, only the next one is offered, and there is no week to pick.
+- runFlow:
+    when:
+      visible:
+        id: 'propose_trip\.week_next'
+    commands:
+      - tapOn:
+          id: 'propose_trip\.week_next'
+- tapOn:
+    id: 'propose_trip\.day_${output.nextMonday}'
+
+# The times and the seats keep their default values.
+- scrollUntilVisible:
+    element:
+      id: 'propose_trip\.price_input'
+    direction: DOWN
+- tapOn:
+    id: 'propose_trip\.price_input'
+- inputText: '8'
+# The decimal keyboard has no Enter key. Centred, the button is clear of it, which
+# Maestro does not see as covering the form.
+- scrollUntilVisible:
+    element:
+      id: 'propose_trip\.submit_button'
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: 'propose_trip\.submit_button'
+- extendedWaitUntil:
+    visible:
+      id: 'today\.confirmation_banner_button'
+    timeout: 15000
+
+- runFlow: ../utils/sign_out.yaml
+
+# The passenger.
+- runFlow:
+    file: ../utils/sign_in.yaml
+    env:
+      EMAIL: sacha@e2e.test
+- extendedWaitUntil:
+    visible:
+      id: 'today\.screen'
+    timeout: 15000
+- tapOn:
+    id: 'tabs\.week_tab'
+- extendedWaitUntil:
+    visible:
+      id: 'week\.screen'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: 'week\.day_${output.nextMonday}'
+    direction: DOWN
+- tapOn:
+    id: 'week\.day_${output.nextMonday}'
+
+# The server gave the trip its id: any trip of that day is the one just proposed.
+- extendedWaitUntil:
+    visible:
+      id: 'day\.trip_[0-9a-f-]+\.join_button'
+    timeout: 15000
+- tapOn:
+    id: 'day\.trip_[0-9a-f-]+\.join_button'
+- extendedWaitUntil:
+    visible:
+      id: 'day\.trip_[0-9a-f-]+\.leave_button'
+    timeout: 15000

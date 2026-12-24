@@ -4,12 +4,19 @@
  * Layers, from the outside in:
  *   presentation  src/features, src/components, src/hooks, src/navigation
  *   orchestration src/state (TanStack Query hooks calling the services)
- *   business      src/services/domain (declares the ports it needs in types.ts)
+ *   business      packages/domain, the @taftafgo/domain workspace package (declares the
+ *                 ports it needs in types.ts)
  *   technical     src/services/data, src/services/infra (implement those ports)
  * src/services/serviceContainer.ts is the only place that wires ports to implementations.
+ *
+ * Inside presentation, a screen is split in three: <Name>View.tsx renders its props and nothing
+ * else, hooks/use<Name>ViewModel.ts reads the state layer, <Name>Screen.tsx wires the two.
  */
 const PRESENTATION = '^src/(features|components|hooks|navigation)/';
-const DOMAIN = '^src/services/domain/';
+const VIEW = '^src/(features|components)/.+View\\.tsx$';
+const DOMAIN = '^packages/domain/src/';
+const DOMAIN_ENTRY = '^packages/domain/src/index\\.ts$';
+const DOMAIN_TYPES = '^packages/domain/src/types\\.ts$';
 const DATA = '^src/services/data/';
 const INFRA = '^src/services/infra/';
 const CONTAINER = '^src/services/serviceContainer\\.ts$';
@@ -28,14 +35,32 @@ module.exports = {
       },
     },
     {
+      name: 'domain-public-api',
+      comment:
+        'Outside the domain package, code imports @taftafgo/domain or @taftafgo/domain/types, ' +
+        'never a file inside the package.',
+      severity: 'error',
+      from: { pathNot: '^packages/domain/' },
+      to: { path: DOMAIN, pathNot: [DOMAIN_ENTRY, DOMAIN_TYPES] },
+    },
+    {
+      name: 'only-the-container-creates-domain-services',
+      comment:
+        'The app reaches domain services through the container: elsewhere in src/, import ' +
+        'entities, error codes and ports from @taftafgo/domain/types.',
+      severity: 'error',
+      from: { path: '^src/', pathNot: CONTAINER },
+      to: { path: DOMAIN_ENTRY },
+    },
+    {
       name: 'infra-stays-generic',
       comment:
         'infra/ knows no business concept: it never imports data/, and only reaches the domain ' +
-        'for a port it implements (a types.ts file).',
+        'for a port it implements (@taftafgo/domain/types).',
       severity: 'error',
       from: { path: INFRA },
       to: {
-        path: [DATA, `${DOMAIN}(?!.*/types\\.ts$)`, PRESENTATION, '^src/state/', CONTAINER],
+        path: [DATA, PRESENTATION, '^src/state/', CONTAINER],
       },
     },
     {
@@ -49,12 +74,26 @@ module.exports = {
       name: 'presentation-goes-through-state',
       comment:
         'Screens and components call state hooks only. They may import domain entity types ' +
-        '(types.ts), never a service, data/, infra/ or the service container.',
+        '(@taftafgo/domain/types), never a service, data/, infra/ or the service container.',
       severity: 'error',
       from: { path: PRESENTATION },
+      to: { path: ['^src/services/'] },
+    },
+    {
+      name: 'views-stay-pure',
+      comment:
+        'A View renders the props its Screen hands it: it imports no state or data hook, no ' +
+        'ViewModel and no navigation. The Screen wires its ViewModel to it.',
+      severity: 'error',
+      from: { path: VIEW },
       to: {
-        path: ['^src/services/'],
-        pathNot: [`${DOMAIN}.*/types\\.ts$`],
+        path: [
+          '^src/state/',
+          '^src/navigation/',
+          '/hooks/use[^/]*ViewModel\\.ts$',
+          '^node_modules/@tanstack/',
+          '^node_modules/@react-navigation/',
+        ],
       },
     },
     {
@@ -85,6 +124,21 @@ module.exports = {
       to: { path: '^node_modules/expo-secure-store/' },
     },
     {
+      name: 'only-infra-touches-mmkv',
+      comment:
+        'One technical service per technology: react-native-mmkv is imported by infra/ only.',
+      severity: 'error',
+      from: { path: '^src/', pathNot: INFRA },
+      to: { path: '^node_modules/react-native-mmkv/' },
+    },
+    {
+      name: 'only-infra-touches-crypto',
+      comment: 'One technical service per technology: expo-crypto is imported by infra/ only.',
+      severity: 'error',
+      from: { path: '^src/', pathNot: INFRA },
+      to: { path: '^node_modules/expo-crypto/' },
+    },
+    {
       name: 'no-circular',
       severity: 'error',
       from: {},
@@ -108,9 +162,9 @@ module.exports = {
     },
     {
       name: 'not-to-dev-dep',
-      comment: 'Application code must not depend on a devDependency.',
+      comment: 'Application and domain code must not depend on a devDependency.',
       severity: 'error',
-      from: { path: '^src/' },
+      from: { path: ['^src/', DOMAIN] },
       to: { dependencyTypes: ['npm-dev'], dependencyTypesNot: ['type-only'] },
     },
     {

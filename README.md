@@ -26,7 +26,7 @@ npm run verify    # typecheck, lint, format, architecture, tests + couverture
 | `npm run lint`          | ESLint (conventions de code, zéro log), aucun avertissement toléré |
 | `npm run format:check`  | Prettier                                                           |
 | `npm run check:arch`    | dependency-cruiser : frontières de la Clean Architecture           |
-| `npm run test:coverage` | Jest, 95 % minimum sur `src/services/domain/`                      |
+| `npm run test:coverage` | Jest, 95 % minimum sur `packages/domain/src/`                      |
 
 Base de données (Docker requis) :
 
@@ -36,6 +36,135 @@ npx supabase@3.6.0 db reset    # rejoue les migrations et le seed
 npx supabase@3.6.0 test db     # tests pgTAP (RLS sur toutes les tables publiques)
 ```
 
+### Parcours de bout en bout
+
+Les parcours critiques sont joués par [Maestro](https://maestro.mobile.dev) sur l'app compilée en Release, dans un simulateur iOS, avec la base Supabase locale. Ils se lancent à la main, avant chaque livraison sur `main` ; la CI ne les joue pas.
+
+Il faut Xcode, Docker, Java 17 ou plus et Maestro 2.14.0.
+
+```bash
+npx supabase@3.6.0 start
+npx supabase@3.6.0 migration up    # migrations absentes de la base locale
+open -a Simulator
+bash e2e/build_ios.sh              # à refaire quand le code de l'app change
+bash e2e/run_ios.sh                # tous les parcours ; UDID puis parcours en arguments au besoin
+```
+
+- **Jamais en production** : l'app est compilée sans lire `.env`, avec l'adresse locale. `run_ios.sh` refuse de démarrer si le bundle ne vise pas la base locale ou contient l'adresse d'un projet Supabase hébergé.
+- **Parcours** : se connecter et créer un groupe (`auth/`), rejoindre un groupe (`group/`), proposer un trajet puis y monter, valider un trajet (`trip/`), déclarer un remboursement (`settlement/`).
+- **Données** : les comptes de test sont en `@e2e.test`. Avant chaque lancement, seuls ces comptes et leurs groupes sont effacés de la base locale, puis `e2e/utils/load_test_data.sql` recrée le point de départ des parcours : un groupe par parcours, pour qu'ils passent dans n'importe quel ordre.
+- **Simulateur** : l'app TafTafGo installée est remplacée, et le trousseau du simulateur est vidé avant chaque parcours.
+- **Code de connexion** : il est lu dans la boîte mail locale (`http://127.0.0.1:54324`). Le modèle d'email de `supabase/templates/` ne sert qu'en local ; après une modification, il faut relancer Supabase (`stop` puis `start`).
+- **Écrire un parcours** : un fichier `e2e/<feature>/<parcours>.flow.yaml`, qui part de `e2e/utils/launch_cleared_app.yaml`, ne sélectionne que par testID et attend un élément plutôt qu'une durée.
+
 ## Architecture
 
-Clean Architecture en trois couches : présentation (`src/features`, `src/components`), état (`src/state`, TanStack Query) et services (`src/services/domain` pour le métier pur, `src/services/data` et `src/services/infra` pour Supabase et les briques techniques). Le détail et les conventions sont dans [CLAUDE.md](CLAUDE.md).
+Clean Architecture en trois couches : présentation (`src/features`, `src/components`), état (`src/state`, TanStack Query) et services (`src/services/data` et `src/services/infra` pour Supabase et les briques techniques). Le métier pur vit à part, dans le paquet `packages/domain` (`@taftafgo/domain`, workspace npm), que l'app branche dans `src/services/serviceContainer.ts`. Le détail et les conventions sont dans [CLAUDE.md](CLAUDE.md).
+
+## Harness, modes et CI
+
+Le projet est conçu pour être développé avec un agent de code autonome. Trois couches le bornent, de la plus proche de l'agent à la plus éloignée : les réglages de Claude Code, les hooks git, puis GitHub. Chaque couche suffit à arrêter ce qu'elle couvre, même si les autres sont contournées.
+
+| Couche | Fichiers                                                          | Ce qu'elle fait                                                                                                                               |
+| ------ | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Agent  | `.claude/settings.json`, `harness/hooks/hook.mjs`, `harness/lib/` | sandbox (écriture limitée au dépôt, réseau limité au registre npm), règles `deny`, hooks qui évaluent chaque commande et chaque accès fichier |
+| Git    | `.husky/`, `harness/scripts/pre-*.mjs`, `commitlint.config.js`    | message de commit conforme, aucun secret ni mode DEV commité, harness modifié seulement avec son verrou, aucun push sur `main` ni `develop`   |
+| GitHub | `.github/`, rulesets du dépôt                                     | PR obligatoire, checks requis, pas de force-push ni de suppression, même pour l'administrateur                                                |
+
+### Modes
+
+Le mode est écrit dans `harness/mode`.
+
+- **LOCKED** (par défaut, et valeur versionnée) : toute écriture et toute commande git de l'agent passent par une confirmation humaine.
+- **DEV** : l'agent travaille seul sur ses branches (add, commit, push, ouverture de PR avec `gh`). Le mode est signé par une clé locale (`~/.config/taftafgo/harness.key`, créée au premier déverrouillage, jamais versionnée) et expire seul.
+
+| Commande                 | Qui              | Effet                                                              |
+| ------------------------ | ---------------- | ------------------------------------------------------------------ |
+| `npm run harness:unlock` | humain, terminal | passe en DEV pour 1 à 168 heures ; refusé dans une session d'agent |
+| `npm run harness:lock`   | humain ou agent  | revient en LOCKED                                                  |
+| `npm run harness:status` | tous             | affiche le mode et son échéance                                    |
+| `npm run harness:relock` | humain, terminal | recalcule `harness/harness.lock` après une modification du harness |
+
+Une ligne DEV n'est jamais commitée : `harness:unlock` exclut le fichier de l'index et le hook `pre-commit` la refuse.
+
+### Invariants
+
+Ils valent dans les deux modes et chacun a un test qui prouve le blocage (`npm run harness:test`).
+
+| Invariant                                                                                                  | Où il est appliqué                                               |
+| ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Pas de push sur `main` ni `develop`, pas de force-push, pas de réécriture d'historique partagé, pas de tag | hook de l'agent, `pre-push`, rulesets GitHub                     |
+| Pas de lecture, d'affichage ni de commit de secrets                                                        | `deny` et sandbox, hook de l'agent, `pre-commit`, gitleaks en CI |
+| Aucune commande destructive ni écriture hors du dépôt                                                      | sandbox, hook de l'agent                                         |
+| Aucune écriture vers un autre dépôt ni vers un hôte GitLab                                                 | hook de l'agent, `pre-push`                                      |
+| L'agent ne lance pas `harness:unlock` et ne modifie pas le harness                                         | `deny`, sandbox, hook de l'agent, verrou vérifié en CI           |
+
+Le verrou `harness/harness.lock` contient l'empreinte des fichiers du harness et des configurations qui le soutiennent (`CLAUDE.md`, ESLint, Jest, TypeScript, dependency-cruiser, commitlint, gitleaks). Toute modification sans `harness:relock` fait échouer `harness:check`, en local comme en CI. Une modification du harness se fait donc par un humain, dans une PR à part.
+
+Après chaque modification d'un fichier du domaine (`src/services/domain/`, `tests/services/domain/`, `packages/domain/`), le hook `PostToolUse` lance `npm run test:domain` et renvoie un échec à l'agent, qui doit corriger avant de continuer. La commande lancée est celle du script `test:domain` de `package.json`, hors du verrou : déplacer le domaine ne demande pas de toucher au harness.
+
+### Branches
+
+- `main` ne reçoit que les versions livrées, par une PR depuis `develop` que l'humain fusionne.
+- `develop` est la branche d'intégration et la branche par défaut.
+- Chaque implémentation part de `develop` à jour, sur une branche `<type>/<slug>` (`feat`, `fix`, `chore`, `refact`, `perf`, `test`, `docs`, `ci`) :
+
+```bash
+git fetch origin
+git switch --no-track -c feat/mon-sujet origin/develop
+git push -u origin HEAD
+```
+
+- Une PR vers `develop` se fusionne en squash (historique linéaire) : son titre (`<type>: <intitulé>`) devient le message du commit, son corps la description.
+- Une PR de `develop` vers `main` se fusionne par un commit de merge, qui garde le lien avec les commits de `develop`.
+- La branche est supprimée après la fusion ; le rebase est désactivé sur le dépôt.
+- Aucune attribution à un outil d'IA (trailer `Co-authored-by`, mention « Generated with ») dans les commits ni dans les PR : GitHub l'afficherait comme contributeur. commitlint la refuse en local, `pr-title.yml` la refuse dans le corps et dans chaque commit de la PR.
+
+### Intégration continue
+
+| Workflow       | Déclencheur                         | Jobs                                                                                                                                                                                                                                                                                                                                      |
+| -------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`       | PR et push vers `develop` ou `main` | `typecheck`, `lint`, `architecture`, `test`, `harness`, `secrets` (gitleaks sur tout l'historique), `bundle-secrets` (gitleaks et recherche de clés serveur dans le bundle exporté), `edge-functions` (`deno lint` et `deno check`, sans effet tant qu'il n'y a pas de fonction), `supabase` (migrations rejouées, lint SQL, tests pgTAP) |
+| `pr-title.yml` | ouverture ou modification d'une PR  | `pr-title` : commitlint sur le titre, qui deviendra le message du squash ; aucune attribution d'outil dans le corps ni dans les commits                                                                                                                                                                                                   |
+| `release.yml`  | tag `vX.Y.Z` ou lancement manuel    | `supabase-deploy` (migrations et Edge Functions en production, sur tag ou profil `production`), puis `eas-build` : déclenche le build EAS dans le cloud, sans attendre (aucun runner macOS)                                                                                                                                               |
+| `audit.yml`    | chaque lundi ou lancement manuel    | `audit` : vulnérabilités connues des dépendances livrées (`audit-ci`, seuil haut), informatif                                                                                                                                                                                                                                             |
+| `backup.yml`   | chaque lundi ou lancement manuel    | `db-backup` : dump des rôles, du schéma et des données, chiffré avec `age`, gardé 30 jours en artifact                                                                                                                                                                                                                                    |
+
+Ces dix jobs (`typecheck`, `lint`, `architecture`, `test`, `harness`, `secrets`, `bundle-secrets`, `edge-functions`, `supabase`, `pr-title`) sont les checks requis par les rulesets de `develop` et `main`. Les actions tierces sont épinglées par SHA, et Dependabot les met à jour chaque semaine, comme les dépendances npm, par des PR vers `develop`. Gitleaks est installé depuis son binaire open source, dont le checksum est vérifié, plutôt que par son action GitHub, qui est sous licence commerciale et contacte un service tiers.
+
+### Secrets
+
+Aucun secret n'est versionné ni embarqué dans l'app.
+
+| Valeur                                                             | Où                                            | Utilisée par   |
+| ------------------------------------------------------------------ | --------------------------------------------- | -------------- |
+| `EXPO_TOKEN`                                                       | GitHub, environnement `production`, secret    | `release.yml`  |
+| `SUPABASE_DB_URL` (URL du _session pooler_, avec mot de passe)     | GitHub, environnement `production`, secret    | `backup.yml`   |
+| `BACKUP_AGE_RECIPIENT` (clé publique `age`)                        | GitHub, environnement `production`, variable  | `backup.yml`   |
+| `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`                    | GitHub, environnement `production`, secret    | `release.yml`  |
+| `SUPABASE_PROJECT_REF`                                             | GitHub, environnement `production`, variable  | `release.yml`  |
+| `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | EAS, environnements `preview` et `production` | build de l'app |
+
+La clé `age` doit être une clé classique (`age1…`) : depuis sa version 1.4, `age-keygen` crée par défaut une clé post-quantique (`age1pq1…`), que la version d'`age` installée par `backup.yml` ne sait pas utiliser.
+
+```bash
+age-keygen -pq=false -o ~/chemin/vers/cle.txt   # la clé privée
+age-keygen -y ~/chemin/vers/cle.txt             # la clé publique, pour BACKUP_AGE_RECIPIENT
+```
+
+La clé privée reste hors de GitHub, avec une copie dans un gestionnaire de mots de passe : sans elle, les sauvegardes sont illisibles. Pour restaurer une sauvegarde :
+
+```bash
+age -d -i ~/chemin/vers/cle.txt backup.tar.gz.age | tar -xz   # roles.sql, schema.sql, data.sql
+```
+
+Sans `SUPABASE_DB_URL` ni `BACKUP_AGE_RECIPIENT`, `backup.yml` réussit sans rien sauvegarder et l'annonce dans un avertissement.
+
+### Quotas et risques
+
+| Service                      | Limite                                                                                                                           | Conséquence pour le projet                                                                           |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| EAS, plan gratuit            | environ 15 builds Android et 15 iOS par mois, 45 min par build, file d'attente basse priorité                                    | les builds ne partent que sur tag ou à la main ; chiffres à confirmer sur la page de tarifs d'Expo   |
+| Supabase, plan gratuit       | projet mis en pause après une semaine sans activité, 500 MB de base, aucune sauvegarde téléchargeable                            | la sauvegarde hebdomadaire maintient une activité et pallie l'absence de sauvegarde                  |
+| GitHub Actions, dépôt public | minutes gratuites sur les runners standard, 10 GB de cache, workflows planifiés désactivés après 60 jours sans activité du dépôt | `backup.yml` peut s'arrêter pendant une longue pause du projet : le relancer depuis l'onglet Actions |
+| Artifacts                    | publics pour qui a accès au dépôt                                                                                                | les sauvegardes sont chiffrées avant l'envoi                                                         |

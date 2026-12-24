@@ -1,5 +1,356 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "enabledPlugins": {
     "expo@claude-plugins-official": true
+  },
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "disableSkillShellExecution": true,
+  "permissions": {
+    "blockWritesOutsideWorkingDirectories": true,
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/*.keystore)",
+      "Read(**/*.p8)",
+      "Read(**/*.p12)",
+      "Read(**/credentials.json)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.config/glab-cli/**)",
+      "Read(~/.config/taftafgo/**)",
+      "Read(~/.netrc)",
+      "Read(~/.npmrc)",
+      "Read(~/.git-credentials)",
+      "Edit(/harness/**)",
+      "Edit(/.claude/**)",
+      "Edit(/.husky/**)",
+      "Bash(npm run harness:unlock*)",
+      "Bash(npm run harness:relock*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "PowerShell",
+      "Read(~/.zsh_history)",
+      "Read(~/.bash_history)",
+      "Read(~/.claude.json)",
+      "Read(~/.config/git/credentials)",
+      "Read(~/.config/configstore/**)",
+      "Read(~/.config/hub)",
+      "Read(~/.password-store/**)",
+      "Read(~/.gitlab/**)",
+      "Read(//System/Volumes/Data/**)",
+      "Read(//private/var/**/.ssh/**)",
+      "Read(**/.envrc)",
+      "Read(**/*.pem)",
+      "Read(**/id_rsa)",
+      "Read(**/id_ed25519)",
+      "Edit(/.npmrc)",
+      "Edit(/.prettierrc*)",
+      "Edit(/prettier.config.*)",
+      "Edit(/node_modules/**)",
+      "Read(~/Library/Application Support/glab-cli/**)",
+      "Read(~/.config/anthropic/**)",
+      "Read(//.vol/**)",
+      "Read(//.nofollow/**)",
+      "Read(//.resolve/**)",
+      "Edit(**/.prettierrc*)",
+      "Edit(**/prettier.config.*)",
+      "Edit(/.commitlintrc*)",
+      "Edit(/commitlint.config.*)",
+      "Edit(/.gitleaksignore)",
+      "Edit(**/CLAUDE.md)",
+      "Edit(**/CLAUDE.local.md)",
+      "Edit(/.mcp.json)",
+      "Edit(/.config/**)",
+      "Edit(**/package.json)",
+      "Edit(**/package.yaml)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "autoAllowBashIfSandboxed": false,
+    "excludedCommands": ["git push *", "git fetch *", "git pull *", "gh *"],
+    "filesystem": {
+      "denyWrite": [
+        "./harness",
+        "./.claude",
+        "./.husky",
+        "./.git/hooks",
+        "./.git/config",
+        "./.git/info",
+        "./.github",
+        "./.dependency-cruiser.cjs",
+        "./.gitignore",
+        "./.gitleaks.toml",
+        "./.nvmrc",
+        "./.prettierignore",
+        "./.prettierrc",
+        "./.prettierrc.cjs",
+        "./.prettierrc.js",
+        "./.prettierrc.json",
+        "./.prettierrc.json5",
+        "./.prettierrc.mjs",
+        "./.prettierrc.toml",
+        "./.prettierrc.yaml",
+        "./.prettierrc.yml",
+        "./.npmrc",
+        "./.yarnrc",
+        "./.yarnrc.yml",
+        "./CLAUDE.md",
+        "./commitlint.config.js",
+        "./eslint.config.js",
+        "./jest.config.js",
+        "./package-lock.json",
+        "./package.json",
+        "./prettier.config.cjs",
+        "./prettier.config.js",
+        "./prettier.config.mjs",
+        "./tsconfig.json",
+        "./.config",
+        "./.gitleaksignore",
+        "./.mcp.json",
+        "./.prettierrc.ts",
+        "./.prettierrc.cts",
+        "./.prettierrc.mts",
+        "./CLAUDE.local.md",
+        "./.commitlintrc",
+        "./.commitlintrc.json",
+        "./.commitlintrc.json5",
+        "./.commitlintrc.yaml",
+        "./.commitlintrc.yml",
+        "./.commitlintrc.toml",
+        "./.commitlintrc.js",
+        "./.commitlintrc.cjs",
+        "./.commitlintrc.mjs",
+        "./.commitlintrc.ts",
+        "./.commitlintrc.cts",
+        "./.commitlintrc.mts",
+        "./commitlint.config.cjs",
+        "./commitlint.config.mjs",
+        "./commitlint.config.ts",
+        "./commitlint.config.cts",
+        "./commitlint.config.mts",
+        "./eslint.config.cjs",
+        "./eslint.config.mjs",
+        "./eslint.config.ts",
+        "./eslint.config.cts",
+        "./eslint.config.mts",
+        "./jest.config.cjs",
+        "./jest.config.mjs",
+        "./jest.config.ts",
+        "./jest.config.cts",
+        "./jest.config.mts",
+        "./jest.config.json",
+        "./package.json5",
+        "./package.yaml",
+        "./package.yml",
+        "./prettier.config.ts",
+        "./prettier.config.cts",
+        "./prettier.config.mts",
+        "./.vscode",
+        "./.editorconfig",
+        "./.gitattributes"
+      ],
+      "denyRead": [
+        "~/.ssh",
+        "~/.aws",
+        "~/.gnupg",
+        "~/.expo",
+        "~/.docker",
+        "~/.kube",
+        "~/.config/gh",
+        "~/.config/glab-cli",
+        "~/.config/taftafgo",
+        "~/.config/gcloud",
+        "~/.supabase",
+        "~/Library/Keychains",
+        "~/.config/anthropic",
+        "~/Library/Cookies",
+        "~/Library/Application Support/glab-cli",
+        "~/Library/Application Support/gh",
+        "~/Library/Application Support/Claude",
+        "~/Library/Application Support/Code",
+        "~/Library/Application Support/Google/Chrome",
+        "~/Library/Application Support/Firefox",
+        "~/Library/Application Support/BraveSoftware",
+        "~/Library/Application Support/Microsoft Edge",
+        "~/.config/configstore",
+        "~/.config/hub",
+        "~/.android",
+        "~/.azure",
+        "~/.password-store",
+        "~/.netrc",
+        "~/.npmrc",
+        "~/.yarnrc",
+        "~/.git-credentials",
+        "~/.config/git/credentials",
+        "~/.gitlab",
+        "~/.pgpass",
+        "~/.zsh_history",
+        "~/.bash_history",
+        "~/.claude.json",
+        "~/.emulator_console_auth_token",
+        "~/.gradle/gradle.properties",
+        "~/.vault-token",
+        "~/.boto",
+        "~/.s3cfg",
+        "./.env",
+        "./.env.local",
+        "./supabase/.env",
+        "~/.config/twg",
+        "~/.copilot",
+        "~/Library/Application Support/GitKrakenCLI",
+        "~/.pymobiledevice3",
+        "~/.config/iphone-mcp"
+      ]
+    },
+    "credentials": {
+      "files": [
+        {
+          "path": "~/.netrc",
+          "mode": "deny"
+        },
+        {
+          "path": "~/.npmrc",
+          "mode": "deny"
+        },
+        {
+          "path": "~/.git-credentials",
+          "mode": "deny"
+        },
+        {
+          "path": "~/.pgpass",
+          "mode": "deny"
+        },
+        {
+          "path": "./.env",
+          "mode": "deny"
+        },
+        {
+          "path": "./.env.local",
+          "mode": "deny"
+        }
+      ],
+      "envVars": [
+        {
+          "name": "GITHUB_TOKEN",
+          "mode": "deny"
+        },
+        {
+          "name": "GH_TOKEN",
+          "mode": "deny"
+        },
+        {
+          "name": "GITLAB_TOKEN",
+          "mode": "deny"
+        },
+        {
+          "name": "EXPO_TOKEN",
+          "mode": "deny"
+        },
+        {
+          "name": "SUPABASE_ACCESS_TOKEN",
+          "mode": "deny"
+        },
+        {
+          "name": "SUPABASE_SERVICE_ROLE_KEY",
+          "mode": "deny"
+        },
+        {
+          "name": "SUPABASE_DB_PASSWORD",
+          "mode": "deny"
+        },
+        {
+          "name": "NPM_TOKEN",
+          "mode": "deny"
+        }
+      ]
+    },
+    "network": {
+      "allowedDomains": ["registry.npmjs.org"]
+    }
+  },
+  "hooks": {
+    "ConfigChange": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/harness/hooks/hook.mjs\" ConfigChange",
+            "timeout": 30,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/harness/hooks/hook.mjs\" PermissionRequest",
+            "timeout": 30,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|NotebookEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/harness/hooks/hook.mjs\" PostToolUse",
+            "timeout": 180
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Monitor|PowerShell|Read|Edit|Write|NotebookEdit|MultiEdit|Glob|Grep|WebFetch|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/harness/hooks/hook.mjs\" PreToolUse",
+            "timeout": 30,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/harness/hooks/hook.mjs\" SessionStart",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/harness/hooks/hook.mjs\" Stop",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
   }
 }
