@@ -1,7 +1,12 @@
 import type { ResultAsync } from 'neverthrow';
 
-import { closedMonthsSchema, openMonthsSchema, voidResponseSchema } from './apiSchemas';
-import { toClosedMonths, toOpenMonths } from './mappers';
+import {
+  closedMonthsSchema,
+  monthTripsSchema,
+  openMonthsSchema,
+  voidResponseSchema,
+} from './apiSchemas';
+import { toClosedMonths, toMonthTrips, toOpenMonths } from './mappers';
 import { SETTLEMENT_SERVER_ERRORS, SettlementRpc } from './tables';
 import type { SupabaseService } from '../../infra/supabase';
 import { callRpc } from '../shared/callRpc';
@@ -48,6 +53,16 @@ export const createSettlementRepository = (
       serverErrors: SETTLEMENT_SERVER_ERRORS,
     }).andThen(toClosedMonths);
 
+  const getMonthTrips: SettlementRepository['getMonthTrips'] = (groupId, month) =>
+    callRpc({
+      supabaseService,
+      name: SettlementRpc.GET_MONTH_TRIPS,
+      // The server names a month by its first day.
+      args: { p_group_id: groupId, p_month: `${month}-01` },
+      schema: monthTripsSchema,
+      serverErrors: SETTLEMENT_SERVER_ERRORS,
+    }).andThen(([row]) => toMonthTrips(row));
+
   const declarePayment: SettlementRepository['declarePayment'] = (transferId) =>
     writePayment(SettlementRpc.DECLARE_PAYMENT, transferId);
 
@@ -63,6 +78,7 @@ export const createSettlementRepository = (
   return {
     listOpenMonths,
     listClosedMonths,
+    getMonthTrips,
     declarePayment,
     cancelPayment,
     confirmPayment,

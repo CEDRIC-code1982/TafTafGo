@@ -14,6 +14,7 @@ import {
   formatMoney,
   formatMonth,
   formatMonthLabel,
+  formatOfMonth,
   FR,
 } from '../../../../locales';
 import { PaymentAction } from '../../../../state';
@@ -50,6 +51,7 @@ const toOpenMonthItem = (openMonth: OpenMonth): OpenMonthItem => {
 
   return {
     id: month,
+    groupId: openMonth.groupId,
     title: isCurrent ? FR.balances.currentMonth(label) : FR.balances.monthToClose(label),
     intro: INTRO_BY_DIRECTION[balance.direction],
     amount: formatMoney(balance.amountCents),
@@ -58,6 +60,7 @@ const toOpenMonthItem = (openMonth: OpenMonth): OpenMonthItem => {
       ? FR.balances.frozenOn(trips, formatClosingDay(month))
       : FR.balances.frozenSoon(trips),
     pendingTrips: toValidateCount === 0 ? null : FR.balances.toValidate(toValidateCount),
+    tripsLabel: tripCount === 0 ? null : FR.balances.seeTrips(formatOfMonth(month)),
   };
 };
 
@@ -194,14 +197,16 @@ const toClosedMonthItem = (
   closedMonth: ClosedMonth,
   progress: PaymentProgress | null,
 ): ClosedMonthItem => {
-  const { month, transfers } = closedMonth;
-  const transferItems = transfers.map((transfer) => toTransferItem(transfer, progress));
+  const { groupId, month, transfers } = closedMonth;
+  const tripsLabel = FR.balances.seeTrips(formatOfMonth(month));
   if (transfers.length === 0) {
     return {
       id: month,
+      groupId,
       title: formatMonthLabel(month),
       progress: null,
-      transfers: transferItems,
+      transfers: [],
+      tripsLabel,
     };
   }
   const settledCount = transfers.filter((t) => t.status === TransferStatus.CONFIRMED).length;
@@ -210,9 +215,11 @@ const toClosedMonthItem = (
 
   return {
     id: month,
+    groupId,
     title: isSettled ? FR.balances.settled(name) : FR.balances.toSettle(name),
     progress: FR.balances.settledCount(settledCount, transfers.length),
-    transfers: transferItems,
+    transfers: transfers.map((transfer) => toTransferItem(transfer, progress)),
+    tripsLabel,
   };
 };
 

@@ -30,6 +30,7 @@ export {
   countPaymentsToHandle,
   PaymentAction,
   useClosedMonths,
+  useMonthTrips,
   useOpenMonths,
   usePaymentsToHandleCount,
   useUpdatePayment,

@@ -12,8 +12,35 @@ import {
   formatMonth,
   formatMonthLabel,
   formatNames,
+  formatOfMonth,
+  formatSignedMoney,
   formatTime,
 } from '@/locales';
+import { BalanceDirection } from '@taftafgo/domain/types';
+
+describe('formatSignedMoney', () => {
+  it('puts a real minus before what the user owes, a plus before what they are owed', () => {
+    expect(formatSignedMoney(aMoney(267), BalanceDirection.OWES)).toBe('\u22122,67\u00a0€');
+    expect(formatSignedMoney(aMoney(534), BalanceDirection.IS_OWED)).toBe('+5,34\u00a0€');
+  });
+
+  it('leaves zero without any sign', () => {
+    expect(formatSignedMoney(aMoney(0), BalanceDirection.EVEN)).toBe('0,00\u00a0€');
+    expect(formatSignedMoney(aMoney(0), BalanceDirection.OWES)).toBe('0,00\u00a0€');
+  });
+});
+
+describe('formatOfMonth', () => {
+  it('introduces a month in a sentence', () => {
+    expect(formatOfMonth(aMonth('2026-11-01'))).toBe('de novembre');
+  });
+
+  it('elides before a vowel', () => {
+    expect(formatOfMonth(aMonth('2027-04-01'))).toBe('d’avril');
+    expect(formatOfMonth(aMonth('2027-08-01'))).toBe('d’août');
+    expect(formatOfMonth(aMonth('2027-10-01'))).toBe('d’octobre');
+  });
+});
 
 describe('formatMoney', () => {
   it('writes euros and cents with a comma, the sign after a no-break space', () => {

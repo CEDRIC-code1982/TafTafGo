@@ -6,6 +6,7 @@ import {
   SettlementErrorCode,
   TransferStatus,
   type ClosedMonth,
+  type MonthTrips,
   type OpenMonth,
   type SettlementRepository,
   type Transfer,
@@ -41,6 +42,15 @@ const CLOSED_MONTH: ClosedMonth = {
   transfers: [aTransfer('theirs', false), aTransfer('mine', true)],
 };
 
+const MONTH_TRIPS: MonthTrips = {
+  balance: { direction: BalanceDirection.EVEN, amountCents: money(0) },
+  passengerCents: money(0),
+  passengerTripCount: 0,
+  driverCents: money(0),
+  driverTripCount: 0,
+  trips: [],
+};
+
 const createFakeRepository = (): jest.Mocked<SettlementRepository> => ({
   listOpenMonths: jest.fn<
     ReturnType<SettlementRepository['listOpenMonths']>,
@@ -50,6 +60,10 @@ const createFakeRepository = (): jest.Mocked<SettlementRepository> => ({
     ReturnType<SettlementRepository['listClosedMonths']>,
     Parameters<SettlementRepository['listClosedMonths']>
   >(() => okAsync([CLOSED_MONTH])),
+  getMonthTrips: jest.fn<
+    ReturnType<SettlementRepository['getMonthTrips']>,
+    Parameters<SettlementRepository['getMonthTrips']>
+  >(() => okAsync(MONTH_TRIPS)),
   declarePayment: jest.fn<
     ReturnType<SettlementRepository['declarePayment']>,
     Parameters<SettlementRepository['declarePayment']>
@@ -69,6 +83,31 @@ const createFakeRepository = (): jest.Mocked<SettlementRepository> => ({
 });
 
 describe('settlementService', () => {
+  it('gives the trips of a month of a group as the server computed them', async () => {
+    const settlementRepository = createFakeRepository();
+    const service = createSettlementService({ settlementRepository });
+
+    const result = await service.getMonthTrips(OPEN_MONTH.groupId, OPEN_MONTH.month);
+
+    expect(result._unsafeUnwrap()).toEqual(MONTH_TRIPS);
+    expect(settlementRepository.getMonthTrips).toHaveBeenCalledWith(
+      OPEN_MONTH.groupId,
+      OPEN_MONTH.month,
+    );
+  });
+
+  it('passes on the error met while reading the trips of a month', async () => {
+    const settlementRepository = createFakeRepository();
+    settlementRepository.getMonthTrips.mockReturnValue(
+      errAsync({ code: DomainErrorCode.FORBIDDEN }),
+    );
+    const service = createSettlementService({ settlementRepository });
+
+    const result = await service.getMonthTrips(OPEN_MONTH.groupId, OPEN_MONTH.month);
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code: DomainErrorCode.FORBIDDEN });
+  });
+
   it('lists the open months as the server computed them', async () => {
     const service = createSettlementService({ settlementRepository: createFakeRepository() });
 

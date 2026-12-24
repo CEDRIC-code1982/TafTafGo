@@ -14,6 +14,7 @@ import { CreateGroupScreen } from '../features/onboarding/screens/CreateGroupScr
 import { FirstNameScreen } from '../features/onboarding/screens/FirstNameScreen';
 import { GroupCreatedScreen } from '../features/onboarding/screens/GroupCreatedScreen';
 import { JoinGroupScreen } from '../features/onboarding/screens/JoinGroupScreen';
+import { MonthTripsScreen } from '../features/settlement/screens/MonthTripsScreen';
 import { ProposeTripScreen } from '../features/today/screens/ProposeTripScreen';
 import { ValidateTripScreen } from '../features/today/screens/ValidateTripScreen';
 import { DayScreen } from '../features/week/screens/DayScreen';
@@ -65,6 +66,11 @@ const SignedInNavigator = () => {
           <Stack.Screen
             component={TypicalWeekScreen}
             name="TypicalWeek"
+            options={{ presentation: 'modal' }}
+          />
+          <Stack.Screen
+            component={MonthTripsScreen}
+            name="MonthTrips"
             options={{ presentation: 'modal' }}
           />
           <Stack.Screen

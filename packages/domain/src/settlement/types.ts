@@ -3,10 +3,12 @@ import type { ResultAsync } from 'neverthrow';
 import type {
   DomainErrorCode,
   GroupId,
+  LocalDate,
   LocalMonth,
   MemberId,
   Money,
   TransferId,
+  TripId,
 } from '../shared/types';
 
 /** Which way a balance goes, seen by the signed-in member. */
@@ -72,6 +74,38 @@ export interface ClosedMonth {
   transfers: Transfer[];
 }
 
+/** A validated trip I took part in, and what it changes in my balance. */
+export interface MonthTrip {
+  tripId: TripId;
+  date: LocalDate;
+  /** True when I drove. */
+  isDriver: boolean;
+  /** Null once the account is deleted. */
+  driverFirstName: string | null;
+  /** The passengers who rode, whoever drove; null for a deleted account. */
+  passengerFirstNames: (string | null)[];
+  priceCents: Money;
+  /** The passengers who rode plus the driver: the price is shared between them all. */
+  participantCount: number;
+  /** My share when I rode, the shares of my passengers when I drove. */
+  balance: MonthBalance;
+  /** The closed month the trip belongs to, when it was validated too late to count there. */
+  concernedMonth: LocalMonth | null;
+}
+
+/** My trips that count in a month of a group, and what they add up to. */
+export interface MonthTrips {
+  balance: MonthBalance;
+  /** What I owe for the trips I rode in. */
+  passengerCents: Money;
+  passengerTripCount: number;
+  /** What my passengers owe me for the trips I drove. */
+  driverCents: Money;
+  driverTripCount: number;
+  /** Newest first. */
+  trips: MonthTrip[];
+}
+
 export const SettlementErrorCode = {
   /** The creditor confirmed the payment: it can no longer change. */
   TRANSFER_CONFIRMED: 'transferConfirmed',
@@ -86,6 +120,7 @@ export interface SettlementError {
 export interface SettlementRepository {
   listOpenMonths: () => ResultAsync<OpenMonth[], SettlementError>;
   listClosedMonths: () => ResultAsync<ClosedMonth[], SettlementError>;
+  getMonthTrips: (groupId: GroupId, month: LocalMonth) => ResultAsync<MonthTrips, SettlementError>;
   declarePayment: (transferId: TransferId) => ResultAsync<void, SettlementError>;
   cancelPayment: (transferId: TransferId) => ResultAsync<void, SettlementError>;
   confirmPayment: (transferId: TransferId) => ResultAsync<void, SettlementError>;
@@ -104,6 +139,8 @@ export interface SettlementService {
    * In each month, my transfers come first.
    */
   listClosedMonths: () => ResultAsync<ClosedMonth[], SettlementError>;
+  /** My own validated trips of a month, open or closed, with the amounts the server booked. */
+  getMonthTrips: (groupId: GroupId, month: LocalMonth) => ResultAsync<MonthTrips, SettlementError>;
   /** As the debtor: I paid. */
   declarePayment: (transferId: TransferId) => ResultAsync<void, SettlementError>;
   /** As the debtor: I take my declaration back, as long as it is not confirmed. */
