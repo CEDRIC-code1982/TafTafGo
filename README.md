@@ -152,13 +152,55 @@ age-keygen -pq=false -o ~/chemin/vers/cle.txt   # la clé privée
 age-keygen -y ~/chemin/vers/cle.txt             # la clé publique, pour BACKUP_AGE_RECIPIENT
 ```
 
-La clé privée reste hors de GitHub, avec une copie dans un gestionnaire de mots de passe : sans elle, les sauvegardes sont illisibles. Pour restaurer une sauvegarde :
-
-```bash
-age -d -i ~/chemin/vers/cle.txt backup.tar.gz.age | tar -xz   # roles.sql, schema.sql, data.sql
-```
+La clé privée reste hors de GitHub, avec une copie dans un gestionnaire de mots de passe : sans elle, les sauvegardes sont illisibles.
 
 Sans `SUPABASE_DB_URL` ni `BACKUP_AGE_RECIPIENT`, `backup.yml` réussit sans rien sauvegarder et l'annonce dans un avertissement.
+
+### Supprimer un compte
+
+Une personne supprime son compte elle-même, par la fonction `delete_my_account`. Son nom, son adresse, sa semaine et ses jours prévus sont effacés, et elle quitte tous ses groupes. Les trajets qu'elle conduisait sont annulés s'ils sont à venir, ou passés mais pas encore validés ; ses places dans les trajets à venir des autres sont libérées. Les autres trajets passés et les montants restent au nom d'un « Ancien membre », car les comptes de ses collègues en dépendent. Un groupe où plus personne n'a de compte est effacé en entier.
+
+**Ne jamais supprimer un compte depuis le tableau de bord Supabase** : la ligne disparaîtrait sans annuler les trajets, sans passer la main à un autre admin et sans effacer les groupes vides. Pour le faire à la main, dans le SQL Editor :
+
+```sql
+select private.delete_account('<id du compte>');
+```
+
+### Restaurer une sauvegarde
+
+Une sauvegarde contient encore les comptes supprimés depuis sa création. La restaurer les fait revenir : **il faut rejouer ces suppressions** avant de rouvrir l'app. Cette procédure n'a pas encore été essayée en entier ; seul le déchiffrement l'a été.
+
+1. Si la base actuelle répond encore, garder la liste de ses comptes : c'est elle qui dira lesquels ont été supprimés.
+
+   ```bash
+   psql "<URL de la base actuelle>" -At -c "select id from auth.users order by id" > comptes_actuels.txt
+   ```
+
+2. Déchiffrer la sauvegarde.
+
+   ```bash
+   age -d -i ~/chemin/vers/cle.txt backup.tar.gz.age | tar -xz   # roles.sql, schema.sql, data.sql
+   ```
+
+3. Vérifier que `data.sql` contient bien les comptes : `grep -c 'COPY "auth"."users"' data.sql` affiche `1`.
+4. Créer un projet Supabase vide et y rejouer les migrations, qui recréent les tables, les droits et la tâche de clôture. Se placer sur le commit de `main` qui était en production le jour de la sauvegarde ; une fois les données chargées (étape 5), revenir sur `main` à jour et relancer `db push` pour les migrations suivantes.
+
+   ```bash
+   npx supabase@3.6.0 link --project-ref <référence du nouveau projet>
+   npx supabase@3.6.0 db push --remote
+   ```
+
+5. Charger les données, en une seule transaction et sans déclencheurs.
+
+   ```bash
+   psql "<URL de la nouvelle base>" --single-transaction --variable ON_ERROR_STOP=1 \
+     --command "set session_replication_role = replica" --file data.sql
+   ```
+
+6. Rejouer les suppressions : pour chaque compte de la sauvegarde absent de `comptes_actuels.txt`, lancer `select private.delete_account('<id du compte>');`. Si la base d'origine est perdue, les suppressions faites depuis la sauvegarde (une semaine au plus, si la dernière a réussi) ne peuvent pas être retrouvées : prévenir les membres, et supprimer à nouveau les comptes de ceux qui le demandent.
+7. Vérifier que la clôture est programmée : `select jobname, schedule from cron.job;`.
+8. Refaire les réglages de l'authentification (SMTP, modèle d'e-mail) dans le nouveau projet, et mettre à jour les secrets ci-dessus. L'adresse et la clé du projet changent : il faut aussi un nouveau build de l'app.
+9. Supprimer les fichiers déchiffrés et `comptes_actuels.txt`.
 
 ### Quotas et risques
 
