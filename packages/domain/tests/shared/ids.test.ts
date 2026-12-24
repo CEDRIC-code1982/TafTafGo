@@ -1,7 +1,14 @@
-import { toGroupId, toMemberId, toOrganizationId, toTripId, toUserId } from '../../src/shared/ids';
+import {
+  toGroupId,
+  toMemberId,
+  toOrganizationId,
+  toTransferId,
+  toTripId,
+  toUserId,
+} from '../../src/shared/ids';
 import { DomainErrorCode } from '../../src/shared/types';
 
-const ID_CONSTRUCTORS = [toGroupId, toMemberId, toOrganizationId, toTripId, toUserId];
+const ID_CONSTRUCTORS = [toGroupId, toMemberId, toOrganizationId, toTransferId, toTripId, toUserId];
 const UUID = '7d3f0c2e-5b1a-4c8e-9f60-2a4b6c8d0e1f';
 
 describe('identifier constructors', () => {

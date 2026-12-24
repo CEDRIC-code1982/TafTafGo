@@ -6,6 +6,7 @@ import {
   type GroupId,
   type MemberId,
   type OrganizationId,
+  type TransferId,
   type TripId,
   type UserId,
 } from './types';
@@ -26,5 +27,6 @@ const toId = <I extends string>(value: string): Result<I, DomainError> => {
 export const toGroupId = (value: string) => toId<GroupId>(value);
 export const toMemberId = (value: string) => toId<MemberId>(value);
 export const toOrganizationId = (value: string) => toId<OrganizationId>(value);
+export const toTransferId = (value: string) => toId<TransferId>(value);
 export const toTripId = (value: string) => toId<TripId>(value);
 export const toUserId = (value: string) => toId<UserId>(value);

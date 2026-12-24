@@ -41,6 +41,7 @@ describe('createServiceContainer', () => {
     expect(services.groupService.joinGroup).toEqual(expect.any(Function));
     expect(services.weekService.listDayPlans).toEqual(expect.any(Function));
     expect(services.profileService.setFirstName).toEqual(expect.any(Function));
+    expect(services.settlementService.declarePayment).toEqual(expect.any(Function));
     expect(services.clock.today).toEqual(expect.any(Function));
     expect(services.entitlements.canUse).toEqual(expect.any(Function));
     expect(services.queryCacheStorage.readString).toEqual(expect.any(Function));
@@ -95,6 +96,14 @@ describe('createServiceContainer', () => {
       saveFirstName: jest.fn(),
     };
     const deviceIdentity = { getDeviceId: jest.fn(() => ok('device-1')) };
+    const settlementRepository = {
+      listOpenMonths: jest.fn(() => okAsync([])),
+      listClosedMonths: jest.fn(),
+      declarePayment: jest.fn(),
+      cancelPayment: jest.fn(),
+      confirmPayment: jest.fn(),
+      refusePayment: jest.fn(),
+    };
     const tripRepository = {
       listBetween: jest.fn(),
       join: jest.fn(() => okAsync(undefined)),
@@ -122,11 +131,13 @@ describe('createServiceContainer', () => {
         entitlements,
         groupRepository,
         profileRepository,
+        settlementRepository,
         tripRepository,
         weekRepository,
       },
     });
     const typicalWeek = await services.weekService.getTypicalWeek();
+    const openMonths = await services.settlementService.listOpenMonths();
     const joined = await services.groupService.joinGroup('ABCD2345');
     const profile = await services.profileService.getMyProfile();
     const tripId = toTripId('trip-1')._unsafeUnwrap();
@@ -142,6 +153,7 @@ describe('createServiceContainer', () => {
     expect(tripRepository.join).toHaveBeenCalledWith(tripId, priceCents);
     expect(boarded.isOk()).toBe(true);
     expect(typicalWeek._unsafeUnwrap()).toEqual([]);
+    expect(openMonths._unsafeUnwrap()).toEqual([]);
   });
 
   it('draws the device id once and keeps it in the keychain', () => {
