@@ -19,6 +19,9 @@ export const createSettlementService = (params: SettlementServiceParams): Settle
       })),
     );
 
+  const getMonthTrips: SettlementService['getMonthTrips'] = (groupId, month) =>
+    settlementRepository.getMonthTrips(groupId, month);
+
   const declarePayment: SettlementService['declarePayment'] = (transferId) =>
     settlementRepository.declarePayment(transferId);
 
@@ -34,6 +37,7 @@ export const createSettlementService = (params: SettlementServiceParams): Settle
   return {
     listOpenMonths,
     listClosedMonths,
+    getMonthTrips,
     declarePayment,
     cancelPayment,
     confirmPayment,

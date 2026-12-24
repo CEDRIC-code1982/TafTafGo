@@ -4,7 +4,10 @@ import type { Theme } from '../../../../../../types/theme';
 
 export const getStyles = (theme: Theme) =>
   StyleSheet.create({
-    container: {
+    mainContainer: {
+      gap: theme.space[2],
+    },
+    cardContainer: {
       gap: theme.space[2],
       padding: theme.space[5],
       borderRadius: theme.radius.lg,

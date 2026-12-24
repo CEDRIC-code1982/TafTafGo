@@ -41,5 +41,31 @@ export const closedMonthsSchema = z.array(
 );
 export type ClosedMonthDto = z.infer<typeof closedMonthsSchema>[number];
 
+const monthTripSchema = z.object({
+  trip_id: z.string(),
+  date: z.string(),
+  is_driver: z.boolean(),
+  driver_first_name: z.string().nullable(),
+  passenger_first_names: z.array(z.string().nullable()),
+  price_cents: z.number(),
+  participant_count: z.number(),
+  net_cents: z.number(),
+  concerned_month: z.string().nullable(),
+});
+export type MonthTripDto = z.infer<typeof monthTripSchema>;
+
+const monthTripsRowSchema = z.object({
+  net_cents: z.number(),
+  passenger_cents: z.number(),
+  passenger_trip_count: z.number(),
+  driver_cents: z.number(),
+  driver_trip_count: z.number(),
+  trips: z.array(monthTripSchema),
+});
+export type MonthTripsDto = z.infer<typeof monthTripsRowSchema>;
+
+/** Answer of get_my_month_trips: always one row, even for a month without a trip. */
+export const monthTripsSchema = z.tuple([monthTripsRowSchema]);
+
 /** The server answers nothing useful to a write: null, or an empty body. */
 export const voidResponseSchema = z.unknown();

@@ -7,7 +7,7 @@ import {
   createAuthStateWrapper,
 } from '../utils/fakeServices';
 import { aGroupDetails } from '../utils/groupFixtures';
-import { aClosedMonth, aTransfer } from '../utils/settlementFixtures';
+import { aClosedMonth, anOpenMonth, aTransfer } from '../utils/settlementFixtures';
 import { aMoney } from '../utils/tripFixtures';
 import { FR } from '@/locales';
 import { RootNavigation } from '@/navigation';
@@ -301,6 +301,27 @@ describe('RootNavigation', () => {
     expect(tripService.proposeTrip).toHaveBeenCalledWith(
       expect.objectContaining({ date: '2026-12-18' }),
     );
+  });
+
+  it('opens the trips behind the balance of a month, then comes back to it', async () => {
+    const { groupService, settlementService, wrapper } = createAccountStateWrapper();
+    groupService.listMyGroups.mockReturnValue(okAsync(MY_GROUPS));
+    settlementService.listOpenMonths.mockReturnValue(okAsync([anOpenMonth()]));
+    await render(<RootNavigation />, { wrapper });
+    await fireEvent.press(await screen.findByTestId('tabs.balances_tab'));
+
+    await fireEvent.press(await screen.findByTestId('balances.month_2026-12.trips_button'));
+
+    expect(await screen.findByTestId('month_trips.trip_trip-1')).toBeTruthy();
+    expect(settlementService.getMonthTrips).toHaveBeenCalledWith(
+      anOpenMonth().groupId,
+      anOpenMonth().month,
+    );
+
+    await fireEvent.press(screen.getByTestId('month_trips.close_button'));
+
+    await waitFor(() => expect(screen.queryByTestId('month_trips.screen')).toBeNull());
+    expect(screen.getByTestId('balances.screen')).toBeTruthy();
   });
 
   it('closes the modal from the creation, or goes back to the code', async () => {

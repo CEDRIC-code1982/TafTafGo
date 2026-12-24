@@ -2,8 +2,9 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { errAsync, okAsync } from 'neverthrow';
 
 import { aLocalDate, createAccountStateWrapper } from '../../utils/fakeServices';
+import { anOpenMonth } from '../../utils/settlementFixtures';
 import { aMoney, aParticipant, aTripOverview } from '../../utils/tripFixtures';
-import { useOpenMonths, useTrips, useValidateTrip } from '@/state';
+import { useMonthTrips, useOpenMonths, useTrips, useValidateTrip } from '@/state';
 import { TripErrorCode } from '@taftafgo/domain/types';
 
 const CLAIRE = aParticipant('claire', 'Claire');
@@ -49,6 +50,22 @@ describe('useValidateTrip', () => {
     await act(() => result.current.validate.mutateAsync({ trip, aboardIds: [CLAIRE.memberId] }));
 
     await waitFor(() => expect(settlementService.listOpenMonths).toHaveBeenCalledTimes(2));
+  });
+
+  it('loads my trips of the month again, where the trip now appears', async () => {
+    const { settlementService, tripService, wrapper } = createAccountStateWrapper();
+    const { groupId, month } = anOpenMonth();
+    const trip = aTripOverview({ passengers: [CLAIRE] });
+    tripService.validateTrip.mockReturnValue(okAsync(undefined));
+
+    const { result } = await renderHook(
+      () => ({ monthTrips: useMonthTrips(groupId, month), validate: useValidateTrip() }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.monthTrips.isSuccess).toBe(true));
+    await act(() => result.current.validate.mutateAsync({ trip, aboardIds: [CLAIRE.memberId] }));
+
+    await waitFor(() => expect(settlementService.getMonthTrips).toHaveBeenCalledTimes(2));
   });
 
   it('exposes the refusal of the server and loads the trips again', async () => {

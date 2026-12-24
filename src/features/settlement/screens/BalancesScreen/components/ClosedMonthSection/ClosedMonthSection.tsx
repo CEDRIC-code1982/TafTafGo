@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { getStyles } from './styles';
+import { Button, ButtonVariant } from '../../../../../../components/Button';
 import { useTheme } from '../../../../../../core/theme';
 import { FR } from '../../../../../../locales';
 import type { ClosedMonthItem, TransferActionItem, TransferItem } from '../../types';
@@ -11,6 +12,7 @@ interface ClosedMonthSectionProps {
   /** Scope of the screen: the section is `<scope>.closed_month_<month>`. */
   scope: string;
   onAnswer: (transfer: TransferItem, action: TransferActionItem['action']) => void;
+  onOpenTrips: () => void;
 }
 
 /** The transfers of a closed month, for the whole group. */
@@ -44,6 +46,12 @@ export const ClosedMonthSection = (props: ClosedMonthSectionProps) => {
           transfer={transfer}
         />
       ))}
+      <Button
+        label={props.month.tripsLabel}
+        onPress={props.onOpenTrips}
+        testID={`${testID}.trips_button`}
+        variant={ButtonVariant.TEXT}
+      />
     </View>
   );
 };

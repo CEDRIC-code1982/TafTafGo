@@ -10,6 +10,7 @@ import { ScreenStateView } from '../../../../components/ScreenStateView';
 import { Skeleton } from '../../../../components/Skeleton';
 import { useTheme } from '../../../../core/theme';
 import { FR } from '../../../../locales';
+import type { GroupId, LocalMonth } from '@taftafgo/domain/types';
 
 const SCOPE = 'balances';
 const SKELETONS = [
@@ -20,6 +21,8 @@ const SKELETONS = [
 
 type BalancesViewProps = Omit<BalancesViewModel, 'onUpdatePayment'> & {
   onSelectGroup: (groupId: string) => void;
+  /** Opens the user's trips of a month. */
+  onOpenTrips: (groupId: GroupId, month: LocalMonth) => void;
   onAnswer: (transfer: TransferItem, action: TransferActionItem['action']) => void;
 };
 
@@ -44,10 +47,21 @@ export const BalancesView = (props: BalancesViewProps) => {
   const renderReady = (content: BalancesContent) => (
     <View style={styles.listContainer} testID={`${SCOPE}.list`}>
       {content.openMonths.map((month) => (
-        <OpenMonthCard key={month.id} month={month} scope={SCOPE} />
+        <OpenMonthCard
+          key={month.id}
+          month={month}
+          onOpenTrips={() => props.onOpenTrips(month.groupId, month.id)}
+          scope={SCOPE}
+        />
       ))}
       {content.closedMonths.map((month) => (
-        <ClosedMonthSection key={month.id} month={month} onAnswer={props.onAnswer} scope={SCOPE} />
+        <ClosedMonthSection
+          key={month.id}
+          month={month}
+          onAnswer={props.onAnswer}
+          onOpenTrips={() => props.onOpenTrips(month.groupId, month.id)}
+          scope={SCOPE}
+        />
       ))}
     </View>
   );

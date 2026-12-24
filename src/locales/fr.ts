@@ -416,6 +416,27 @@ export const FR = {
     notFound: 'Ce remboursement n’existe plus.',
     offline: 'Pas de réseau : réessaie une fois connecté.',
     unexpected: 'Ça n’a pas marché. Réessaie dans un instant.',
+    seeTrips: (ofMonth: string) => `Voir mes trajets ${ofMonth}`,
+  },
+  monthTrips: {
+    title: (ofMonth: string) => `Trajets ${ofMonth}`,
+    asPassenger: (count: number) =>
+      `Tes parts · ${pluralize(count, 'trajet', 'trajets')} en passager`,
+    asDriver: (count: number) =>
+      `Tes passagers · ${pluralize(count, 'trajet', 'trajets')} en conducteur`,
+    balance: 'Solde du mois',
+    carOf: (driver: string) => `Voiture de ${driver}`,
+    formerMemberCar: 'Voiture d’un ancien membre',
+    shared: (price: string, count: number) => `${price} ÷ ${count}`,
+    sharedWith: (price: string, count: number, passengers: string) =>
+      `${price} ÷ ${count} · ${passengers}`,
+    alone: (price: string) => `${price} · sans passager`,
+    validatedLate: (ofMonth: string) => `Trajet ${ofMonth}, validé après la clôture`,
+    youOwe: (amount: string) => `tu dois ${amount}`,
+    youAreOwed: (amount: string) => `on te doit ${amount}`,
+    nothingDue: 'rien à régler',
+    driverNote: 'En conducteur, tu reçois les parts de tes passagers, pas la tienne.',
+    empty: 'Aucun trajet validé avec toi ce mois-là.',
   },
   group: {
     title: 'Groupe',

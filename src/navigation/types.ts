@@ -2,7 +2,7 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 
 import type { NewGroup } from '../state';
 import type { TripChange } from '../types/tripChange';
-import type { LocalDate, TripId } from '@taftafgo/domain/types';
+import type { GroupId, LocalDate, LocalMonth, TripId } from '@taftafgo/domain/types';
 
 /** Tabs of the app and the params each one takes. */
 export type TabParamList = {
@@ -45,6 +45,8 @@ export type RootStackParamList = {
   Day: { date: LocalDate };
   /** « Ma semaine type », shown as a modal over the tabs. */
   TypicalWeek: undefined;
+  /** My validated trips of a month of a group, shown as a modal over « Soldes ». */
+  MonthTrips: { groupId: GroupId; month: LocalMonth };
   /**
    * « Je conduis », shown as a modal over the tabs: a trip to offer, or the one the user already
    * drives on `date`, to change or cancel. Once done it goes back to « Jour J », or to the tab

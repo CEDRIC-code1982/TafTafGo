@@ -1,4 +1,9 @@
-import type { LocalDate, LocalMonth, Money } from '@taftafgo/domain/types';
+import {
+  BalanceDirection,
+  type LocalDate,
+  type LocalMonth,
+  type Money,
+} from '@taftafgo/domain/types';
 
 // A local date has no time zone: read at midnight UTC and formatted in UTC, it keeps its day.
 const DAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {
@@ -36,6 +41,16 @@ const CENT_DIGITS = 2;
 
 // A no-break space keeps the euro sign on the line of its amount.
 const EURO_SIGN = '\u00a0€';
+
+// The typographic minus (U+2212) is as wide as the plus: amounts stay aligned in a column.
+const SIGN_BY_DIRECTION: Record<BalanceDirection, string> = {
+  [BalanceDirection.OWES]: '\u2212',
+  [BalanceDirection.IS_OWED]: '+',
+  [BalanceDirection.EVEN]: '',
+};
+
+// « avril », « août » and « octobre »: the only months « de » is elided before.
+const STARTS_WITH_VOWEL = /^[ao]/;
 
 // An invitation code reads as two blocks of 4 characters.
 const CODE_BLOCK_LENGTH = 4;
@@ -79,6 +94,13 @@ export const formatMonth = (month: LocalMonth): string =>
 /** « Décembre »: the name of a month at the start of a line. */
 export const formatMonthLabel = (month: LocalMonth): string => capitalize(formatMonth(month));
 
+/** « de novembre », « d’avril »: a month as the complement of a noun, elided before a vowel. */
+export const formatOfMonth = (month: LocalMonth): string => {
+  const name = formatMonth(month);
+
+  return STARTS_WITH_VOWEL.test(name) ? `d’${name}` : `de ${name}`;
+};
+
 /** « 1er janvier »: the day a month closes, the first one of the next month. */
 export const formatClosingDay = (month: LocalMonth): string => {
   const closingDay = new Date(`${month}-01T00:00:00Z`);
@@ -107,6 +129,18 @@ export const formatMoney = (amount: Money): string => {
   const cents = digits.slice(-CENT_DIGITS);
 
   return `${EURO_FORMAT.format(euros)},${cents}${EURO_SIGN}`;
+};
+
+/**
+ * « −2,67 € » for what the user owes, « +5,34 € » for what they are owed, « 0,00 € » for neither.
+ */
+export const formatSignedMoney = (amount: Money, direction: BalanceDirection): string => {
+  const money = formatMoney(amount);
+  if (amount === 0) {
+    return money;
+  }
+
+  return `${SIGN_BY_DIRECTION[direction]}${money}`;
 };
 
 /** « Claire », « Claire et Paul », « Claire, Paul et Zoé »: names inside a sentence. */
