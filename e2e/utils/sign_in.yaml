@@ -1,0 +1,39 @@
+# Signs in from the sign-in screen, with the code sent to the local mailbox.
+# The caller waits for the screen that follows: it depends on the account.
+#
+# EMAIL: address of the person, always in @e2e.test (see reset_test_data.sql).
+appId: com.cedricpineau.taftafgo
+---
+- runScript:
+    file: clear_mailbox.js
+    env:
+      EMAIL: ${EMAIL}
+
+# A tap that lands on the end of the splash is lost, and nothing gets typed.
+- retry:
+    maxRetries: 3
+    commands:
+      - tapOn:
+          id: 'sign_in\.email_input'
+      - inputText: ${EMAIL}
+      - assertVisible:
+          id: 'sign_in\.email_input'
+          text: ${EMAIL}
+- pressKey: Enter
+
+- extendedWaitUntil:
+    visible:
+      id: 'sign_in\.code_input'
+    timeout: 15000
+- retry:
+    maxRetries: 3
+    commands:
+      - runScript:
+          file: read_sign_in_code.js
+          env:
+            EMAIL: ${EMAIL}
+
+# The app checks the code as soon as its sixth digit is typed: no button to tap.
+- tapOn:
+    id: 'sign_in\.code_input'
+- inputText: ${output.signInCode}

@@ -282,13 +282,18 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Emails of the local stack: the code to type in the app, without a link. The
+      // end-to-end tests read it. Production keeps the templates of its dashboard.
+      "template": {
+        "magic_link": {
+          "subject": "Ton code de connexion TafTafGo",
+          "content_path": "./supabase/templates/sign_in_code.html",
+        },
+        "confirmation": {
+          "subject": "Ton code de connexion TafTafGo",
+          "content_path": "./supabase/templates/sign_in_code.html",
+        },
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
