@@ -15,6 +15,7 @@ import {
   GroupErrorCode,
   MemberRole,
   toGroupId,
+  toMemberId,
   type AuthError,
   type GroupDetails,
   type GroupError,
@@ -39,6 +40,8 @@ const SECOND_DETAILS = aGroupDetails({
   name: SECOND_GROUP.name,
   members: [aGroupMember('lea-2', 'Léa', { isMe: true })],
 });
+
+const PAUL_ID = toMemberId('paul')._unsafeUnwrap();
 
 interface SelectionProps {
   groupId?: string;
@@ -273,6 +276,124 @@ describe('useGroupViewModel', () => {
     await waitFor(() => expect(result.current.isRefreshing).toBe(false));
     expect(groupService.listMyGroups).toHaveBeenCalledTimes(2);
     expect(groupService.getGroupDetails).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the next group once the user has left this one', async () => {
+    const { groupService, result } = await renderReadyViewModel(
+      [FIRST_GROUP, SECOND_GROUP],
+      aGroupDetailsForAdmin(),
+    );
+    groupService.leaveGroup.mockReturnValue(okAsync(undefined));
+    groupService.listMyGroups.mockReturnValue(okAsync([SECOND_GROUP]));
+    await act(async () => {
+      result.current.onChooseSuccessor();
+    });
+
+    await act(async () => {
+      result.current.onLeave(PAUL_ID);
+    });
+
+    await waitFor(() => expect(result.current.title).toBe('Les Couche-tard'));
+    expect(groupService.leaveGroup).toHaveBeenCalledWith(FIRST_GROUP.id, PAUL_ID);
+    expect(result.current.isChoosingSuccessor).toBe(false);
+    expect(result.current.isLeaving).toBe(false);
+  });
+
+  it('explains why the user cannot leave on its own group, until the next refresh', async () => {
+    const { groupService, rerender, result } = await renderReadyViewModel([
+      FIRST_GROUP,
+      SECOND_GROUP,
+    ]);
+    groupService.leaveGroup.mockReturnValue(errAsync({ code: GroupErrorCode.TRANSFER_PENDING }));
+
+    await act(async () => {
+      result.current.onLeave(null);
+    });
+    await waitFor(() => expect(result.current.leaveError).not.toBeNull());
+    await rerender({ groupId: 'group-2' });
+    expect(result.current.leaveError).toBeNull();
+    await rerender({ groupId: 'group-1' });
+    expect(result.current.leaveError).not.toBeNull();
+
+    await act(async () => {
+      result.current.onRefresh();
+    });
+
+    await waitFor(() => expect(result.current.leaveError).toBeNull());
+  });
+
+  it('keeps the choice of the next admin on its own group, until it is given up', async () => {
+    const { rerender, result } = await renderReadyViewModel(
+      [FIRST_GROUP, SECOND_GROUP],
+      aGroupDetailsForAdmin(),
+    );
+
+    await act(async () => {
+      result.current.onChooseSuccessor();
+    });
+    expect(result.current.isChoosingSuccessor).toBe(true);
+    await rerender({ groupId: 'group-2' });
+    expect(result.current.isChoosingSuccessor).toBe(false);
+    await rerender({ groupId: 'group-1' });
+
+    await act(async () => {
+      result.current.onCancelLeave();
+    });
+
+    expect(result.current.isChoosingSuccessor).toBe(false);
+  });
+
+  it('forgets the last refusal when the choice of the next admin starts again', async () => {
+    const { groupService, result } = await renderReadyViewModel(
+      [FIRST_GROUP],
+      aGroupDetailsForAdmin(),
+    );
+    groupService.leaveGroup.mockReturnValue(errAsync({ code: DomainErrorCode.NOT_FOUND }));
+    await act(async () => {
+      result.current.onLeave(PAUL_ID);
+    });
+    await waitFor(() => expect(result.current.leaveError).not.toBeNull());
+
+    await act(async () => {
+      result.current.onChooseSuccessor();
+    });
+
+    await waitFor(() => expect(result.current.leaveError).toBeNull());
+    expect(result.current.isChoosingSuccessor).toBe(true);
+  });
+
+  it('tells which member is being removed, on their own group', async () => {
+    const { groupService, rerender, result } = await renderReadyViewModel(
+      [FIRST_GROUP, SECOND_GROUP],
+      aGroupDetailsForAdmin(),
+    );
+    groupService.removeMember.mockReturnValue(
+      new ResultAsync<void, GroupError>(new Promise(() => undefined)),
+    );
+
+    await act(async () => {
+      result.current.onRemoveMember(PAUL_ID);
+    });
+    await waitFor(() => expect(result.current.removingMemberId).toBe(PAUL_ID));
+    await rerender({ groupId: 'group-2' });
+
+    expect(groupService.removeMember).toHaveBeenCalledWith(PAUL_ID);
+    expect(result.current.removingMemberId).toBeNull();
+  });
+
+  it('explains why a member could not be removed', async () => {
+    const { groupService, result } = await renderReadyViewModel(
+      [FIRST_GROUP],
+      aGroupDetailsForAdmin(),
+    );
+    groupService.removeMember.mockReturnValue(errAsync({ code: GroupErrorCode.TRIP_UPCOMING }));
+
+    await act(async () => {
+      result.current.onRemoveMember(PAUL_ID);
+    });
+
+    await waitFor(() => expect(result.current.memberError).not.toBeNull());
+    expect(result.current.removingMemberId).toBeNull();
   });
 
   it('signs the user out', async () => {

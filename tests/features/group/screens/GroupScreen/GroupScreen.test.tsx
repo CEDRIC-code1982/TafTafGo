@@ -21,8 +21,8 @@ const GroupTab = () => (
   </NavigationContainer>
 );
 
-/** The screen of the group Léa administers, once she asked to replace its code. */
-const renderAndAskToReplace = async () => {
+/** The screen of the group Léa administers, once she pressed these buttons up to an alert. */
+const renderAndPress = async (testIds: string[]) => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   const { groupService, wrapper } = createAccountStateWrapper();
   const details = aGroupDetailsForAdmin();
@@ -33,11 +33,17 @@ const renderAndAskToReplace = async () => {
   groupService.regenerateInvitation.mockReturnValue(
     okAsync({ code: 'EFGH6789', expiresAt: '2099-02-01T12:00:00Z' }),
   );
+  groupService.leaveGroup.mockReturnValue(okAsync(undefined));
+  groupService.removeMember.mockReturnValue(okAsync(undefined));
   await render(<GroupTab />, { wrapper });
-  await fireEvent.press(await screen.findByTestId('group.replace_button'));
+  for (const testId of testIds) {
+    await fireEvent.press(await screen.findByTestId(testId));
+  }
 
   return { buttons: alert.mock.calls[0]?.[2] ?? [], details, groupService };
 };
+
+const renderAndAskToReplace = () => renderAndPress(['group.replace_button']);
 
 describe('GroupScreen', () => {
   afterEach(() => {
@@ -64,5 +70,30 @@ describe('GroupScreen', () => {
 
     expect(buttons).toHaveLength(2);
     expect(groupService.regenerateInvitation).not.toHaveBeenCalled();
+  });
+
+  it('leaves the group to the chosen successor once the admin confirms', async () => {
+    const { buttons, details, groupService } = await renderAndPress([
+      'group.leave_button',
+      'group.successor_paul_item',
+    ]);
+    expect(groupService.leaveGroup).not.toHaveBeenCalled();
+
+    await act(async () => {
+      buttons.find((button) => button.style === 'destructive')?.onPress?.();
+    });
+
+    await waitFor(() => expect(groupService.leaveGroup).toHaveBeenCalledWith(details.id, 'paul'));
+  });
+
+  it('removes a member only once the admin confirms', async () => {
+    const { buttons, groupService } = await renderAndPress(['group.remove_paul_button']);
+    expect(groupService.removeMember).not.toHaveBeenCalled();
+
+    await act(async () => {
+      buttons.find((button) => button.style === 'destructive')?.onPress?.();
+    });
+
+    await waitFor(() => expect(groupService.removeMember).toHaveBeenCalledWith('paul'));
   });
 });

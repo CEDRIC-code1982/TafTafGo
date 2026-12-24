@@ -25,6 +25,12 @@ export const getStyles = (theme: Theme) =>
       paddingVertical: theme.space[2],
       paddingHorizontal: theme.space[4],
     },
+    identityContainer: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: theme.space[3],
+    },
     separator: {
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.color.border,

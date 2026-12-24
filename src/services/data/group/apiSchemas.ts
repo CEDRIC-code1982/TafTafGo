@@ -83,3 +83,6 @@ export const regenerateInvitationResponseSchema = z.tuple([
   }),
 ]);
 export type InvitationDto = z.infer<typeof regenerateInvitationResponseSchema>[0];
+
+/** The server answers nothing useful to a departure: null, or an empty body. */
+export const voidResponseSchema = z.unknown();

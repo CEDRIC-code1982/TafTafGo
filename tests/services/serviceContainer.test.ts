@@ -90,6 +90,8 @@ describe('createServiceContainer', () => {
       listMine: jest.fn(),
       findDetails: jest.fn(),
       regenerateInvitation: jest.fn(),
+      leave: jest.fn(),
+      removeMember: jest.fn(),
     };
     const profileRepository = {
       findMine: jest.fn(() => okAsync({ firstName: 'Léa' })),
@@ -169,6 +171,8 @@ describe('createServiceContainer', () => {
           listMine: jest.fn(),
           findDetails: jest.fn(),
           regenerateInvitation: jest.fn(),
+          leave: jest.fn(),
+          removeMember: jest.fn(),
         },
       },
     });

@@ -5,14 +5,17 @@ import type { RefreshControlProps } from 'react-native';
 import { GroupView } from '@/features/group/screens/GroupScreen/GroupView';
 import type { GroupContent } from '@/features/group/screens/GroupScreen/types';
 import { ScreenStatus } from '@/types/screenState';
-import { DomainErrorCode } from '@taftafgo/domain/types';
+import { DomainErrorCode, toMemberId } from '@taftafgo/domain/types';
 
 type GroupViewProps = ComponentProps<typeof GroupView>;
 
+const LEA_ID = toMemberId('lea')._unsafeUnwrap();
+const PAUL_ID = toMemberId('paul')._unsafeUnwrap();
+const SAM_ID = toMemberId('sam')._unsafeUnwrap();
 const VALID_CONTENT: GroupContent = {
   members: [
-    { id: 'lea', name: 'Léa', initial: 'L', isAdmin: true },
-    { id: 'sam', name: 'Toi', initial: 'S', isAdmin: false },
+    { id: LEA_ID, name: 'Léa', initial: 'L', isAdmin: true, canRemove: false },
+    { id: SAM_ID, name: 'Toi', initial: 'S', isAdmin: false, canRemove: false },
   ],
   invitation: {
     isValid: true,
@@ -20,10 +23,37 @@ const VALID_CONTENT: GroupContent = {
     expiryLabel: 'Valable jusqu’au 25 décembre 2026.',
   },
   isAdmin: false,
+  leaveRequest: { successorId: null, warning: 'Tu ne verras plus ses trajets.' },
+  successors: [],
 };
 const EXPIRED_CONTENT: GroupContent = {
   ...VALID_CONTENT,
   invitation: { isValid: false, hint: 'Demande un nouveau code à Léa.' },
+};
+/** The group seen by Léa, its only admin: she can remove the others and must name her successor. */
+const ADMIN_CONTENT: GroupContent = {
+  ...VALID_CONTENT,
+  members: [
+    { id: LEA_ID, name: 'Toi', initial: 'L', isAdmin: true, canRemove: false },
+    { id: PAUL_ID, name: 'Paul', initial: 'P', isAdmin: false, canRemove: true },
+    { id: SAM_ID, name: 'Sam', initial: 'S', isAdmin: false, canRemove: true },
+  ],
+  isAdmin: true,
+  leaveRequest: null,
+  successors: [
+    {
+      id: PAUL_ID,
+      name: 'Paul',
+      initial: 'P',
+      request: { successorId: PAUL_ID, warning: 'Paul deviendra admin.' },
+    },
+    {
+      id: SAM_ID,
+      name: 'Sam',
+      initial: 'S',
+      request: { successorId: SAM_ID, warning: 'Sam deviendra admin.' },
+    },
+  ],
 };
 
 const aViewModel = (overrides: Partial<GroupViewProps> = {}): GroupViewProps => ({
@@ -32,9 +62,20 @@ const aViewModel = (overrides: Partial<GroupViewProps> = {}): GroupViewProps => 
   groups: [],
   state: { status: ScreenStatus.READY, data: VALID_CONTENT },
   actionError: null,
+  memberError: null,
+  leaveError: null,
   isRenewing: false,
+  isChoosingSuccessor: false,
+  isLeaving: false,
+  removingMemberId: null,
   isRefreshing: false,
   isSigningOut: false,
+  onAskLeave: jest.fn(),
+  onAskRemove: jest.fn(),
+  onCancelLeave: jest.fn(),
+  onChooseSuccessor: jest.fn(),
+  onLeave: jest.fn(),
+  onRemoveMember: jest.fn(),
   onRefresh: jest.fn(),
   onSelectGroup: jest.fn(),
   onShare: jest.fn(),
@@ -193,6 +234,99 @@ describe('GroupView', () => {
     await render(<GroupView {...aViewModel({ isSigningOut: true })} />);
 
     expect(screen.getByTestId('group.sign_out_button.spinner')).toBeTruthy();
+  });
+
+  it('lets the admin ask to remove a member, not themselves', async () => {
+    const viewModel = aViewModel({ state: aReadyState(ADMIN_CONTENT) });
+    await render(<GroupView {...viewModel} />);
+
+    expect(screen.queryByTestId('group.remove_lea_button')).toBeNull();
+    await fireEvent.press(screen.getByTestId('group.remove_paul_button'));
+
+    expect(viewModel.onAskRemove).toHaveBeenCalledWith(ADMIN_CONTENT.members[1]);
+    expect(viewModel.onRemoveMember).not.toHaveBeenCalled();
+  });
+
+  it('lets a member remove nobody', async () => {
+    await render(<GroupView {...aViewModel()} />);
+
+    expect(screen.queryByTestId('group.remove_lea_button')).toBeNull();
+    expect(screen.queryByTestId('group.remove_sam_button')).toBeNull();
+  });
+
+  it('removes one member at a time', async () => {
+    const viewModel = aViewModel({
+      removingMemberId: PAUL_ID,
+      state: aReadyState(ADMIN_CONTENT),
+    });
+    await render(<GroupView {...viewModel} />);
+
+    expect(screen.getByTestId('group.remove_paul_button.spinner')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('group.remove_sam_button'));
+
+    expect(viewModel.onAskRemove).not.toHaveBeenCalled();
+  });
+
+  it('explains why a member could not be removed', async () => {
+    const viewModel = aViewModel({
+      memberError: 'Un trajet est à venir.',
+      state: aReadyState(ADMIN_CONTENT),
+    });
+    await render(<GroupView {...viewModel} />);
+
+    expect(screen.getByTestId('group.member_error_banner')).toHaveTextContent(
+      'Un trajet est à venir.',
+    );
+  });
+
+  it('asks a member to confirm before leaving', async () => {
+    const viewModel = aViewModel();
+    await render(<GroupView {...viewModel} />);
+
+    await fireEvent.press(screen.getByTestId('group.leave_button'));
+
+    expect(viewModel.onAskLeave).toHaveBeenCalledWith(VALID_CONTENT.leaveRequest);
+    expect(viewModel.onChooseSuccessor).not.toHaveBeenCalled();
+  });
+
+  it('has the only admin choose a successor first', async () => {
+    const viewModel = aViewModel({ state: aReadyState(ADMIN_CONTENT) });
+    await render(<GroupView {...viewModel} />);
+
+    expect(screen.queryByTestId('group.successors')).toBeNull();
+    await fireEvent.press(screen.getByTestId('group.leave_button'));
+
+    expect(viewModel.onChooseSuccessor).toHaveBeenCalled();
+    expect(viewModel.onAskLeave).not.toHaveBeenCalled();
+  });
+
+  it('asks to confirm the chosen successor, or lets the admin stay', async () => {
+    const viewModel = aViewModel({
+      isChoosingSuccessor: true,
+      state: aReadyState(ADMIN_CONTENT),
+    });
+    await render(<GroupView {...viewModel} />);
+
+    expect(screen.queryByTestId('group.leave_button')).toBeNull();
+    await fireEvent.press(screen.getByTestId('group.successor_sam_item'));
+    await fireEvent.press(screen.getByTestId('group.leave_cancel_button'));
+
+    expect(viewModel.onAskLeave).toHaveBeenCalledWith(ADMIN_CONTENT.successors[1]?.request);
+    expect(viewModel.onCancelLeave).toHaveBeenCalledTimes(1);
+  });
+
+  it('spins while leaving', async () => {
+    await render(<GroupView {...aViewModel({ isLeaving: true })} />);
+
+    expect(screen.getByTestId('group.leave_button.spinner')).toBeTruthy();
+  });
+
+  it('explains why the user could not leave', async () => {
+    await render(<GroupView {...aViewModel({ leaveError: 'Ton solde n’est pas à zéro.' })} />);
+
+    expect(screen.getByTestId('group.leave_error_banner')).toHaveTextContent(
+      'Ton solde n’est pas à zéro.',
+    );
   });
 
   it('loads the group again on a pull-to-refresh', async () => {

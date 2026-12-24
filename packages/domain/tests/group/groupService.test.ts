@@ -39,6 +39,13 @@ const createFakeRepository = (): jest.Mocked<GroupRepository> => ({
     ReturnType<GroupRepository['regenerateInvitation']>,
     Parameters<GroupRepository['regenerateInvitation']>
   >(() => okAsync({ code: 'EFGH6789', expiresAt: '2027-01-01T12:00:00Z' })),
+  leave: jest.fn<ReturnType<GroupRepository['leave']>, Parameters<GroupRepository['leave']>>(() =>
+    okAsync(undefined),
+  ),
+  removeMember: jest.fn<
+    ReturnType<GroupRepository['removeMember']>,
+    Parameters<GroupRepository['removeMember']>
+  >(() => okAsync(undefined)),
 });
 
 const createFakeDeviceIdentity = (): jest.Mocked<DeviceIdentity> => ({
@@ -210,6 +217,48 @@ describe('groupService', () => {
       const result = await groupService.regenerateInvitation(GROUP_ID);
 
       expect(result._unsafeUnwrapErr()).toEqual({ code: GroupErrorCode.NOT_ADMIN });
+    });
+  });
+
+  describe('leaveGroup', () => {
+    it.each([null, memberId('paul')])('leaves the group with %s as replacement', async (id) => {
+      const { groupRepository, groupService } = setUp();
+
+      const result = await groupService.leaveGroup(GROUP_ID, id);
+
+      expect(groupRepository.leave).toHaveBeenCalledWith(GROUP_ID, id);
+      expect(result.isOk()).toBe(true);
+    });
+
+    it('passes the refusal of the server on', async () => {
+      const { groupRepository, groupService } = setUp();
+      groupRepository.leave.mockReturnValueOnce(errAsync({ code: GroupErrorCode.TRIP_UPCOMING }));
+
+      const result = await groupService.leaveGroup(GROUP_ID, null);
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code: GroupErrorCode.TRIP_UPCOMING });
+    });
+  });
+
+  describe('removeMember', () => {
+    it('removes the member', async () => {
+      const { groupRepository, groupService } = setUp();
+
+      const result = await groupService.removeMember(memberId('paul'));
+
+      expect(groupRepository.removeMember).toHaveBeenCalledWith(memberId('paul'));
+      expect(result.isOk()).toBe(true);
+    });
+
+    it('passes the refusal of the server on', async () => {
+      const { groupRepository, groupService } = setUp();
+      groupRepository.removeMember.mockReturnValueOnce(
+        errAsync({ code: GroupErrorCode.TRANSFER_PENDING }),
+      );
+
+      const result = await groupService.removeMember(memberId('paul'));
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code: GroupErrorCode.TRANSFER_PENDING });
     });
   });
 });

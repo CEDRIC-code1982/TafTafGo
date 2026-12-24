@@ -1,10 +1,12 @@
 import { StatusBar } from 'expo-status-bar';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 
+import { ActionErrorBanner } from './components/ActionErrorBanner';
 import { InvitationCard } from './components/InvitationCard';
+import { LeaveSection } from './components/LeaveSection';
 import { MemberList } from './components/MemberList';
 import { getStyles } from './styles';
-import type { GroupContent, GroupViewModel } from './types';
+import type { GroupContent, GroupMemberItem, GroupViewModel, LeaveRequest } from './types';
 import { Button, ButtonVariant } from '../../../../components/Button';
 import { GroupPicker } from '../../../../components/GroupPicker';
 import { ScreenStateView } from '../../../../components/ScreenStateView';
@@ -26,11 +28,15 @@ type GroupViewProps = GroupViewModel & {
   onOpenOtherGroup: () => void;
   /** Asks to replace a code that still works, which needs a confirmation. */
   onReplace: () => void;
+  /** Asks to leave the group, which needs a confirmation. */
+  onAskLeave: (request: LeaveRequest) => void;
+  /** Asks to remove a member, which needs a confirmation. */
+  onAskRemove: (member: GroupMemberItem) => void;
 };
 
 /**
- * Pure view of a group: the code to invite colleagues, its members, the way to another group, and
- * signing out.
+ * Pure view of a group: the code to invite colleagues, its members, leaving it, the way to another
+ * group, and signing out.
  */
 export const GroupView = (props: GroupViewProps) => {
   const theme = useTheme();
@@ -60,7 +66,24 @@ export const GroupView = (props: GroupViewProps) => {
         onShare={props.onShare}
         scope={SCOPE}
       />
-      <MemberList members={content.members} scope={SCOPE} />
+      <MemberList
+        error={props.memberError}
+        members={content.members}
+        onAskRemove={props.onAskRemove}
+        removingMemberId={props.removingMemberId}
+        scope={SCOPE}
+      />
+      <LeaveSection
+        error={props.leaveError}
+        isChoosing={props.isChoosingSuccessor}
+        isLeaving={props.isLeaving}
+        leaveRequest={content.leaveRequest}
+        onAskLeave={props.onAskLeave}
+        onCancel={props.onCancelLeave}
+        onChoose={props.onChooseSuccessor}
+        scope={SCOPE}
+        successors={content.successors}
+      />
     </View>
   );
 
@@ -91,13 +114,7 @@ export const GroupView = (props: GroupViewProps) => {
           )}
         </View>
         {props.actionError !== null && (
-          <View
-            accessibilityLiveRegion="polite"
-            style={styles.actionErrorBanner}
-            testID={`${SCOPE}.action_error_banner`}
-          >
-            <Text style={styles.actionErrorText}>{props.actionError}</Text>
-          </View>
+          <ActionErrorBanner message={props.actionError} testID={`${SCOPE}.action_error_banner`} />
         )}
         <ScreenStateView
           renderLoading={renderLoading}

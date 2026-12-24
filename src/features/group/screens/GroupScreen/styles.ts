@@ -31,15 +31,6 @@ export const getStyles = (theme: Theme) =>
       ...theme.typography.body,
       color: theme.color.inkMuted,
     },
-    actionErrorBanner: {
-      padding: theme.space[3],
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.color.warningBg,
-    },
-    actionErrorText: {
-      ...theme.typography.body,
-      color: theme.color.warningInkStrong,
-    },
     groupContainer: {
       gap: theme.space[5],
     },
