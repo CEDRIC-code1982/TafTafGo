@@ -143,6 +143,64 @@ describe('toBalancesContent', () => {
       );
     });
 
+    it('lets the debtor close alone what they owe to a deleted account', () => {
+      const transfer = toTransferItem({ creditor: aParty('gone', null) });
+
+      expect(transfer).toMatchObject({
+        status: FR.balances.accountDeleted,
+        tone: TransferTone.DUE,
+        hint: null,
+        isToCloseAlone: true,
+      });
+      expect(transfer?.actions).toEqual([
+        expect.objectContaining({ action: PaymentAction.DECLARE, label: FR.balances.close }),
+      ]);
+    });
+
+    it.each([TransferStatus.TO_PAY, TransferStatus.DECLARED])(
+      'lets the creditor close alone what a deleted account owes (%s)',
+      (status) => {
+        const transfer = toTransferItem({ debtor: aParty('gone', null), creditor: ME, status });
+
+        expect(transfer).toMatchObject({
+          status: FR.balances.accountDeleted,
+          tone: TransferTone.DUE,
+          hint: null,
+          isToCloseAlone: true,
+        });
+        expect(transfer?.actions).toEqual([
+          expect.objectContaining({ action: PaymentAction.CONFIRM, label: FR.balances.close }),
+        ]);
+      },
+    );
+
+    it('has nothing left to close once settled with a deleted account', () => {
+      expect(
+        toTransferItem({
+          debtor: aParty('gone', null),
+          creditor: ME,
+          status: TransferStatus.CONFIRMED,
+        }),
+      ).toMatchObject({ status: FR.balances.closed, isToCloseAlone: false, actions: [] });
+    });
+
+    it('waits for nobody when a payment was declared to a deleted account', () => {
+      expect(
+        toTransferItem({
+          debtor: LEA,
+          creditor: aParty('gone', null),
+          status: TransferStatus.DECLARED,
+        }),
+      ).toMatchObject({ status: FR.balances.closingSoon, actions: [] });
+    });
+
+    it('leaves to the other member their transfer with a deleted account', () => {
+      expect(toTransferItem({ debtor: LEA, creditor: aParty('gone', null) })).toMatchObject({
+        isToCloseAlone: false,
+        actions: [],
+      });
+    });
+
     it('lets the debtor declare the payment', () => {
       expect(toTransferItem({})).toMatchObject({
         status: FR.balances.toPay,

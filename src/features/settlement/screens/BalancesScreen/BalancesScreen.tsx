@@ -20,6 +20,18 @@ export const BalancesScreen = (props: BalancesScreenProps) => {
   const viewModel = useBalancesViewModel(props.route.params?.groupId);
 
   const handleAnswer = (transfer: TransferItem, action: PaymentAction) => {
+    // Nobody is left to correct it: closing a transfer with a deleted account asks first too.
+    if (transfer.isToCloseAlone) {
+      Alert.alert(FR.balances.closeTitle, FR.balances.closeText, [
+        { text: FR.balances.closeCancel, style: 'cancel' },
+        {
+          text: FR.balances.closeValidate,
+          onPress: () => viewModel.onUpdatePayment(transfer.id, action),
+        },
+      ]);
+
+      return;
+    }
     if (action !== PaymentAction.CONFIRM) {
       viewModel.onUpdatePayment(transfer.id, action);
 

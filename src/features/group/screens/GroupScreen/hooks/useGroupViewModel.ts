@@ -11,7 +11,6 @@ import {
   useMyGroups,
   useRegenerateInvitation,
   useRemoveMember,
-  useSignOut,
 } from '../../../../../state';
 import { ScreenStatus, type ScreenState } from '../../../../../types/screenState';
 import {
@@ -25,8 +24,8 @@ import type { GroupError, GroupId, MemberId } from '@taftafgo/domain/types';
 
 /**
  * Logic of the screen of a group: its members, whom its admin can remove, the code to invite
- * colleagues, which its admin can replace, leaving the group, and signing out. `selectedGroupId`
- * is the group to show for someone in several.
+ * colleagues, which its admin can replace, and leaving the group. `selectedGroupId` is the group to
+ * show for someone in several.
  */
 export const useGroupViewModel = (selectedGroupId?: string): GroupViewModel => {
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -41,7 +40,6 @@ export const useGroupViewModel = (selectedGroupId?: string): GroupViewModel => {
   const regenerate = useRegenerateInvitation();
   const leave = useLeaveGroup();
   const remove = useRemoveMember();
-  const signOut = useSignOut();
 
   // Until the groups are known, there is no group to load: their own state shows instead.
   const getState = (): ScreenState<GroupContent, GroupError> => {
@@ -145,7 +143,6 @@ export const useGroupViewModel = (selectedGroupId?: string): GroupViewModel => {
     isLeaving: isLeaveOfGroup && leave.isPending,
     removingMemberId,
     isRefreshing,
-    isSigningOut: signOut.isPending,
     onRefresh: handleRefresh,
     onShare: handleShare,
     onRenew: handleRenew,
@@ -153,6 +150,5 @@ export const useGroupViewModel = (selectedGroupId?: string): GroupViewModel => {
     onCancelLeave: () => setChoosingGroupId(null),
     onLeave: handleLeave,
     onRemoveMember: handleRemoveMember,
-    onSignOut: () => signOut.mutate(),
   };
 };

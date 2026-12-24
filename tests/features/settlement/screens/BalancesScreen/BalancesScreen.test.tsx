@@ -8,11 +8,13 @@ import { createAccountStateWrapper } from '../../../../utils/fakeServices';
 import {
   aClosedMonth,
   anOpenMonth,
+  aParty,
   aTransfer,
   LEA,
   ME,
 } from '../../../../utils/settlementFixtures';
 import { BalancesScreen } from '@/features/settlement/screens/BalancesScreen';
+import { FR } from '@/locales';
 import type { TabParamList } from '@/navigation/types';
 import { toGroupId, TransferStatus } from '@taftafgo/domain/types';
 
@@ -37,14 +39,28 @@ const BalancesTab = () => (
   </NavigationContainer>
 );
 
-/** The screen with the payment of Léa to check. */
-const renderDeclaredPayment = async () => {
+/** What the user owes to someone whose account is deleted. */
+const OWED_TO_FORMER_MEMBER = aTransfer('transfer-1', {
+  debtor: ME,
+  creditor: aParty('gone', null),
+  status: TransferStatus.TO_PAY,
+});
+/** What someone whose account is deleted owes to the user. */
+const OWED_BY_FORMER_MEMBER = aTransfer('transfer-1', {
+  debtor: aParty('gone', null),
+  creditor: ME,
+  status: TransferStatus.TO_PAY,
+});
+
+/** The screen with a single transfer, the declared payment of Léa unless told otherwise. */
+const renderPayment = async (transfer = DECLARED) => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   const { settlementService, wrapper } = createAccountStateWrapper();
   settlementService.listOpenMonths.mockReturnValue(okAsync([anOpenMonth()]));
   settlementService.listClosedMonths.mockReturnValue(
-    okAsync([aClosedMonth({ transfers: [DECLARED] })]),
+    okAsync([aClosedMonth({ transfers: [transfer] })]),
   );
+  settlementService.declarePayment.mockReturnValue(okAsync(undefined));
   settlementService.confirmPayment.mockReturnValue(okAsync(undefined));
   settlementService.refusePayment.mockReturnValue(okAsync(undefined));
   await render(<BalancesTab />, { wrapper });
@@ -59,7 +75,7 @@ describe('BalancesScreen', () => {
   });
 
   it('confirms a payment only once the user validates', async () => {
-    const { alert, settlementService } = await renderDeclaredPayment();
+    const { alert, settlementService } = await renderPayment();
 
     await fireEvent.press(screen.getByTestId('balances.transfer_transfer-1.confirm_button'));
     expect(settlementService.confirmPayment).not.toHaveBeenCalled();
@@ -72,7 +88,7 @@ describe('BalancesScreen', () => {
   });
 
   it('confirms nothing when the user changes their mind', async () => {
-    const { alert, settlementService } = await renderDeclaredPayment();
+    const { alert, settlementService } = await renderPayment();
 
     await fireEvent.press(screen.getByTestId('balances.transfer_transfer-1.confirm_button'));
     const buttons = alert.mock.calls[0]?.[2] ?? [];
@@ -85,12 +101,57 @@ describe('BalancesScreen', () => {
   });
 
   it('refuses a payment at once, since it can be declared again', async () => {
-    const { alert, settlementService } = await renderDeclaredPayment();
+    const { alert, settlementService } = await renderPayment();
 
     await fireEvent.press(screen.getByTestId('balances.transfer_transfer-1.refuse_button'));
 
     await waitFor(() => expect(settlementService.refusePayment).toHaveBeenCalledWith(DECLARED.id));
     expect(alert).not.toHaveBeenCalled();
+  });
+
+  it('closes what is owed to a deleted account only once the user validates', async () => {
+    const { alert, settlementService } = await renderPayment(OWED_TO_FORMER_MEMBER);
+
+    await fireEvent.press(screen.getByTestId('balances.transfer_transfer-1.declare_button'));
+    expect(settlementService.declarePayment).not.toHaveBeenCalled();
+    const [title, text, buttons = []] = alert.mock.calls[0] ?? [];
+    await act(async () => {
+      buttons.find((button) => button.style !== 'cancel')?.onPress?.();
+    });
+
+    expect([title, text]).toEqual([FR.balances.closeTitle, FR.balances.closeText]);
+    await waitFor(() =>
+      expect(settlementService.declarePayment).toHaveBeenCalledWith(OWED_TO_FORMER_MEMBER.id),
+    );
+  });
+
+  it('closes what a deleted account owes without claiming that the money came', async () => {
+    const { alert, settlementService } = await renderPayment(OWED_BY_FORMER_MEMBER);
+
+    await fireEvent.press(screen.getByTestId('balances.transfer_transfer-1.confirm_button'));
+    expect(settlementService.confirmPayment).not.toHaveBeenCalled();
+    const [title, text, buttons = []] = alert.mock.calls[0] ?? [];
+    await act(async () => {
+      buttons.find((button) => button.style !== 'cancel')?.onPress?.();
+    });
+
+    expect([title, text]).toEqual([FR.balances.closeTitle, FR.balances.closeText]);
+    await waitFor(() =>
+      expect(settlementService.confirmPayment).toHaveBeenCalledWith(OWED_BY_FORMER_MEMBER.id),
+    );
+  });
+
+  it('keeps the transfer open when the user changes their mind about closing it', async () => {
+    const { alert, settlementService } = await renderPayment(OWED_BY_FORMER_MEMBER);
+
+    await fireEvent.press(screen.getByTestId('balances.transfer_transfer-1.confirm_button'));
+    const buttons = alert.mock.calls[0]?.[2] ?? [];
+    await act(async () => {
+      buttons.find((button) => button.style === 'cancel')?.onPress?.();
+    });
+
+    expect(buttons).toHaveLength(2);
+    expect(settlementService.confirmPayment).not.toHaveBeenCalled();
   });
 
   it('shows the balances of the group the user picks', async () => {

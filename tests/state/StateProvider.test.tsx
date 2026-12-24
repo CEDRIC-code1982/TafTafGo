@@ -8,7 +8,11 @@ import {
   createTestQueryClient,
 } from '../utils/fakeServices';
 import type { StorageService } from '@/services/serviceContainer';
-import { createQueryPersister, QUERY_CACHE_BUSTER } from '@/state/persistence/queryPersister';
+import {
+  createQueryPersister,
+  NOT_PERSISTED_META,
+  QUERY_CACHE_BUSTER,
+} from '@/state/persistence/queryPersister';
 import { StateProvider, useServices } from '@/state/StateProvider';
 
 const GREETING_KEY = ['greeting'];
@@ -70,6 +74,29 @@ describe('StateProvider', () => {
 
     await waitFor(() => expect(result.current.status).toBe('error'));
     expect(result.current.data).toBeUndefined();
+  });
+
+  it('never writes to the device a query that opts out of the cache', async () => {
+    const storage = createMemoryStorage();
+    await renderHook(
+      () => [
+        useQuery({ queryKey: ['kept'], queryFn: () => 'kept data' }),
+        useQuery({
+          queryKey: ['private'],
+          queryFn: () => 'private data',
+          meta: NOT_PERSISTED_META,
+        }),
+      ],
+      { wrapper: createWrapper(storage) },
+    );
+
+    // The persister writes at most once a second.
+    await waitFor(
+      () => expect(storage.readString('tanstack-query')._unsafeUnwrap()).toContain('kept data'),
+      { timeout: 3000 },
+    );
+
+    expect(storage.readString('tanstack-query')._unsafeUnwrap()).not.toContain('private data');
   });
 
   it('gives the services to the hooks of the state layer', async () => {

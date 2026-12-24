@@ -17,7 +17,9 @@ const PREVIEW_SKELETON_HEIGHT = 180;
 
 interface JoinGroupViewProps extends JoinGroupViewModel {
   onCreateGroup: () => void;
-  /** Closes the modal that joins another group; the user already has one, so no signing out. */
+  /** Opens the account; left out in the modal, whose user reaches it from their group. */
+  onOpenAccount?: () => void;
+  /** Closes the modal that joins another group. */
   onClose?: () => void;
 }
 
@@ -73,13 +75,12 @@ export const JoinGroupView = (props: JoinGroupViewProps) => {
         />
         <Text style={styles.createHelp}>{FR.joinGroup.createHelp}</Text>
       </View>
-      {!isOtherGroup && (
+      {props.onOpenAccount !== undefined && (
         <View style={styles.footerContainer}>
           <Button
-            isLoading={props.isSigningOut}
-            label={FR.account.signOut}
-            onPress={props.onSignOut}
-            testID={`${SCOPE}.sign_out_button`}
+            label={FR.account.open}
+            onPress={props.onOpenAccount}
+            testID={`${SCOPE}.my_account_button`}
             variant={ButtonVariant.TEXT}
           />
         </View>

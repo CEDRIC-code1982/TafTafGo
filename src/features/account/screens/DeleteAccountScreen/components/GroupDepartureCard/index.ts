@@ -1,0 +1,1 @@
+export { GroupDepartureCard } from './GroupDepartureCard';

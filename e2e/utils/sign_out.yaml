@@ -10,10 +10,16 @@ appId: com.cedricpineau.taftafgo
     timeout: 15000
 - scrollUntilVisible:
     element:
-      id: 'group\.sign_out_button'
+      id: 'group\.my_account_button'
     direction: DOWN
 - tapOn:
-    id: 'group\.sign_out_button'
+    id: 'group\.my_account_button'
+- extendedWaitUntil:
+    visible:
+      id: 'my_account\.screen'
+    timeout: 15000
+- tapOn:
+    id: 'my_account\.sign_out_button'
 - extendedWaitUntil:
     visible:
       id: 'sign_in\.screen'

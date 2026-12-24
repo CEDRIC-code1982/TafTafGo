@@ -57,6 +57,7 @@ export const GroupScreen = (props: GroupScreenProps) => {
       {...viewModel}
       onAskLeave={handleAskLeave}
       onAskRemove={handleAskRemove}
+      onOpenAccount={() => props.navigation.navigate('Account')}
       onOpenOtherGroup={() => props.navigation.navigate('OtherGroup')}
       onReplace={handleReplace}
       onSelectGroup={(groupId) => props.navigation.setParams({ groupId })}
