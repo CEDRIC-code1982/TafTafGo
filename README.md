@@ -145,7 +145,14 @@ Aucun secret n'est versionné ni embarqué dans l'app.
 | `SUPABASE_PROJECT_REF`                                             | GitHub, environnement `production`, variable  | `release.yml`  |
 | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | EAS, environnements `preview` et `production` | build de l'app |
 
-La clé privée `age` reste hors de GitHub. Pour restaurer une sauvegarde :
+La clé `age` doit être une clé classique (`age1…`) : depuis sa version 1.4, `age-keygen` crée par défaut une clé post-quantique (`age1pq1…`), que la version d'`age` installée par `backup.yml` ne sait pas utiliser.
+
+```bash
+age-keygen -pq=false -o ~/chemin/vers/cle.txt   # la clé privée
+age-keygen -y ~/chemin/vers/cle.txt             # la clé publique, pour BACKUP_AGE_RECIPIENT
+```
+
+La clé privée reste hors de GitHub, avec une copie dans un gestionnaire de mots de passe : sans elle, les sauvegardes sont illisibles. Pour restaurer une sauvegarde :
 
 ```bash
 age -d -i ~/chemin/vers/cle.txt backup.tar.gz.age | tar -xz   # roles.sql, schema.sql, data.sql

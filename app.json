@@ -49,6 +49,12 @@
         }
       ],
       "expo-asset"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "9dc87dcc-ed3a-434a-a2c9-1ad948128d40"
+      }
+    },
+    "owner": "cedric1982"
   }
 }
