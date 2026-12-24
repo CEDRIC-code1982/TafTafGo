@@ -1,5 +1,5 @@
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
-import { defaultShouldDehydrateQuery, type Query } from '@tanstack/react-query';
+import type { Query } from '@tanstack/react-query';
 import type { Persister } from '@tanstack/react-query-persist-client';
 
 import type { StorageService } from '../../services/serviceContainer';
@@ -21,9 +21,14 @@ const QUERY_CACHE_KEY = 'tanstack-query';
 /** `meta` of a query whose data must never be written to the device. */
 export const NOT_PERSISTED_META = { isPersisted: false } as const;
 
-/** Queries written to the device: those with data, except the ones that opt out. */
+/**
+ * Queries written to the device: those with data, except the ones that opt out. A query whose
+ * last refresh failed still has the data loaded before it, and must stay: TanStack Query drops
+ * it by default, so that a launch without network would erase the cache of the next one, and the
+ * session with it.
+ */
 export const isQueryPersisted = (query: Query): boolean => {
-  return query.meta?.isPersisted !== false && defaultShouldDehydrateQuery(query);
+  return query.meta?.isPersisted !== false && query.state.data !== undefined;
 };
 
 /**

@@ -50,6 +50,19 @@ const createWrapper = (storage: StorageService) => {
 const useOfflineGreeting = () =>
   useQuery({ queryKey: GREETING_KEY, queryFn: () => Promise.reject(new Error('offline')) });
 
+/** Opens the app without network, waits until the failure is written to the store, closes it. */
+const runOfflineLaunch = async (storage: StorageService) => {
+  const cacheBefore = storage.readString('tanstack-query')._unsafeUnwrap();
+  const launch = await renderHook(() => useOfflineGreeting(), { wrapper: createWrapper(storage) });
+  await waitFor(() => expect(launch.result.current.status).toBe('error'));
+  // The persister writes at most once a second.
+  await waitFor(
+    () => expect(storage.readString('tanstack-query')._unsafeUnwrap()).not.toBe(cacheBefore),
+    { timeout: 3000 },
+  );
+  await launch.unmount();
+};
+
 describe('StateProvider', () => {
   it('shows the cache of the last run, with its date, when the network fails', async () => {
     const storage = createMemoryStorage();
@@ -74,6 +87,33 @@ describe('StateProvider', () => {
 
     await waitFor(() => expect(result.current.status).toBe('error'));
     expect(result.current.data).toBeUndefined();
+  });
+
+  it('still shows the cache at a second launch in a row without network', async () => {
+    const storage = createMemoryStorage();
+    await persistGreeting(storage, QUERY_CACHE_BUSTER);
+    await runOfflineLaunch(storage);
+
+    const { result } = await renderHook(() => useOfflineGreeting(), {
+      wrapper: createWrapper(storage),
+    });
+
+    await waitFor(() => expect(result.current.data).toBe('hello'));
+    expect(result.current.dataUpdatedAt).toBe(TWO_DAYS_AGO_MS);
+  });
+
+  it('refreshes the cache once the network is back, after a launch without it', async () => {
+    const storage = createMemoryStorage();
+    await persistGreeting(storage, QUERY_CACHE_BUSTER);
+    await runOfflineLaunch(storage);
+
+    const { result } = await renderHook(
+      () => useQuery({ queryKey: GREETING_KEY, queryFn: () => 'hello again' }),
+      { wrapper: createWrapper(storage) },
+    );
+
+    await waitFor(() => expect(result.current.data).toBe('hello again'));
+    expect(result.current.status).toBe('success');
   });
 
   it('never writes to the device a query that opts out of the cache', async () => {
