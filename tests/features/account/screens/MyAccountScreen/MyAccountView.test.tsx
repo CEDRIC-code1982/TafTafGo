@@ -11,6 +11,7 @@ const renderView = async (overrides: Partial<MyAccountViewProps> = {}) => {
     isSigningOut: false,
     error: null,
     onSignOut: jest.fn(),
+    onOpenPrivacyPolicy: jest.fn(),
     onClose: jest.fn(),
     onOpenDeleteAccount: jest.fn(),
     ...overrides,
@@ -34,6 +35,14 @@ describe('MyAccountView', () => {
     await fireEvent.press(screen.getByTestId('my_account.sign_out_button'));
 
     expect(props.onSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the privacy policy', async () => {
+    const props = await renderView();
+
+    await fireEvent.press(screen.getByTestId('my_account.privacy_button'));
+
+    expect(props.onOpenPrivacyPolicy).toHaveBeenCalledTimes(1);
   });
 
   it('opens the deletion', async () => {

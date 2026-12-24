@@ -16,7 +16,10 @@ type MyAccountViewProps = MyAccountViewModel & {
   onOpenDeleteAccount: () => void;
 };
 
-/** « Mon compte »: the address used to sign in, signing out, and the way to delete the account. */
+/**
+ * « Mon compte »: the address used to sign in, signing out, the privacy policy, and the way to
+ * delete the account.
+ */
 export const MyAccountView = (props: MyAccountViewProps) => {
   const theme = useTheme();
   const styles = getStyles(theme);
@@ -41,6 +44,12 @@ export const MyAccountView = (props: MyAccountViewProps) => {
           onPress={props.onSignOut}
           testID={`${SCOPE}.sign_out_button`}
           variant={ButtonVariant.OUTLINE}
+        />
+        <Button
+          label={FR.privacy.open}
+          onPress={props.onOpenPrivacyPolicy}
+          testID={`${SCOPE}.privacy_button`}
+          variant={ButtonVariant.TEXT}
         />
         <View style={styles.deleteContainer}>
           <Button
