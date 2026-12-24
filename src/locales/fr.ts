@@ -310,6 +310,9 @@ export const FR = {
   tabs: {
     today: 'Jour J',
     week: 'Ma semaine',
+    balances: 'Soldes',
+    balancesToHandle: (count: number) =>
+      `Soldes, ${pluralize(count, 'paiement à traiter', 'paiements à traiter')}`,
     group: 'Groupe',
   },
   dayStatus: {
@@ -367,6 +370,50 @@ export const FR = {
     submit: 'Enregistrer ma semaine type',
     offline: 'Pas de réseau : réessaie une fois connecté.',
     unexpected: 'Ta semaine type n’a pas été enregistrée. Réessaie dans un instant.',
+  },
+  balances: {
+    title: 'Soldes',
+    groupToHandle: (name: string, count: number) => `${name} · ${count}`,
+    currentMonth: (month: string) => `${month} · en cours`,
+    monthToClose: (month: string) => `${month} · bientôt clôturé`,
+    owes: 'Si on clôturait aujourd’hui, tu devrais',
+    isOwed: 'Si on clôturait aujourd’hui, on te devrait',
+    even: 'Si on clôturait aujourd’hui, tu serais à l’équilibre',
+    noTrip: 'Aucun trajet validé',
+    tripCount: (count: number) => pluralize(count, 'trajet', 'trajets'),
+    frozenOn: (trips: string, day: string) => `${trips} · montants figés à la clôture du ${day}`,
+    frozenSoon: (trips: string) => `${trips} · montants figés à la clôture`,
+    toValidate: (count: number) =>
+      count > 1
+        ? `${count} trajets restent à valider : ils ne comptent pas encore.`
+        : `${count} trajet reste à valider : il ne compte pas encore.`,
+    toSettle: (month: string) => `À régler · ${month}`,
+    settled: (month: string) => `Réglé · ${month}`,
+    settledCount: (count: number, total: number) =>
+      `${count} sur ${total} ${count > 1 ? 'réglés' : 'réglé'}`,
+    nothingToSettle: 'Personne ne devait rien à personne.',
+    transferLabel: (debtor: string, creditor: string, amount: string) =>
+      `De ${debtor} à ${creditor} : ${amount}`,
+    toPay: 'À payer',
+    notPaidYet: 'Pas encore payé',
+    waitingForCreditor: (creditor: string) => `Payé · ${creditor} doit encore confirmer`,
+    declaredToMe: (debtor: string) => `${debtor} dit t’avoir payé`,
+    checkAccount:
+      'Vérifie ton compte ou ton appli de paiement. Une fois confirmé, ce remboursement est clos pour vous deux.',
+    confirmed: 'Réglé et confirmé',
+    declare: 'J’ai payé',
+    cancel: 'Finalement, je n’ai pas payé',
+    confirm: 'Je confirme l’avoir reçu',
+    refuse: 'Je n’ai rien reçu',
+    confirmTitle: 'Confirmer la réception ?',
+    confirmText: (debtor: string, amount: string) =>
+      `${debtor} t’a bien versé ${amount} ? Une fois confirmé, ce remboursement est clos et ne peut plus être modifié.`,
+    confirmCancel: 'Annuler',
+    confirmValidate: 'Confirmer',
+    alreadyConfirmed: 'Ce remboursement est déjà confirmé.',
+    notFound: 'Ce remboursement n’existe plus.',
+    offline: 'Pas de réseau : réessaie une fois connecté.',
+    unexpected: 'Ça n’a pas marché. Réessaie dans un instant.',
   },
   group: {
     title: 'Groupe',

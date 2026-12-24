@@ -1,0 +1,1 @@
+export { ClosedMonthSection } from './ClosedMonthSection';

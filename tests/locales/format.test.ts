@@ -1,12 +1,16 @@
 import { aLocalDate } from '../utils/fakeServices';
+import { aMonth } from '../utils/settlementFixtures';
 import { aMoney } from '../utils/tripFixtures';
 import {
+  formatClosingDay,
   formatDate,
   formatDayLabel,
   formatDayNumber,
   formatDayRange,
   formatInvitationCode,
   formatMoney,
+  formatMonth,
+  formatMonthLabel,
   formatNames,
   formatTime,
 } from '@/locales';
@@ -24,6 +28,25 @@ describe('formatMoney', () => {
 
   it('groups the thousands of euros', () => {
     expect(formatMoney(aMoney(123456))).toBe('1\u202f234,56\u00a0€');
+  });
+});
+
+describe('formatMonth and formatMonthLabel', () => {
+  it('writes the month in full, with a capital only for a label', () => {
+    expect(formatMonth(aMonth('2026-12-18'))).toBe('décembre');
+    expect(formatMonthLabel(aMonth('2026-12-18'))).toBe('Décembre');
+    expect(formatMonth(aMonth('2027-01-01'))).toBe('janvier');
+    expect(formatMonthLabel(aMonth('2027-01-01'))).toBe('Janvier');
+  });
+});
+
+describe('formatClosingDay', () => {
+  it('is the first day of the next month', () => {
+    expect(formatClosingDay(aMonth('2027-01-15'))).toBe('1er février');
+  });
+
+  it('goes over to the next year after December', () => {
+    expect(formatClosingDay(aMonth('2026-12-31'))).toBe('1er janvier');
   });
 });
 

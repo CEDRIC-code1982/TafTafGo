@@ -7,7 +7,9 @@ import {
   createAuthStateWrapper,
 } from '../utils/fakeServices';
 import { aGroupDetails } from '../utils/groupFixtures';
+import { aClosedMonth, aTransfer } from '../utils/settlementFixtures';
 import { aMoney } from '../utils/tripFixtures';
+import { FR } from '@/locales';
 import { RootNavigation } from '@/navigation';
 import {
   DayStatus,
@@ -160,6 +162,32 @@ describe('RootNavigation', () => {
     await fireEvent.press(screen.getByTestId('tabs.today_tab'));
 
     expect(await screen.findByTestId('today.screen')).toBeTruthy();
+  });
+
+  it('shows the balances from their tab', async () => {
+    const { groupService, wrapper } = createAccountStateWrapper();
+    groupService.listMyGroups.mockReturnValue(okAsync(MY_GROUPS));
+    await render(<RootNavigation />, { wrapper });
+
+    await fireEvent.press(await screen.findByTestId('tabs.balances_tab'));
+
+    expect(await screen.findByTestId('balances.screen')).toBeTruthy();
+    expect(screen.queryByTestId('today.screen')).toBeNull();
+  });
+
+  it('counts the payments to handle on the tab of the balances', async () => {
+    const { groupService, settlementService, wrapper } = createAccountStateWrapper();
+    groupService.listMyGroups.mockReturnValue(okAsync(MY_GROUPS));
+    settlementService.listClosedMonths.mockReturnValue(
+      okAsync([aClosedMonth({ transfers: [aTransfer('transfer-1')] })]),
+    );
+    await render(<RootNavigation />, { wrapper });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('tabs.balances_tab').props.accessibilityLabel).toBe(
+        FR.tabs.balancesToHandle(1),
+      );
+    });
   });
 
   it('shows another group once it is joined', async () => {
