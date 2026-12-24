@@ -54,3 +54,6 @@ supabase/.branches/
 
 # Personal editor workspace
 TafTafGo.code-workspace
+
+# Local code index (its socket file breaks the EAS upload)
+.codegraph
