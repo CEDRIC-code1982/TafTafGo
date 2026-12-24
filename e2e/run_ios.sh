@@ -56,9 +56,14 @@ if [[ -z "$DEVICE" ]]; then
   DEVICE="$BOOTED"
 fi
 
-docker exec -i "$DB_CONTAINER" \
-  psql -U postgres --no-psqlrc --quiet -v ON_ERROR_STOP=1 < e2e/utils/reset_test_data.sql ||
+run_sql() {
+  docker exec -i "$DB_CONTAINER" psql -U postgres --no-psqlrc --quiet -v ON_ERROR_STOP=1 < "$1"
+}
+
+run_sql e2e/utils/reset_test_data.sql ||
   fail 'Remise à zéro impossible : Supabase local est-il démarré et à jour ?'
+run_sql e2e/utils/load_test_data.sql ||
+  fail 'Chargement des données de test impossible : la base locale est-elle à jour ?'
 
 xcrun simctl install "$DEVICE" "$APP_PATH"
 maestro --device "$DEVICE" test "${2:-e2e}"
