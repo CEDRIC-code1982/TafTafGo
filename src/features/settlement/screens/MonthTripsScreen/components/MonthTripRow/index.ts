@@ -1,0 +1,1 @@
+export { MonthTripRow } from './MonthTripRow';

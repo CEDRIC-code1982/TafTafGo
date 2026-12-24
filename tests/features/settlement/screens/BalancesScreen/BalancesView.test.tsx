@@ -24,10 +24,24 @@ const aViewModel = (overrides: Partial<BalancesViewProps> = {}): BalancesViewPro
   onRefresh: jest.fn(),
   onSelectGroup: jest.fn(),
   onAnswer: jest.fn(),
+  onOpenTrips: jest.fn(),
   ...overrides,
 });
 
 describe('BalancesView', () => {
+  it('tells which month the user wants the trips of', async () => {
+    const onOpenTrips = jest.fn();
+    await render(<BalancesView {...aViewModel({ onOpenTrips })} />);
+
+    await fireEvent.press(screen.getByTestId('balances.month_2026-12.trips_button'));
+    await fireEvent.press(screen.getByTestId('balances.closed_month_2026-11.trips_button'));
+
+    expect(onOpenTrips.mock.calls).toEqual([
+      [anOpenMonth().groupId, anOpenMonth().month],
+      [aClosedMonth().groupId, aClosedMonth().month],
+    ]);
+  });
+
   it('shows placeholders while the balances load', async () => {
     await render(<BalancesView {...aViewModel({ state: { status: ScreenStatus.LOADING } })} />);
 

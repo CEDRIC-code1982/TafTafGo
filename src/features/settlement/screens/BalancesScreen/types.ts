@@ -2,7 +2,7 @@ import type { ButtonVariant } from '../../../../components/Button';
 import type { GroupOption } from '../../../../components/GroupPicker';
 import type { PaymentAction, PaymentUpdate } from '../../../../state';
 import type { ScreenState } from '../../../../types/screenState';
-import type { SettlementError, TransferId } from '@taftafgo/domain/types';
+import type { GroupId, LocalMonth, SettlementError, TransferId } from '@taftafgo/domain/types';
 
 /** How far a transfer is, for the colour of its status. */
 export const TransferTone = {
@@ -17,7 +17,8 @@ export type TransferTone = (typeof TransferTone)[keyof typeof TransferTone];
 /** A month not closed yet, ready to display. */
 export interface OpenMonthItem {
   /** The month itself, « 2026-12 »: a group has it only once. */
-  id: string;
+  id: LocalMonth;
+  groupId: GroupId;
   /** « Décembre · en cours ». */
   title: string;
   /** « Si on clôturait aujourd’hui, tu devrais ». */
@@ -27,6 +28,8 @@ export interface OpenMonthItem {
   details: string;
   /** The trips which do not count yet, null when every past trip is validated. */
   pendingTrips: string | null;
+  /** « Voir mes trajets de décembre », null when there is none to see. */
+  tripsLabel: string | null;
 }
 
 /** What the user can say about a transfer, as a button. */
@@ -64,12 +67,15 @@ export interface TransferItem {
 /** A closed month and its transfers, ready to display. */
 export interface ClosedMonthItem {
   /** The month itself, « 2026-11 »: a group has it only once. */
-  id: string;
+  id: LocalMonth;
+  groupId: GroupId;
   /** « À régler · novembre », « Réglé · novembre » once everything is confirmed. */
   title: string;
   /** « 1 sur 3 réglé », null when the month had no transfer. */
   progress: string | null;
   transfers: TransferItem[];
+  /** « Voir mes trajets de novembre ». */
+  tripsLabel: string;
 }
 
 /** What the screen of the balances shows once loaded, ready to display. */

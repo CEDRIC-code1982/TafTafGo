@@ -44,6 +44,8 @@ describe('toBalancesContent', () => {
     it('tells what the user would owe if the current month closed today', () => {
       expect(toOpenMonthItem({})).toEqual({
         id: '2026-12',
+        groupId: anOpenMonth().groupId,
+        tripsLabel: FR.balances.seeTrips('de décembre'),
         title: FR.balances.currentMonth('Décembre'),
         intro: FR.balances.owes,
         amount: '5,34\u00a0€',
@@ -68,6 +70,7 @@ describe('toBalancesContent', () => {
         intro: FR.balances.even,
         amount: '0,00\u00a0€',
         details: FR.balances.frozenOn(FR.balances.noTrip, '1er janvier'),
+        tripsLabel: null,
       });
     });
 
@@ -115,9 +118,11 @@ describe('toBalancesContent', () => {
 
       expect(content.closedMonths[0]).toEqual({
         id: '2026-11',
+        groupId: aClosedMonth().groupId,
         title: 'Novembre',
         progress: null,
         transfers: [],
+        tripsLabel: FR.balances.seeTrips('de novembre'),
       });
     });
   });

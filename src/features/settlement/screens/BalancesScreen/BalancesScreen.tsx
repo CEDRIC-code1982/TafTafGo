@@ -1,14 +1,19 @@
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { CompositeScreenProps } from '@react-navigation/native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Alert } from 'react-native';
 
 import { BalancesView } from './BalancesView';
 import { useBalancesViewModel } from './hooks/useBalancesViewModel';
 import type { TransferItem } from './types';
 import { FR } from '../../../../locales';
-import type { TabParamList } from '../../../../navigation/types';
+import type { RootStackParamList, TabParamList } from '../../../../navigation/types';
 import { PaymentAction } from '../../../../state';
 
-type BalancesScreenProps = BottomTabScreenProps<TabParamList, 'Balances'>;
+type BalancesScreenProps = CompositeScreenProps<
+  BottomTabScreenProps<TabParamList, 'Balances'>,
+  NativeStackScreenProps<RootStackParamList>
+>;
 
 /** The « Soldes » tab: where the user stands this month, and who pays whom for the closed ones. */
 export const BalancesScreen = (props: BalancesScreenProps) => {
@@ -39,6 +44,7 @@ export const BalancesScreen = (props: BalancesScreenProps) => {
       groups={viewModel.groups}
       isRefreshing={viewModel.isRefreshing}
       onAnswer={handleAnswer}
+      onOpenTrips={(groupId, month) => props.navigation.navigate('MonthTrips', { groupId, month })}
       onRefresh={viewModel.onRefresh}
       onSelectGroup={(groupId) => props.navigation.setParams({ groupId })}
       state={viewModel.state}

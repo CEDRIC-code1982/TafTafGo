@@ -2,6 +2,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { ok, okAsync } from 'neverthrow';
 import type { ReactNode } from 'react';
 
+import { aMonthTrips } from './settlementFixtures';
 import type { ServiceContainer, StorageService } from '@/services/serviceContainer';
 import { StateProvider } from '@/state';
 import {
@@ -113,6 +114,10 @@ export const createFakeSettlementService = (): jest.Mocked<SettlementService> =>
   listClosedMonths: jest.fn<
     ReturnType<SettlementService['listClosedMonths']>,
     Parameters<SettlementService['listClosedMonths']>
+  >(),
+  getMonthTrips: jest.fn<
+    ReturnType<SettlementService['getMonthTrips']>,
+    Parameters<SettlementService['getMonthTrips']>
   >(),
   declarePayment: jest.fn<
     ReturnType<SettlementService['declarePayment']>,
@@ -259,6 +264,7 @@ export const createAccountStateWrapper = (today = '2026-12-18') => {
   const settlementService = createFakeSettlementService();
   settlementService.listOpenMonths.mockReturnValue(okAsync([]));
   settlementService.listClosedMonths.mockReturnValue(okAsync([]));
+  settlementService.getMonthTrips.mockReturnValue(okAsync(aMonthTrips()));
   const tripService = createFakeTripService();
   tripService.listTrips.mockReturnValue(okAsync([]));
   const weekService = createFakeWeekService();

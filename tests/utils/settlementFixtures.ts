@@ -6,9 +6,12 @@ import {
   toLocalDate,
   toMemberId,
   toTransferId,
+  toTripId,
   TransferStatus,
   type ClosedMonth,
   type LocalMonth,
+  type MonthTrip,
+  type MonthTrips,
   type OpenMonth,
   type Transfer,
   type TransferParty,
@@ -57,5 +60,33 @@ export const anOpenMonth = (overrides: Partial<OpenMonth> = {}): OpenMonth => ({
   balance: { direction: BalanceDirection.OWES, amountCents: aMoney(534) },
   tripCount: 2,
   toValidateCount: 0,
+  ...overrides,
+});
+
+/** A trip at 8.00 EUR for three in Karim's car, where the user owes 2.67 EUR. */
+export const aMonthTrip = (id: string, overrides: Partial<MonthTrip> = {}): MonthTrip => ({
+  tripId: toTripId(id)._unsafeUnwrap(),
+  date: toLocalDate('2026-12-17')._unsafeUnwrap(),
+  isDriver: false,
+  driverFirstName: 'Karim',
+  passengerFirstNames: ['Cédric', 'Léa'],
+  priceCents: aMoney(800),
+  participantCount: 3,
+  balance: { direction: BalanceDirection.OWES, amountCents: aMoney(267) },
+  concernedMonth: null,
+  ...overrides,
+});
+
+/** The two trips behind the balance of anOpenMonth, which a test overrides field by field. */
+export const aMonthTrips = (overrides: Partial<MonthTrips> = {}): MonthTrips => ({
+  balance: { direction: BalanceDirection.OWES, amountCents: aMoney(534) },
+  passengerCents: aMoney(534),
+  passengerTripCount: 2,
+  driverCents: aMoney(0),
+  driverTripCount: 0,
+  trips: [
+    aMonthTrip('trip-2'),
+    aMonthTrip('trip-1', { date: toLocalDate('2026-12-16')._unsafeUnwrap() }),
+  ],
   ...overrides,
 });

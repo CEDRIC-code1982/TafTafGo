@@ -1,6 +1,13 @@
-import { Result } from 'neverthrow';
+import { ok, Result } from 'neverthrow';
 
-import type { ClosedMonthDto, OpenMonthDto, TransferDto, TransferPartyDto } from './apiSchemas';
+import type {
+  ClosedMonthDto,
+  MonthTripDto,
+  MonthTripsDto,
+  OpenMonthDto,
+  TransferDto,
+  TransferPartyDto,
+} from './apiSchemas';
 import {
   DomainErrorCode,
   monthOf,
@@ -10,8 +17,13 @@ import {
   toMoney,
   toMonthBalance,
   toTransferId,
+  toTripId,
   TransferStatus,
   type ClosedMonth,
+  type DomainError,
+  type LocalMonth,
+  type MonthTrip,
+  type MonthTrips,
   type OpenMonth,
   type SettlementError,
   type Transfer,
@@ -78,3 +90,50 @@ const toClosedMonth = (dto: ClosedMonthDto): Result<ClosedMonth, SettlementError
 /** An answer the domain cannot read is an unexpected error, never a partial list. */
 export const toClosedMonths = (dtos: ClosedMonthDto[]): Result<ClosedMonth[], SettlementError> =>
   Result.combine(dtos.map(toClosedMonth));
+
+const toConcernedMonth = (firstDay: string | null): Result<LocalMonth | null, DomainError> => {
+  if (firstDay === null) {
+    return ok(null);
+  }
+
+  return toMonth(firstDay);
+};
+
+const toMonthTrip = (dto: MonthTripDto): Result<MonthTrip, SettlementError> =>
+  Result.combine([
+    toTripId(dto.trip_id),
+    toLocalDate(dto.date),
+    toMoney(dto.price_cents),
+    toMonthBalance(dto.net_cents),
+    toConcernedMonth(dto.concerned_month),
+  ])
+    .map(([tripId, date, priceCents, balance, concernedMonth]) => ({
+      tripId,
+      date,
+      isDriver: dto.is_driver,
+      driverFirstName: dto.driver_first_name,
+      passengerFirstNames: dto.passenger_first_names,
+      priceCents,
+      participantCount: dto.participant_count,
+      balance,
+      concernedMonth,
+    }))
+    .mapErr(() => UNEXPECTED_ERROR);
+
+/** An answer the domain cannot read is an unexpected error, never a partial list. */
+export const toMonthTrips = (dto: MonthTripsDto): Result<MonthTrips, SettlementError> =>
+  Result.combine([
+    toMonthBalance(dto.net_cents),
+    toMoney(dto.passenger_cents),
+    toMoney(dto.driver_cents),
+    Result.combine(dto.trips.map(toMonthTrip)),
+  ])
+    .map(([balance, passengerCents, driverCents, trips]) => ({
+      balance,
+      passengerCents,
+      passengerTripCount: dto.passenger_trip_count,
+      driverCents,
+      driverTripCount: dto.driver_trip_count,
+      trips,
+    }))
+    .mapErr(() => UNEXPECTED_ERROR);
