@@ -1,0 +1,48 @@
+# After the departure, the driver marks a passenger as absent and validates the trip:
+# the card then offers to correct it instead.
+appId: com.cedricpineau.taftafgo
+name: Validate a trip
+tags:
+  - trip
+env:
+  TRIP_ID: e2e00000-0000-4000-8000-000000000301
+  ABOARD_ID: e2e00000-0000-4000-8000-000000000205
+  ABSENT_ID: e2e00000-0000-4000-8000-000000000206
+---
+- runFlow: ../utils/launch_cleared_app.yaml
+- runFlow:
+    file: ../utils/sign_in.yaml
+    env:
+      EMAIL: eden@e2e.test
+
+- extendedWaitUntil:
+    visible:
+      id: 'today\.trip_${TRIP_ID}\.validate_button'
+    timeout: 15000
+- assertVisible:
+    id: 'today\.trip_${TRIP_ID}\.passenger_${ABSENT_ID}'
+- tapOn:
+    id: 'today\.trip_${TRIP_ID}\.validate_button'
+
+- extendedWaitUntil:
+    visible:
+      id: 'validate_trip\.passenger_${ABSENT_ID}'
+    timeout: 15000
+- tapOn:
+    id: 'validate_trip\.passenger_${ABSENT_ID}'
+- scrollUntilVisible:
+    element:
+      id: 'validate_trip\.submit_button'
+    direction: DOWN
+- tapOn:
+    id: 'validate_trip\.submit_button'
+
+- extendedWaitUntil:
+    visible:
+      id: 'today\.trip_${TRIP_ID}\.correct_button'
+    timeout: 15000
+# The card only shows who rode.
+- assertVisible:
+    id: 'today\.trip_${TRIP_ID}\.passenger_${ABOARD_ID}'
+- assertNotVisible:
+    id: 'today\.trip_${TRIP_ID}\.passenger_${ABSENT_ID}'

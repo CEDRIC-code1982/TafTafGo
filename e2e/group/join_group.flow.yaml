@@ -1,0 +1,57 @@
+# A person who has no account signs in with an invitation code in hand, previews the
+# group, joins it, and finds the colleague who invited them among its members.
+appId: com.cedricpineau.taftafgo
+name: Join a group
+tags:
+  - group
+env:
+  INVITATION_CODE: E2ETEST2
+  ADMIN_ID: e2e00000-0000-4000-8000-000000000201
+---
+- runFlow: ../utils/launch_cleared_app.yaml
+- runFlow:
+    file: ../utils/sign_in.yaml
+    env:
+      EMAIL: maxime@e2e.test
+
+- extendedWaitUntil:
+    visible:
+      id: 'first_name\.screen'
+    timeout: 15000
+- tapOn:
+    id: 'first_name\.first_name_input'
+- inputText: Maxime
+- pressKey: Enter
+
+- extendedWaitUntil:
+    visible:
+      id: 'join_group\.screen'
+    timeout: 15000
+- tapOn:
+    id: 'join_group\.code_input'
+- inputText: ${INVITATION_CODE}
+
+# The preview comes on its own once the code is whole. Centred, its button is clear
+# of the keyboard, which Maestro does not see as covering it.
+- extendedWaitUntil:
+    visible:
+      id: 'join_group\.join_button'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: 'join_group\.join_button'
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: 'join_group\.join_button'
+
+- extendedWaitUntil:
+    visible:
+      id: 'today\.empty'
+    timeout: 15000
+- tapOn:
+    id: 'tabs\.group_tab'
+- extendedWaitUntil:
+    visible:
+      id: 'group\.member_${ADMIN_ID}'
+    timeout: 15000
