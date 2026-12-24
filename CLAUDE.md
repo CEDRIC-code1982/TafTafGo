@@ -6,7 +6,7 @@ Application mobile de covoiturage entre collègues. Projet personnel, développ�
 
 - Expo (SDK 58, React Native, TypeScript strict), builds EAS dans le cloud, aucun dossier `ios/` ni `android/` versionné.
 - TanStack Query pour l'état serveur, Zod pour valider ce qui entre, `neverthrow` pour les erreurs.
-- Supabase (plan gratuit) : Postgres, Auth, RLS par groupe, pg_cron + Edge Functions pour la clôture mensuelle et les relances.
+- Supabase (plan gratuit) : Postgres, Auth, RLS par groupe, pg_cron pour la clôture mensuelle, calculée en SQL dans une seule transaction (pas d'Edge Function).
 - Expo évolue vite : avant d'utiliser une API Expo, EAS ou React Native, lire la doc de la version installée (`https://docs.expo.dev/versions/v58.0.0/`) plutôt que de se fier à sa mémoire. Installer un paquet Expo avec `npx expo install`.
 
 ## Règles métier
@@ -17,7 +17,7 @@ Application mobile de covoiturage entre collègues. Projet personnel, développ�
 - Chaque passager paie sa part arrondie au centime supérieur et le conducteur absorbe l'écart (8,00 € à 3 : 2,67 € pour chaque passager, 2,66 € pour le conducteur). Seul `splitTripCost` (`packages/domain/src/trip/helper.ts`) divise un montant ; ESLint refuse toute autre division d'un montant.
 - Un trajet coûte de 1 € à 30 € et compte 9 participants au plus : ce plancher garantit au conducteur une part positive ou nulle.
 - Une PR qui touche au partage, aux montants ou à la clôture porte la ligne « Règle des centimes : vérifiée », suivie des tests qui la couvrent (modèle de PR).
-- La clôture mensuelle se fait **côté serveur** et calcule les virements minimaux avec une fonction pure testée ; le statut d'un virement passe de payé à confirmé.
+- La clôture mensuelle se fait **côté serveur**, en SQL, avec une fonction testée : le plus gros débiteur paie le plus gros créancier, donc toujours moins de virements que de personnes. Un virement passe d'à payer à déclaré payé, puis à confirmé.
 - Les montants qui comptent sont calculés par le serveur ; l'app ne fait qu'afficher ou prévisualiser.
 
 ## Architecture
