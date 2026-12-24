@@ -181,6 +181,8 @@ export const FR = {
     colleagueNotAddable: 'Un des collègues ajoutés ne faisait pas partie du groupe ce jour-là.',
     colleagueBusy:
       'Une des personnes cochées n’est pas disponible ce jour-là. Si elle est inscrite avec quelqu’un d’autre, c’est à ce conducteur de la marquer absente d’abord.',
+    colleagueLeft:
+      'Une des personnes de ce trajet a quitté le groupe, ses comptes réglés : ce changement n’est plus possible.',
     alreadyValidated: 'Ce trajet est déjà validé : corrige plutôt la liste.',
     offline: 'Pas de réseau : réessaie une fois connecté.',
     unexpected: 'Ça n’a pas marché. Réessaie dans un instant.',
@@ -443,6 +445,48 @@ export const FR = {
     me: 'Toi',
     admin: 'Admin',
     otherGroup: 'Rejoindre ou créer un autre groupe',
+    offline: 'Pas de réseau : réessaie une fois connecté.',
+    unexpected: 'Ça n’a pas marché. Réessaie dans un instant.',
+    leave: 'Quitter le groupe',
+    leaveTitle: 'Quitter le groupe ?',
+    leaveWarning: 'Tu ne verras plus ses trajets ni ses soldes.',
+    leaveWarningWithSuccessor: (name: string) =>
+      `${name} deviendra admin du groupe. Tu ne verras plus ses trajets ni ses soldes.`,
+    leaveWarningForLastMember:
+      'Il ne reste que toi : le groupe disparaîtra de l’app et son code ne marchera plus.',
+    leaveConfirm: 'Quitter',
+    leaveDismiss: 'Rester',
+    successorTitle: 'Qui te remplace ?',
+    successorHint: 'Le groupe a besoin d’un admin pour inviter et retirer des membres.',
+    nameSuccessor: (name: string) => `Choisir ${name} pour te remplacer`,
+    cancelLeave: 'Rester dans le groupe',
+    leaveTripUpcoming: 'Tu es dans un trajet à venir : quitte-le ou annule-le d’abord.',
+    leaveTripToValidate:
+      'Un de tes derniers trajets n’est pas encore validé. Son conducteur doit le valider ou l’annuler d’abord.',
+    leaveBalanceNotSettled:
+      'Ton solde du mois n’est pas à zéro : attends sa clôture, puis règle tes comptes avant de partir.',
+    leaveTransferPending:
+      'Un remboursement attend encore, à payer ou à recevoir : termine-le dans Soldes d’abord.',
+    leaveSuccessorRequired: 'Choisis d’abord qui te remplace.',
+    leaveSuccessorGone: 'Cette personne n’est plus dans le groupe : choisis quelqu’un d’autre.',
+    leaveNotAdmin: 'Tu n’es plus admin de ce groupe : tu peux partir sans choisir personne.',
+    leaveNotMember: 'Tu ne fais déjà plus partie de ce groupe.',
+    remove: 'Retirer',
+    removeMember: (name: string) => `Retirer ${name}`,
+    removeTitle: (name: string) => `Retirer ${name} du groupe ?`,
+    removeWarning: 'Cette personne ne verra plus les trajets ni les soldes du groupe.',
+    removeConfirm: 'Retirer',
+    removeDismiss: 'Garder',
+    removeTripUpcoming:
+      'Cette personne est dans un trajet à venir : elle doit d’abord le quitter ou l’annuler.',
+    removeTripToValidate:
+      'Un des derniers trajets de cette personne n’est pas encore validé. Son conducteur doit le valider ou l’annuler d’abord.',
+    removeBalanceNotSettled:
+      'Le solde du mois de cette personne n’est pas à zéro : attends la clôture et les remboursements.',
+    removeTransferPending:
+      'Cette personne a encore un remboursement en attente, à payer ou à recevoir.',
+    removeNotAdmin: 'Seul l’admin du groupe peut retirer quelqu’un.',
+    removeGone: 'Cette personne n’est déjà plus dans le groupe.',
   },
   startup: {
     configErrorTitle: 'Configuration invalide',

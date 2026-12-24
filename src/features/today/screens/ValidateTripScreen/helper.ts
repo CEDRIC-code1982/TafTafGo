@@ -228,6 +228,8 @@ export const toValidationErrorMessage = (error: TripError | null): string | null
       return FR.validateTrip.colleagueNotAddable;
     case TripErrorCode.PASSENGER_BUSY:
       return FR.validateTrip.colleagueBusy;
+    case TripErrorCode.PASSENGER_LEFT:
+      return FR.validateTrip.colleagueLeft;
     case TripErrorCode.TRIP_VALIDATED:
       return FR.validateTrip.alreadyValidated;
     case DomainErrorCode.OFFLINE:

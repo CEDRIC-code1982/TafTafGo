@@ -382,6 +382,7 @@ describe('tripRepository', () => {
       ['TOO_MANY_PARTICIPANTS', TripErrorCode.TOO_MANY_PARTICIPANTS],
       ['PASSENGER_NOT_ADDABLE', TripErrorCode.PASSENGER_NOT_ADDABLE],
       ['PASSENGER_BUSY', TripErrorCode.PASSENGER_BUSY],
+      ['PASSENGER_LEFT', TripErrorCode.PASSENGER_LEFT],
     ])('translates %s', async (message, code) => {
       const result = await createRepositoryRaising(message).validate(aTripId(), attendance);
 

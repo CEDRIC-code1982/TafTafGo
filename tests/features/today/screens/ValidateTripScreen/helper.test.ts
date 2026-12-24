@@ -301,6 +301,7 @@ describe('toValidationErrorMessage', () => {
     [TripErrorCode.TOO_MANY_PARTICIPANTS, FR.validateTrip.carFull],
     [TripErrorCode.PASSENGER_NOT_ADDABLE, FR.validateTrip.colleagueNotAddable],
     [TripErrorCode.PASSENGER_BUSY, FR.validateTrip.colleagueBusy],
+    [TripErrorCode.PASSENGER_LEFT, FR.validateTrip.colleagueLeft],
     [TripErrorCode.TRIP_VALIDATED, FR.validateTrip.alreadyValidated],
     [DomainErrorCode.OFFLINE, FR.validateTrip.offline],
     [DomainErrorCode.UNEXPECTED, FR.validateTrip.unexpected],

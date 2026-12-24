@@ -61,6 +61,8 @@ export const TripErrorCode = {
   VALIDATION_CHANGED: 'validationChanged',
   /** Someone the driver counts aboard already rides or drives another trip that day. */
   PASSENGER_BUSY: 'passengerBusy',
+  /** The correction changes what someone who left the group owes or is owed. */
+  PASSENGER_LEFT: 'passengerLeft',
   /** Someone the driver adds is not in the group, or was not yet on the day of the trip. */
   PASSENGER_NOT_ADDABLE: 'passengerNotAddable',
 } as const;

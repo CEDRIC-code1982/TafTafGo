@@ -91,6 +91,14 @@ export const createFakeGroupService = (): jest.Mocked<GroupService> => ({
     ReturnType<GroupService['regenerateInvitation']>,
     Parameters<GroupService['regenerateInvitation']>
   >(),
+  leaveGroup: jest.fn<
+    ReturnType<GroupService['leaveGroup']>,
+    Parameters<GroupService['leaveGroup']>
+  >(),
+  removeMember: jest.fn<
+    ReturnType<GroupService['removeMember']>,
+    Parameters<GroupService['removeMember']>
+  >(),
 });
 
 /** A profile service whose every method is a mock without implementation. */

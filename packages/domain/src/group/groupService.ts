@@ -45,6 +45,12 @@ export const createGroupService = (params: GroupServiceParams): GroupService => 
   const regenerateInvitation: GroupService['regenerateInvitation'] = (groupId) =>
     params.groupRepository.regenerateInvitation(groupId, INVITATION_VALIDITY_DAYS);
 
+  const leaveGroup: GroupService['leaveGroup'] = (groupId, successorId) =>
+    params.groupRepository.leave(groupId, successorId);
+
+  const removeMember: GroupService['removeMember'] = (memberId) =>
+    params.groupRepository.removeMember(memberId);
+
   return {
     createGroup,
     previewGroup,
@@ -52,5 +58,7 @@ export const createGroupService = (params: GroupServiceParams): GroupService => 
     listMyGroups,
     getGroupDetails,
     regenerateInvitation,
+    leaveGroup,
+    removeMember,
   };
 };

@@ -5,6 +5,7 @@ import {
   listMyGroupsResponseSchema,
   previewGroupResponseSchema,
   regenerateInvitationResponseSchema,
+  voidResponseSchema,
 } from './apiSchemas';
 import {
   toCreatedGroup,
@@ -81,5 +82,32 @@ export const createGroupRepository = (params: GroupRepositoryParams): GroupRepos
       serverErrors,
     }).map(([row]) => toInvitation(row));
 
-  return { create, preview, join, listMine, findDetails, regenerateInvitation };
+  const leave: GroupRepository['leave'] = (groupId, successorId) =>
+    callRpc({
+      supabaseService,
+      name: GroupRpc.LEAVE,
+      args: { p_group_id: groupId, p_successor_id: successorId },
+      schema: voidResponseSchema,
+      serverErrors,
+    }).map(() => undefined);
+
+  const removeMember: GroupRepository['removeMember'] = (memberId) =>
+    callRpc({
+      supabaseService,
+      name: GroupRpc.REMOVE_MEMBER,
+      args: { p_member_id: memberId },
+      schema: voidResponseSchema,
+      serverErrors,
+    }).map(() => undefined);
+
+  return {
+    create,
+    preview,
+    join,
+    listMine,
+    findDetails,
+    regenerateInvitation,
+    leave,
+    removeMember,
+  };
 };

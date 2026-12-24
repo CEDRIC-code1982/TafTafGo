@@ -3,7 +3,13 @@ import { errAsync, okAsync } from 'neverthrow';
 import { createFakeSupabaseService } from '../../../utils/fakeSupabaseService';
 import { createGroupRepository } from '@/services/data/group';
 import { SupabaseErrorKind } from '@/services/infra/supabase';
-import { DomainErrorCode, GroupErrorCode, MemberRole, toGroupId } from '@taftafgo/domain/types';
+import {
+  DomainErrorCode,
+  GroupErrorCode,
+  MemberRole,
+  toGroupId,
+  toMemberId,
+} from '@taftafgo/domain/types';
 
 const GROUP_ID = '3f1c2b9e-8a4d-4c1e-9b2a-5d6e7f8a9b0c';
 const MEMBER_ID = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5e';
@@ -301,6 +307,74 @@ describe('groupRepository', () => {
       );
 
       expect(result._unsafeUnwrapErr()).toEqual({ code: GroupErrorCode.NOT_ADMIN });
+    });
+  });
+
+  describe('leave', () => {
+    const groupId = toGroupId(GROUP_ID)._unsafeUnwrap();
+
+    it.each([null, toMemberId(OTHER_MEMBER_ID)._unsafeUnwrap()])(
+      'calls leave_group with %s as replacement',
+      async (successorId) => {
+        const { supabaseService, groupRepository } = createRepositoryAnswering(null);
+
+        const result = await groupRepository.leave(groupId, successorId);
+
+        expect(supabaseService.callRpc).toHaveBeenCalledWith('leave_group', {
+          p_group_id: GROUP_ID,
+          p_successor_id: successorId,
+        });
+        expect(result._unsafeUnwrap()).toBeUndefined();
+      },
+    );
+
+    it.each([
+      ['TRIP_UPCOMING', GroupErrorCode.TRIP_UPCOMING],
+      ['TRIP_TO_VALIDATE', GroupErrorCode.TRIP_TO_VALIDATE],
+      ['BALANCE_NOT_SETTLED', GroupErrorCode.BALANCE_NOT_SETTLED],
+      ['TRANSFER_PENDING', GroupErrorCode.TRANSFER_PENDING],
+      ['SUCCESSOR_REQUIRED', GroupErrorCode.SUCCESSOR_REQUIRED],
+      ['NOT_ADMIN', GroupErrorCode.NOT_ADMIN],
+      ['SUCCESSOR_NOT_FOUND', DomainErrorCode.NOT_FOUND],
+      ['NOT_MEMBER', DomainErrorCode.FORBIDDEN],
+    ])('translates %s', async (message, code) => {
+      const supabaseService = createFakeSupabaseService();
+      supabaseService.callRpc.mockReturnValue(
+        errAsync({ kind: SupabaseErrorKind.DATABASE, code: 'P0001', message }),
+      );
+
+      const result = await createGroupRepository({ supabaseService }).leave(groupId, null);
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code });
+    });
+  });
+
+  describe('removeMember', () => {
+    const memberId = toMemberId(OTHER_MEMBER_ID)._unsafeUnwrap();
+
+    it('calls remove_member', async () => {
+      const { supabaseService, groupRepository } = createRepositoryAnswering(null);
+
+      const result = await groupRepository.removeMember(memberId);
+
+      expect(supabaseService.callRpc).toHaveBeenCalledWith('remove_member', {
+        p_member_id: OTHER_MEMBER_ID,
+      });
+      expect(result._unsafeUnwrap()).toBeUndefined();
+    });
+
+    it.each([
+      ['MEMBER_NOT_FOUND', DomainErrorCode.NOT_FOUND],
+      ['CANNOT_REMOVE_SELF', DomainErrorCode.UNEXPECTED],
+    ])('translates %s', async (message, code) => {
+      const supabaseService = createFakeSupabaseService();
+      supabaseService.callRpc.mockReturnValue(
+        errAsync({ kind: SupabaseErrorKind.DATABASE, code: 'P0001', message }),
+      );
+
+      const result = await createGroupRepository({ supabaseService }).removeMember(memberId);
+
+      expect(result._unsafeUnwrapErr().code).toBe(code);
     });
   });
 });

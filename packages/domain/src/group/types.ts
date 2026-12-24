@@ -22,8 +22,18 @@ export const GroupErrorCode = {
   GROUP_LIMIT_REACHED: 'groupLimitReached',
   /** A first name must be set before creating or joining a group. */
   PROFILE_REQUIRED: 'profileRequired',
-  /** Only the admin of a group replaces its invitation code. */
+  /** Only the admin of a group replaces its code, removes a member or names a replacement. */
   NOT_ADMIN: 'notAdmin',
+  /** The person who would leave the group drives or rides a trip still to come. */
+  TRIP_UPCOMING: 'tripUpcoming',
+  /** A past trip with that person aboard still awaits its validation: it will cost something. */
+  TRIP_TO_VALIDATE: 'tripToValidate',
+  /** That person owes money, or is owed some, for a month that is not closed yet. */
+  BALANCE_NOT_SETTLED: 'balanceNotSettled',
+  /** A transfer that person makes or receives is not confirmed yet. */
+  TRANSFER_PENDING: 'transferPending',
+  /** The only admin of a group names a replacement before leaving the others. */
+  SUCCESSOR_REQUIRED: 'successorRequired',
 } as const;
 export type GroupErrorCode = (typeof GroupErrorCode)[keyof typeof GroupErrorCode];
 
@@ -100,6 +110,13 @@ export interface GroupRepository {
     groupId: GroupId,
     expiresInDays: number,
   ) => ResultAsync<Invitation, GroupError>;
+  /**
+   * Ends the membership of the signed-in user. The only admin of a group names the member who
+   * replaces them, unless nobody else is left.
+   */
+  leave: (groupId: GroupId, successorId: MemberId | null) => ResultAsync<void, GroupError>;
+  /** Ends the membership of someone else, at the request of the admin. */
+  removeMember: (memberId: MemberId) => ResultAsync<void, GroupError>;
 }
 
 export interface GroupServiceParams {
@@ -115,4 +132,8 @@ export interface GroupService {
   /** Members come sorted: the admin, the signed-in user, then the others by first name. */
   getGroupDetails: (groupId: GroupId) => ResultAsync<GroupDetails, GroupError>;
   regenerateInvitation: (groupId: GroupId) => ResultAsync<Invitation, GroupError>;
+  /** The server refuses it while something is left to ride, to validate or to pay. */
+  leaveGroup: (groupId: GroupId, successorId: MemberId | null) => ResultAsync<void, GroupError>;
+  /** Refused for the same reasons as leaving, read for the person removed. */
+  removeMember: (memberId: MemberId) => ResultAsync<void, GroupError>;
 }
