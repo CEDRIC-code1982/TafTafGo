@@ -91,6 +91,17 @@ export const SignInView = (props: SignInViewProps) => {
         </Text>
       )}
       <Text style={styles.help}>{FR.signIn.help}</Text>
+      <Button
+        label={FR.privacy.open}
+        onPress={props.onOpenPrivacyPolicy}
+        testID={`${SCOPE}.privacy_button`}
+        variant={ButtonVariant.TEXT}
+      />
+      {props.privacyError !== undefined && (
+        <Text style={styles.sendError} testID={`${SCOPE}.privacy_error`}>
+          {props.privacyError}
+        </Text>
+      )}
     </View>
   );
 

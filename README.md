@@ -166,6 +166,21 @@ Une personne supprime son compte elle-même, par la fonction `delete_my_account`
 select private.delete_account('<id du compte>');
 ```
 
+Une personne qui n'a plus l'app peut le demander par e-mail. La réponse est due sous un mois :
+
+1. Vérifier que la demande vient de l'adresse du compte. L'expéditeur affiché se falsifie : répondre à cette adresse et attendre sa confirmation.
+2. Relever l'id du compte dans Supabase, « Authentication » → « Users », puis lancer la requête ci-dessus.
+3. Effacer de la boîte Gmail de l'app les codes envoyés à cette adresse (recherche `in:sent to:<adresse>`), puis vider la corbeille.
+4. Confirmer la suppression par e-mail.
+
+### Pages publiques
+
+Le dossier `docs/` est publié tel quel par GitHub Pages depuis `main` : tout ce qu'on y met est public. Il contient la politique de confidentialité et la page « Supprimer mon compte », que les stores demandent. L'app ouvre la politique à l'adresse donnée par `src/core/webPages`.
+
+Pour activer la publication : « Settings » → « Pages » → « Deploy from a branch », branche `main`, dossier `/docs`. Ensuite, chaque livraison sur `main` met les pages à jour.
+
+**Une PR qui change les données enregistrées, leur durée, qui les voit ou un service externe met à jour `docs/confidentialite.html`** et sa date.
+
 ### Restaurer une sauvegarde
 
 Une sauvegarde contient encore les comptes supprimés depuis sa création. La restaurer les fait revenir : **il faut rejouer ces suppressions** avant de rouvrir l'app. Cette procédure n'a pas encore été essayée en entier ; seul le déchiffrement l'a été.
