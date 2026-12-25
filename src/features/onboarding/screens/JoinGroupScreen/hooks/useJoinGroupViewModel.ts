@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { formatInvitationCode } from '../../../../../locales';
-import { useJoinGroup, usePreviewGroup, useSignOut } from '../../../../../state';
+import { useJoinGroup, usePreviewGroup } from '../../../../../state';
 import { toCodeCharacters, toGroupErrorMessage, toPreviewContent } from '../helper';
 import type { JoinGroupViewModel } from '../types';
 import { INVITATION_CODE_LENGTH, type GroupId } from '@taftafgo/domain/types';
@@ -23,7 +23,6 @@ interface JoinGroupParams {
 export const useJoinGroupViewModel = (params: JoinGroupParams = {}): JoinGroupViewModel => {
   const preview = usePreviewGroup();
   const join = useJoinGroup();
-  const signOut = useSignOut();
   const [code, setCode] = useState('');
 
   const handleChangeCode = (text: string) => {
@@ -48,9 +47,7 @@ export const useJoinGroupViewModel = (params: JoinGroupParams = {}): JoinGroupVi
     preview: preview.data === undefined ? null : toPreviewContent(preview.data),
     isJoining: join.isPending,
     joinError: toGroupErrorMessage(join.error),
-    isSigningOut: signOut.isPending,
     onChangeCode: handleChangeCode,
     onJoin: () => join.mutate(code, { onSuccess: (groupId) => params.onJoined?.(groupId) }),
-    onSignOut: () => signOut.mutate(),
   };
 };

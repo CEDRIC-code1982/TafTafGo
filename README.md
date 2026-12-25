@@ -51,11 +51,11 @@ bash e2e/run_ios.sh                # tous les parcours ; UDID puis parcours en a
 ```
 
 - **Jamais en production** : l'app est compilée sans lire `.env`, avec l'adresse locale. `run_ios.sh` refuse de démarrer si le bundle ne vise pas la base locale ou contient l'adresse d'un projet Supabase hébergé.
-- **Parcours** : se connecter et créer un groupe (`auth/`), rejoindre un groupe (`group/`), proposer un trajet puis y monter, valider un trajet (`trip/`), déclarer un remboursement (`settlement/`).
+- **Parcours** : se connecter et créer un groupe (`auth/`), rejoindre un groupe (`group/`), proposer un trajet puis y monter, valider un trajet (`trip/`), déclarer un remboursement (`settlement/`), supprimer son compte (`account/`).
 - **Données** : les comptes de test sont en `@e2e.test`. Avant chaque lancement, seuls ces comptes et leurs groupes sont effacés de la base locale, puis `e2e/utils/load_test_data.sql` recrée le point de départ des parcours : un groupe par parcours, pour qu'ils passent dans n'importe quel ordre.
 - **Simulateur** : l'app TafTafGo installée est remplacée, et le trousseau du simulateur est vidé avant chaque parcours.
 - **Code de connexion** : il est lu dans la boîte mail locale (`http://127.0.0.1:54324`). Le modèle d'email de `supabase/templates/` ne sert qu'en local ; après une modification, il faut relancer Supabase (`stop` puis `start`).
-- **Écrire un parcours** : un fichier `e2e/<feature>/<parcours>.flow.yaml`, qui part de `e2e/utils/launch_cleared_app.yaml`, ne sélectionne que par testID et attend un élément plutôt qu'une durée.
+- **Écrire un parcours** : un fichier `e2e/<feature>/<parcours>.flow.yaml`, qui part de `e2e/utils/launch_cleared_app.yaml`, ne sélectionne que par testID et attend un élément plutôt qu'une durée. Seuls les textes et boutons d'une alerte du téléphone, qui n'ont pas de testID, se cherchent par leur libellé.
 
 ## Architecture
 
@@ -152,13 +152,70 @@ age-keygen -pq=false -o ~/chemin/vers/cle.txt   # la clé privée
 age-keygen -y ~/chemin/vers/cle.txt             # la clé publique, pour BACKUP_AGE_RECIPIENT
 ```
 
-La clé privée reste hors de GitHub, avec une copie dans un gestionnaire de mots de passe : sans elle, les sauvegardes sont illisibles. Pour restaurer une sauvegarde :
-
-```bash
-age -d -i ~/chemin/vers/cle.txt backup.tar.gz.age | tar -xz   # roles.sql, schema.sql, data.sql
-```
+La clé privée reste hors de GitHub, avec une copie dans un gestionnaire de mots de passe : sans elle, les sauvegardes sont illisibles.
 
 Sans `SUPABASE_DB_URL` ni `BACKUP_AGE_RECIPIENT`, `backup.yml` réussit sans rien sauvegarder et l'annonce dans un avertissement.
+
+### Supprimer un compte
+
+Une personne supprime son compte elle-même, par la fonction `delete_my_account`. Son nom, son adresse, sa semaine et ses jours prévus sont effacés, et elle quitte tous ses groupes. Les trajets qu'elle conduisait sont annulés s'ils sont à venir, ou passés mais pas encore validés ; ses places dans les trajets à venir des autres sont libérées. Les autres trajets passés et les montants restent au nom d'un « Ancien membre », car les comptes de ses collègues en dépendent. Un groupe où plus personne n'a de compte est effacé en entier.
+
+**Ne jamais supprimer un compte depuis le tableau de bord Supabase** : la ligne disparaîtrait sans annuler les trajets, sans passer la main à un autre admin et sans effacer les groupes vides. Pour le faire à la main, dans le SQL Editor :
+
+```sql
+select private.delete_account('<id du compte>');
+```
+
+Une personne qui n'a plus l'app peut le demander par e-mail. La réponse est due sous un mois :
+
+1. Vérifier que la demande vient de l'adresse du compte. L'expéditeur affiché se falsifie : répondre à cette adresse et attendre sa confirmation.
+2. Relever l'id du compte dans Supabase, « Authentication » → « Users », puis lancer la requête ci-dessus.
+3. Effacer de la boîte Gmail de l'app les codes envoyés à cette adresse (recherche `in:sent to:<adresse>`), puis vider la corbeille.
+4. Confirmer la suppression par e-mail.
+
+### Pages publiques
+
+Le dossier `docs/` est publié tel quel par GitHub Pages depuis `main` : tout ce qu'on y met est public. Il contient la politique de confidentialité et la page « Supprimer mon compte », que les stores demandent. L'app ouvre la politique à l'adresse donnée par `src/core/webPages`.
+
+Pour activer la publication : « Settings » → « Pages » → « Deploy from a branch », branche `main`, dossier `/docs`. Ensuite, chaque livraison sur `main` met les pages à jour.
+
+**Une PR qui change les données enregistrées, leur durée, qui les voit ou un service externe met à jour `docs/confidentialite.html`** et sa date.
+
+### Restaurer une sauvegarde
+
+Une sauvegarde contient encore les comptes supprimés depuis sa création. La restaurer les fait revenir : **il faut rejouer ces suppressions** avant de rouvrir l'app. Cette procédure n'a pas encore été essayée en entier ; seul le déchiffrement l'a été.
+
+1. Si la base actuelle répond encore, garder la liste de ses comptes : c'est elle qui dira lesquels ont été supprimés.
+
+   ```bash
+   psql "<URL de la base actuelle>" -At -c "select id from auth.users order by id" > comptes_actuels.txt
+   ```
+
+2. Déchiffrer la sauvegarde.
+
+   ```bash
+   age -d -i ~/chemin/vers/cle.txt backup.tar.gz.age | tar -xz   # roles.sql, schema.sql, data.sql
+   ```
+
+3. Vérifier que `data.sql` contient bien les comptes : `grep -c 'COPY "auth"."users"' data.sql` affiche `1`.
+4. Créer un projet Supabase vide et y rejouer les migrations, qui recréent les tables, les droits et la tâche de clôture. Se placer sur le commit de `main` qui était en production le jour de la sauvegarde ; une fois les données chargées (étape 5), revenir sur `main` à jour et relancer `db push` pour les migrations suivantes.
+
+   ```bash
+   npx supabase@3.6.0 link --project-ref <référence du nouveau projet>
+   npx supabase@3.6.0 db push --remote
+   ```
+
+5. Charger les données, en une seule transaction et sans déclencheurs.
+
+   ```bash
+   psql "<URL de la nouvelle base>" --single-transaction --variable ON_ERROR_STOP=1 \
+     --command "set session_replication_role = replica" --file data.sql
+   ```
+
+6. Rejouer les suppressions : pour chaque compte de la sauvegarde absent de `comptes_actuels.txt`, lancer `select private.delete_account('<id du compte>');`. Si la base d'origine est perdue, les suppressions faites depuis la sauvegarde (une semaine au plus, si la dernière a réussi) ne peuvent pas être retrouvées : prévenir les membres, et supprimer à nouveau les comptes de ceux qui le demandent.
+7. Vérifier que la clôture est programmée : `select jobname, schedule from cron.job;`.
+8. Refaire les réglages de l'authentification (SMTP, modèle d'e-mail) dans le nouveau projet, et mettre à jour les secrets ci-dessus. L'adresse et la clé du projet changent : il faut aussi un nouveau build de l'app.
+9. Supprimer les fichiers déchiffrés et `comptes_actuels.txt`.
 
 ### Quotas et risques
 

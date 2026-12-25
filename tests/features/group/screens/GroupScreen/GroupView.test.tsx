@@ -69,7 +69,6 @@ const aViewModel = (overrides: Partial<GroupViewProps> = {}): GroupViewProps => 
   isLeaving: false,
   removingMemberId: null,
   isRefreshing: false,
-  isSigningOut: false,
   onAskLeave: jest.fn(),
   onAskRemove: jest.fn(),
   onCancelLeave: jest.fn(),
@@ -82,7 +81,7 @@ const aViewModel = (overrides: Partial<GroupViewProps> = {}): GroupViewProps => 
   onRenew: jest.fn(),
   onOpenOtherGroup: jest.fn(),
   onReplace: jest.fn(),
-  onSignOut: jest.fn(),
+  onOpenAccount: jest.fn(),
   ...overrides,
 });
 
@@ -92,7 +91,7 @@ const aReadyState = (data: GroupContent): GroupViewProps['state'] => ({
 });
 
 describe('GroupView', () => {
-  it('shows placeholders while the group loads, and still lets the user sign out', async () => {
+  it('shows placeholders while the group loads, and still leads to the account', async () => {
     const viewModel = aViewModel({ subtitle: null, state: { status: ScreenStatus.LOADING } });
     await render(<GroupView {...viewModel} />);
 
@@ -101,9 +100,9 @@ describe('GroupView', () => {
     expect(screen.getByTestId('group.members_skeleton')).toBeTruthy();
     expect(screen.queryByTestId('group.subtitle')).toBeNull();
     expect(screen.queryByTestId('group.list')).toBeNull();
-    await fireEvent.press(screen.getByTestId('group.sign_out_button'));
+    await fireEvent.press(screen.getByTestId('group.my_account_button'));
 
-    expect(viewModel.onSignOut).toHaveBeenCalled();
+    expect(viewModel.onOpenAccount).toHaveBeenCalled();
   });
 
   it('leads to joining or creating another group', async () => {
@@ -228,12 +227,6 @@ describe('GroupView', () => {
 
     expect(screen.getByTestId('group.cache_banner')).toBeTruthy();
     expect(screen.getByTestId('group.member_lea')).toBeTruthy();
-  });
-
-  it('spins while signing out', async () => {
-    await render(<GroupView {...aViewModel({ isSigningOut: true })} />);
-
-    expect(screen.getByTestId('group.sign_out_button.spinner')).toBeTruthy();
   });
 
   it('lets the admin ask to remove a member, not themselves', async () => {

@@ -14,6 +14,7 @@ const createProps = (props: Partial<SignInViewModel> = {}): SignInViewModel => (
   onChangeCode: jest.fn(),
   onVerify: jest.fn(),
   onChangeAddress: jest.fn(),
+  onOpenPrivacyPolicy: jest.fn(),
   ...props,
 });
 
@@ -56,6 +57,22 @@ describe('SignInView', () => {
     await render(<SignInView {...createProps({ sendError: 'Pas de réseau.' })} />);
 
     expect(screen.getByTestId('sign_in.send_error')).toHaveTextContent('Pas de réseau.');
+  });
+
+  it('opens the privacy policy before any sign-in', async () => {
+    const props = createProps();
+    await render(<SignInView {...props} />);
+
+    await fireEvent.press(screen.getByTestId('sign_in.privacy_button'));
+
+    expect(props.onOpenPrivacyPolicy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('sign_in.privacy_error')).toBeNull();
+  });
+
+  it('says when the privacy policy did not open', async () => {
+    await render(<SignInView {...createProps({ privacyError: 'Page non ouverte.' })} />);
+
+    expect(screen.getByTestId('sign_in.privacy_error')).toHaveTextContent('Page non ouverte.');
   });
 
   it('locks the form while sending', async () => {

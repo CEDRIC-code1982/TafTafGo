@@ -1,6 +1,8 @@
 export {
   AccountSetupStep,
+  useAccountDeletionPreview,
   useAccountSetup,
+  useDeleteAccount,
   type AccountSetup,
   type AccountSetupError,
 } from './account';

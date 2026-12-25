@@ -6,8 +6,6 @@ export interface FirstNameViewModel {
   /** Says how to fix the first name, or why it was not saved; shown under the field. */
   error?: string;
   isSaving: boolean;
-  isSigningOut: boolean;
   onChangeFirstName: (firstName: string) => void;
   onSubmit: () => void;
-  onSignOut: () => void;
 }

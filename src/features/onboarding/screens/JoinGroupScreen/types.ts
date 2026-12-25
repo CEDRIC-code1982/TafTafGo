@@ -21,8 +21,6 @@ export interface JoinGroupViewModel {
   isJoining: boolean;
   /** Why joining failed; shown in the card, under its button. */
   joinError?: string;
-  isSigningOut: boolean;
   onChangeCode: (code: string) => void;
   onJoin: () => void;
-  onSignOut: () => void;
 }

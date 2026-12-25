@@ -24,6 +24,8 @@ export interface SignInViewModel {
   codeLength: number;
   /** Why the code did not sign in; shown under the code field. */
   codeError?: string;
+  /** Set when the phone could not open the privacy policy; shown under its link. */
+  privacyError?: string;
   onChangeEmail: (email: string) => void;
   onBlurEmail: () => void;
   onSubmit: () => void;
@@ -31,4 +33,5 @@ export interface SignInViewModel {
   onVerify: () => void;
   /** Back to the form once a code is sent, e.g. to fix a typo or get a new code. */
   onChangeAddress: () => void;
+  onOpenPrivacyPolicy: () => void;
 }

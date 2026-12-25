@@ -2,6 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useController, useForm } from 'react-hook-form';
 
+import { PRIVACY_POLICY_URL } from '../../../../../core/webPages';
+import { useWebPage } from '../../../../../hooks';
+import { FR } from '../../../../../locales';
 import { useRequestSignInLink, useSignInWithEmailCode } from '../../../../../state';
 import {
   SIGN_IN_FORM_SCHEMA,
@@ -46,6 +49,7 @@ const toDigits = (text: string): string => (text.match(DIGIT_PATTERN) ?? []).joi
 export const useSignInViewModel = (): SignInViewModel => {
   const requestCode = useRequestSignInLink();
   const signIn = useSignInWithEmailCode();
+  const privacyPolicy = useWebPage(PRIVACY_POLICY_URL);
   const [code, setCode] = useState('');
   const form = useForm<SignInForm>({
     resolver: zodResolver(SIGN_IN_FORM_SCHEMA),
@@ -104,11 +108,13 @@ export const useSignInViewModel = (): SignInViewModel => {
     code,
     codeLength: EMAIL_CODE_LENGTH,
     codeError: toCodeErrorMessage(signIn.error),
+    privacyError: privacyPolicy.hasFailed ? FR.privacy.openFailed : undefined,
     onChangeEmail: handleChangeEmail,
     onBlurEmail: emailField.field.onBlur,
     onSubmit: handleSubmit,
     onChangeCode: handleChangeCode,
     onVerify: () => verify(code),
     onChangeAddress: handleChangeAddress,
+    onOpenPrivacyPolicy: privacyPolicy.onOpen,
   };
 };

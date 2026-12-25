@@ -1,5 +1,6 @@
 import { SIGN_IN_REDIRECT_URL } from '../core/deepLinks';
 import type { Env } from '../core/env';
+import { createAccountRepository } from './data/account';
 import { createAuthRepository } from './data/auth';
 import { createDeviceIdentity } from './data/device';
 import { createEntitlementsRepository } from './data/entitlements';
@@ -14,12 +15,15 @@ import { createSecureStoreService } from './infra/secureStore';
 import { createStorageService, type StorageService } from './infra/storage';
 import { createSupabaseService, type SupabaseService } from './infra/supabase';
 import {
+  createAccountService,
   createAuthService,
   createGroupService,
   createProfileService,
   createSettlementService,
   createTripService,
   createWeekService,
+  type AccountRepository,
+  type AccountService,
   type AuthRepository,
   type AuthService,
   type Clock,
@@ -59,6 +63,7 @@ const ENCRYPTION_KEY_BYTES = 16;
 
 /** Services exposed to the state layer. Implementations stay private to this file. */
 export interface ServiceContainer {
+  accountService: AccountService;
   authService: AuthService;
   clock: Clock;
   entitlements: Entitlements;
@@ -73,6 +78,7 @@ export interface ServiceContainer {
 
 /** Fake ports for tests: each one given replaces its technical implementation. */
 export interface ServiceOverrides {
+  accountRepository?: AccountRepository;
   authRepository?: AuthRepository;
   clock?: Clock;
   deviceIdentity?: DeviceIdentity;
@@ -129,6 +135,9 @@ export const createServiceContainer = (params: ServiceContainerParams): ServiceC
     return supabaseService;
   };
 
+  const accountRepository =
+    overrides.accountRepository ??
+    createAccountRepository({ supabaseService: getSupabaseService() });
   const authRepository =
     overrides.authRepository ??
     createAuthRepository({
@@ -151,6 +160,7 @@ export const createServiceContainer = (params: ServiceContainerParams): ServiceC
     overrides.deviceIdentity ?? createDeviceIdentity({ cryptoService, secureStoreService });
 
   return {
+    accountService: createAccountService({ accountRepository }),
     authService: createAuthService({ authRepository }),
     clock: overrides.clock ?? createClockService(),
     entitlements: overrides.entitlements ?? createEntitlementsRepository(),

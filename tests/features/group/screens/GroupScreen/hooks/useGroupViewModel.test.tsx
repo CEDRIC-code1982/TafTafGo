@@ -16,7 +16,6 @@ import {
   MemberRole,
   toGroupId,
   toMemberId,
-  type AuthError,
   type GroupDetails,
   type GroupError,
   type Invitation,
@@ -394,20 +393,5 @@ describe('useGroupViewModel', () => {
 
     await waitFor(() => expect(result.current.memberError).not.toBeNull());
     expect(result.current.removingMemberId).toBeNull();
-  });
-
-  it('signs the user out', async () => {
-    const { authService, result } = await renderReadyViewModel([FIRST_GROUP]);
-    authService.signOut.mockReturnValue(
-      new ResultAsync<void, AuthError>(new Promise(() => undefined)),
-    );
-    expect(result.current.isSigningOut).toBe(false);
-
-    await act(async () => {
-      result.current.onSignOut();
-    });
-
-    await waitFor(() => expect(result.current.isSigningOut).toBe(true));
-    expect(authService.signOut).toHaveBeenCalledTimes(1);
   });
 });

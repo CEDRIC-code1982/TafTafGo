@@ -24,7 +24,9 @@ const PARAMS = {
 const USER = { id: 'user-1', email: 'lea@example.com' };
 
 const mockRpc = jest.fn();
+const mockUnsubscribe = jest.fn();
 const mockAuth = {
+  onAuthStateChange: jest.fn(),
   signInWithOtp: jest.fn(),
   exchangeCodeForSession: jest.fn(),
   verifyOtp: jest.fn(),
@@ -38,6 +40,9 @@ describe('supabaseService', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     (createClient as jest.Mock).mockReturnValue({ rpc: mockRpc, auth: mockAuth });
+    mockAuth.onAuthStateChange.mockReturnValue({
+      data: { subscription: { unsubscribe: mockUnsubscribe } },
+    });
   });
 
   describe('client', () => {
@@ -290,6 +295,21 @@ describe('supabaseService', () => {
 
       expect(result.isOk()).toBe(true);
       expect(mockAuth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    });
+
+    it('does not wait for a silent server once the session has left the device', async () => {
+      mockAuth.signOut.mockReturnValue(new Promise(() => undefined));
+      mockAuth.onAuthStateChange.mockImplementation((listener: (event: string) => void) => {
+        queueMicrotask(() => listener('SIGNED_OUT'));
+
+        return { data: { subscription: { unsubscribe: mockUnsubscribe } } };
+      });
+      const supabaseService = createSupabaseService(PARAMS);
+
+      const result = await supabaseService.signOut();
+
+      expect(result.isOk()).toBe(true);
+      expect(mockUnsubscribe).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -7,6 +7,7 @@ import {
   QUERY_CACHE_BUSTER,
   QUERY_CACHE_MAX_AGE_MS,
   createQueryPersister,
+  isQueryPersisted,
 } from './persistence/queryPersister';
 import type { ServiceContainer } from '../services/serviceContainer';
 
@@ -42,6 +43,7 @@ export const StateProvider = (props: StateProviderProps) => {
           persister,
           maxAge: QUERY_CACHE_MAX_AGE_MS,
           buster: QUERY_CACHE_BUSTER,
+          dehydrateOptions: { shouldDehydrateQuery: isQueryPersisted },
         }}
       >
         {props.children}

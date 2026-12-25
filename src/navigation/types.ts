@@ -27,6 +27,13 @@ export type OtherGroupParamList = {
   OtherGroupCreated: { group: NewGroup };
 };
 
+/** Screens of the modal « Mon compte », and the params each one takes. */
+export type AccountParamList = {
+  MyAccount: undefined;
+  /** What deleting the account does, before the last confirmation. */
+  DeleteAccount: undefined;
+};
+
 /** Screens of the root stack and the params each one takes. */
 export type RootStackParamList = {
   SignIn: undefined;
@@ -60,4 +67,6 @@ export type RootStackParamList = {
   ValidateTrip: { tripId: TripId; date: LocalDate };
   /** Joins or creates another group, shown as a modal over the tabs. */
   OtherGroup: NavigatorScreenParams<OtherGroupParamList> | undefined;
+  /** « Mon compte », shown as a modal over the tabs, the first-name step or the group step. */
+  Account: NavigatorScreenParams<AccountParamList> | undefined;
 };

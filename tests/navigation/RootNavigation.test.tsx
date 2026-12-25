@@ -1,5 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { focusManager } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { errAsync, ok, okAsync, ResultAsync } from 'neverthrow';
+import { Alert } from 'react-native';
 
 import {
   aLocalDate,
@@ -164,6 +166,57 @@ describe('RootNavigation', () => {
     expect(await screen.findByTestId('today.screen')).toBeTruthy();
   });
 
+  it('opens the account from the group, then comes back', async () => {
+    const { groupService, wrapper } = createAccountStateWrapper();
+    groupService.listMyGroups.mockReturnValue(okAsync(MY_GROUPS));
+    groupService.getGroupDetails.mockReturnValue(okAsync(aGroupDetails()));
+    await render(<RootNavigation />, { wrapper });
+    await fireEvent.press(await screen.findByTestId('tabs.group_tab'));
+
+    await fireEvent.press(await screen.findByTestId('group.my_account_button'));
+    await fireEvent.press(await screen.findByTestId('my_account.close_button'));
+
+    await waitFor(() => expect(screen.queryByTestId('my_account.screen')).toBeNull());
+    expect(screen.getByTestId('group.screen')).toBeTruthy();
+  });
+
+  it('opens the account of a user without a first name', async () => {
+    const { profileService, wrapper } = createAccountStateWrapper();
+    profileService.getMyProfile.mockReturnValue(okAsync(null));
+    await render(<RootNavigation />, { wrapper });
+
+    await fireEvent.press(await screen.findByTestId('first_name.my_account_button'));
+
+    expect(await screen.findByTestId('my_account.screen')).toBeTruthy();
+  });
+
+  it('opens the account of a user without a group', async () => {
+    const { wrapper } = createAccountStateWrapper();
+    await render(<RootNavigation />, { wrapper });
+
+    await fireEvent.press(await screen.findByTestId('join_group.my_account_button'));
+
+    expect(await screen.findByTestId('my_account.screen')).toBeTruthy();
+  });
+
+  it('closes the account when the setup moves on under it', async () => {
+    const { profileService, wrapper } = createAccountStateWrapper();
+    profileService.getMyProfile.mockReturnValue(okAsync(null));
+    await render(<RootNavigation />, { wrapper });
+    await fireEvent.press(await screen.findByTestId('first_name.my_account_button'));
+    await screen.findByTestId('my_account.screen');
+    profileService.getMyProfile.mockReturnValue(okAsync({ firstName: 'Léa' }));
+
+    // Coming back to the app reads the profile again: the first name was given on another phone.
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+
+    expect(await screen.findByTestId('join_group.screen')).toBeTruthy();
+    expect(screen.queryByTestId('my_account.screen')).toBeNull();
+  });
+
   it('shows the balances from their tab', async () => {
     const { groupService, wrapper } = createAccountStateWrapper();
     groupService.listMyGroups.mockReturnValue(okAsync(MY_GROUPS));
@@ -322,6 +375,33 @@ describe('RootNavigation', () => {
 
     await waitFor(() => expect(screen.queryByTestId('month_trips.screen')).toBeNull());
     expect(screen.getByTestId('balances.screen')).toBeTruthy();
+  });
+
+  it('comes back to the sign-in once the account is deleted, and says so', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { accountService, groupService, wrapper } = createAccountStateWrapper();
+    groupService.listMyGroups.mockReturnValue(okAsync(MY_GROUPS));
+    await render(<RootNavigation />, { wrapper });
+    await fireEvent.press(await screen.findByTestId('tabs.group_tab'));
+    await fireEvent.press(await screen.findByTestId('group.my_account_button'));
+    await fireEvent.press(await screen.findByTestId('my_account.delete_button'));
+    await fireEvent.press(await screen.findByTestId('delete_account.delete_button'));
+    expect(accountService.deleteMyAccount).not.toHaveBeenCalled();
+
+    const confirmation = alert.mock.calls[0]?.[2]?.find((button) => button.style === 'destructive');
+    await act(async () => {
+      confirmation?.onPress?.();
+    });
+
+    expect(await screen.findByTestId('sign_in.screen')).toBeTruthy();
+    expect(screen.queryByTestId('delete_account.screen')).toBeNull();
+    expect(accountService.deleteMyAccount).toHaveBeenCalledTimes(1);
+    expect(alert).toHaveBeenLastCalledWith(
+      FR.deleteAccount.doneTitle,
+      undefined,
+      expect.anything(),
+    );
+    alert.mockRestore();
   });
 
   it('closes the modal from the creation, or goes back to the code', async () => {

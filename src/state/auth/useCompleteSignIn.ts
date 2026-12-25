@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
 
-import { SESSION_QUERY_KEY } from './useSession';
+import { SESSION_QUERY_KEY } from './sessionQueryKey';
 import { toQueryPromise } from '../screenState';
 import { useServices } from '../StateProvider';
 import type { AuthError, AuthSession } from '@taftafgo/domain/types';

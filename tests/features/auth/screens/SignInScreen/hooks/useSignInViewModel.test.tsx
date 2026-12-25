@@ -1,7 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { errAsync, okAsync, ResultAsync } from 'neverthrow';
+import { Linking } from 'react-native';
 
 import { aSession, createAuthStateWrapper } from '../../../../../utils/fakeServices';
+import { PRIVACY_POLICY_URL } from '@/core/webPages';
 import { useSignInViewModel } from '@/features/auth/screens/SignInScreen/hooks/useSignInViewModel';
 import { SignInStatus, type SignInViewModel } from '@/features/auth/screens/SignInScreen/types';
 import { FR } from '@/locales';
@@ -26,6 +28,20 @@ describe('useSignInViewModel', () => {
     expect(result.current).toEqual(
       expect.objectContaining({ status: SignInStatus.EDITING, email: '', emailError: undefined }),
     );
+  });
+
+  it('opens the privacy policy, and says when it could not', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no browser'));
+    const { result } = await renderViewModel();
+    expect(result.current.privacyError).toBeUndefined();
+
+    await act(async () => {
+      result.current.onOpenPrivacyPolicy();
+    });
+
+    await waitFor(() => expect(result.current.privacyError).toBe(FR.privacy.openFailed));
+    expect(openURL).toHaveBeenCalledWith(PRIVACY_POLICY_URL);
+    openURL.mockRestore();
   });
 
   it('sends the link to the trimmed address, then says it is sent', async () => {
