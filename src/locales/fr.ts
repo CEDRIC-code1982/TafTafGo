@@ -10,6 +10,10 @@ export const FR = {
   common: {
     close: 'Fermer',
   },
+  privacy: {
+    open: 'Politique de confidentialité',
+    openFailed: 'La page ne s’est pas ouverte. Réessaie dans un instant.',
+  },
   today: {
     title: 'Qui roule aujourd’hui ?',
     subtitle: (carCount: number, freeSeatCount: number) =>
@@ -270,7 +274,7 @@ export const FR = {
     erasedText: 'Ton adresse e-mail, ton prénom, ta semaine type et tes jours prévus.',
     keptTitle: 'Gardé sans ton prénom',
     keptText:
-      'Les trajets, les montants et les remboursements restent dans tes groupes sous « Ancien membre », tant que quelqu’un y a un compte. Tes collègues peuvent deviner qu’il s’agit de toi. Si tu dois corriger un trajet, fais-le avant : ce ne sera plus possible.',
+      'Les trajets, les montants et les remboursements restent dans tes groupes sous « Ancien membre », tant qu’un membre ou un ancien membre a un compte. Tes collègues peuvent deviner qu’il s’agit de toi. Si tu dois corriger un trajet, fais-le avant : ce ne sera plus possible.',
     backupsTitle: 'Dans les sauvegardes',
     backupsText: 'Une copie chiffrée reste jusqu’à 30 jours, puis disparaît.',
     submit: 'Supprimer mon compte',
