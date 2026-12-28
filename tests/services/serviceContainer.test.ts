@@ -1,11 +1,17 @@
 import { createClient } from '@supabase/supabase-js';
 import { getRandomBytes, randomUUID } from 'expo-crypto';
+import {
+  getPermissionsAsync,
+  setNotificationChannelAsync,
+  setNotificationHandler,
+} from 'expo-notifications';
 import { getItem, setItem } from 'expo-secure-store';
 import { ok, okAsync } from 'neverthrow';
+import { Platform } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
 
 import { createServiceContainer } from '@/services/serviceContainer';
-import { toGroupId, toMoney, toTripId } from '@taftafgo/domain/types';
+import { NotificationStatus, toGroupId, toMoney, toTripId } from '@taftafgo/domain/types';
 
 jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn(() => ({
@@ -18,6 +24,16 @@ jest.mock('react-native-mmkv', () => ({
   createMMKV: jest.fn(() => ({ getString: jest.fn(), set: jest.fn(), remove: jest.fn() })),
 }));
 jest.mock('expo-crypto', () => ({ getRandomBytes: jest.fn(), randomUUID: jest.fn() }));
+jest.mock('expo-notifications', () => ({
+  AndroidImportance: { DEFAULT: 5, HIGH: 6 },
+  PermissionStatus: { GRANTED: 'granted' },
+  getExpoPushTokenAsync: jest.fn(() => Promise.resolve({ data: 'address-1' })),
+  getPermissionsAsync: jest.fn(() =>
+    Promise.resolve({ status: 'granted', granted: true, canAskAgain: true }),
+  ),
+  setNotificationChannelAsync: jest.fn(() => Promise.resolve(null)),
+  setNotificationHandler: jest.fn(),
+}));
 jest.mock('expo-secure-store', () => ({
   AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 'after-first-unlock-this-device-only',
   getItem: jest.fn(),
@@ -40,6 +56,7 @@ describe('createServiceContainer', () => {
     expect(services.tripService.splitCost).toEqual(expect.any(Function));
     expect(services.groupService.joinGroup).toEqual(expect.any(Function));
     expect(services.weekService.listDayPlans).toEqual(expect.any(Function));
+    expect(services.notificationService.enable).toEqual(expect.any(Function));
     expect(services.profileService.setFirstName).toEqual(expect.any(Function));
     expect(services.settlementService.declarePayment).toEqual(expect.any(Function));
     expect(services.clock.today).toEqual(expect.any(Function));
@@ -97,6 +114,16 @@ describe('createServiceContainer', () => {
       leave: jest.fn(),
       removeMember: jest.fn(),
     };
+    const notificationMemory = { read: jest.fn(), write: jest.fn() };
+    const phoneRepository = { register: jest.fn(), unregister: jest.fn() };
+    const pushNotifications = {
+      getStatus: jest.fn(() => okAsync(NotificationStatus.BLOCKED)),
+      requestPermission: jest.fn(),
+      getAddress: jest.fn(),
+      stopReceiving: jest.fn(),
+      clearDisplayed: jest.fn(),
+      watchTaps: jest.fn(),
+    };
     const profileRepository = {
       findMine: jest.fn(() => okAsync({ firstName: 'Léa' })),
       saveFirstName: jest.fn(),
@@ -138,7 +165,10 @@ describe('createServiceContainer', () => {
         deviceIdentity,
         entitlements,
         groupRepository,
+        notificationMemory,
+        phoneRepository,
         profileRepository,
+        pushNotifications,
         settlementRepository,
         tripRepository,
         weekRepository,
@@ -152,8 +182,10 @@ describe('createServiceContainer', () => {
     const tripId = toTripId('trip-1')._unsafeUnwrap();
     const priceCents = toMoney(800)._unsafeUnwrap();
     const boarded = await services.tripService.joinTrip(tripId, priceCents);
+    const notificationStatus = await services.notificationService.getStatus();
 
     expect(createClient).not.toHaveBeenCalled();
+    expect(notificationStatus._unsafeUnwrap()).toBe(NotificationStatus.BLOCKED);
     expect(services.clock).toBe(clock);
     expect(services.entitlements).toBe(entitlements);
     expect(groupRepository.join).toHaveBeenCalledWith('ABCD2345', 'device-1');
@@ -192,6 +224,51 @@ describe('createServiceContainer', () => {
       '7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d',
       expect.any(Object),
     );
+  });
+
+  describe('notifications', () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('receives none on an iPhone, and asks the phone nothing', async () => {
+      jest.replaceProperty(Platform, 'OS', 'ios');
+      const services = createServiceContainer({ env: ENV });
+
+      const status = await services.notificationService.getStatus();
+
+      expect(status._unsafeUnwrap()).toBe(NotificationStatus.UNSUPPORTED);
+      expect(setNotificationHandler).not.toHaveBeenCalled();
+      expect(getPermissionsAsync).not.toHaveBeenCalled();
+    });
+
+    it('registers an Android phone, with the channels the server writes to', async () => {
+      jest.replaceProperty(Platform, 'OS', 'android');
+      const phoneRepository = {
+        register: jest.fn(() => okAsync(undefined)),
+        unregister: jest.fn(() => okAsync(undefined)),
+      };
+      (getItem as jest.Mock).mockReturnValue('ef'.repeat(16));
+      const services = createServiceContainer({ env: ENV, overrides: { phoneRepository } });
+
+      const refreshed = await services.notificationService.refreshRegistration();
+
+      expect(refreshed.isOk()).toBe(true);
+      expect(phoneRepository.register).toHaveBeenCalledWith('address-1');
+      expect(setNotificationChannelAsync).toHaveBeenCalledWith(
+        'trips',
+        expect.objectContaining({ name: 'Mes trajets', importance: 6 }),
+      );
+      expect(setNotificationChannelAsync).toHaveBeenCalledWith(
+        'settlements',
+        expect.objectContaining({ name: 'Mes remboursements', importance: 5 }),
+      );
+      expect(createMMKV).toHaveBeenCalledWith({
+        id: 'encrypted-notifications',
+        encryptionKey: 'ef'.repeat(16),
+        encryptionType: 'AES-256',
+      });
+    });
   });
 
   it('encrypts the query cache with a key created on first use and kept in the keychain', () => {

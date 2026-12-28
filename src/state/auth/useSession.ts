@@ -12,7 +12,9 @@ import type { AuthError, AuthSession } from '@taftafgo/domain/types';
  * keeps the cached session, so that the user stays signed in.
  *
  * A session can also end without the user signing out, when the server refuses to refresh it (the
- * account was deleted from another phone): the data of that account is then dropped as well.
+ * account was deleted from another phone): the data of that account is then dropped as well. Its
+ * notifications stop too, but not here: useNotificationRegistration sees that nobody is signed in,
+ * which also covers a session that ended while the app was closed.
  */
 export const useSession = (): UseQueryResult<AuthSession | null, AuthError> => {
   const services = useServices();

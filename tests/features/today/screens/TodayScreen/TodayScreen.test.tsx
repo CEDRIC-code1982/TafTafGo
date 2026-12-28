@@ -99,7 +99,7 @@ describe('TodayScreen', () => {
 
     expect(alert).toHaveBeenCalledWith(
       'Annuler ce trajet ?',
-      expect.stringContaining('Préviens Claire et Paul'),
+      expect.stringContaining('préviens aussi Claire et Paul'),
       expect.any(Array),
     );
     expect(tripService.cancelTrip).not.toHaveBeenCalled();

@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { ScrollView, Text, View } from 'react-native';
 
+import { NotificationCard } from './components/NotificationCard';
 import { getStyles } from './styles';
 import type { MyAccountViewModel } from './types';
 import { ActionErrorBanner } from '../../../../components/ActionErrorBanner';
@@ -17,8 +18,8 @@ type MyAccountViewProps = MyAccountViewModel & {
 };
 
 /**
- * « Mon compte »: the address used to sign in, signing out, the privacy policy, and the way to
- * delete the account.
+ * « Mon compte »: the address used to sign in, the notifications of this phone, signing out, the
+ * privacy policy, and the way to delete the account.
  */
 export const MyAccountView = (props: MyAccountViewProps) => {
   const theme = useTheme();
@@ -35,6 +36,15 @@ export const MyAccountView = (props: MyAccountViewProps) => {
           </Text>
           <Text style={styles.note}>{FR.account.emailHint}</Text>
         </View>
+        {props.notificationItem !== null && (
+          <NotificationCard
+            isEnabling={props.isEnablingNotifications}
+            item={props.notificationItem}
+            onEnable={props.onEnableNotifications}
+            onOpenSettings={props.onOpenPhoneSettings}
+            scope={SCOPE}
+          />
+        )}
         {props.error !== null && (
           <ActionErrorBanner message={props.error} testID={`${SCOPE}.error_banner`} />
         )}

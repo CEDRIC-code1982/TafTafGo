@@ -8,12 +8,12 @@ const toTripLines = (departure: GroupDeparture): DepartureLine[] => {
   if (departure.upcomingTripCount > 0) {
     const text = FR.deleteAccount.upcomingTrips(departure.upcomingTripCount);
     lines.push({ id: 'upcoming_trips', text });
+    lines.push({ id: 'passengers_notified', text: FR.deleteAccount.passengersNotified });
   }
   if (departure.freedSeatCount > 0) {
     lines.push({ id: 'freed_seats', text: FR.deleteAccount.freedSeats(departure.freedSeatCount) });
-  }
-  if (lines.length > 0) {
-    lines.push({ id: 'warn_colleagues', text: FR.deleteAccount.warnColleagues });
+    // The server writes to the passengers of a cancelled car, not to the driver of a freed seat.
+    lines.push({ id: 'warn_drivers', text: FR.deleteAccount.warnDrivers });
   }
   if (departure.pastTripCount > 0) {
     lines.push({ id: 'past_trips', text: FR.deleteAccount.pastTrips(departure.pastTripCount) });

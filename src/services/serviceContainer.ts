@@ -1,16 +1,31 @@
+import { Platform } from 'react-native';
+
 import { SIGN_IN_REDIRECT_URL } from '../core/deepLinks';
 import type { Env } from '../core/env';
+import { FR } from '../locales';
 import { createAccountRepository } from './data/account';
 import { createAuthRepository } from './data/auth';
 import { createDeviceIdentity } from './data/device';
 import { createEntitlementsRepository } from './data/entitlements';
 import { createGroupRepository } from './data/group';
+import {
+  createNotificationMemory,
+  createPhoneRepository,
+  createPushNotifications,
+  createUnsupportedPushNotifications,
+  PhonePlatform,
+} from './data/notification';
 import { createProfileRepository } from './data/profile';
 import { createSettlementRepository } from './data/settlement';
 import { createTripRepository } from './data/trip';
 import { createWeekRepository } from './data/week';
 import { createClockService } from './infra/clock';
 import { createCryptoService } from './infra/crypto';
+import {
+  ChannelImportance,
+  createNotificationsService,
+  type NotificationChannel,
+} from './infra/notifications';
 import { createSecureStoreService } from './infra/secureStore';
 import { createStorageService, type StorageService } from './infra/storage';
 import { createSupabaseService, type SupabaseService } from './infra/supabase';
@@ -18,6 +33,7 @@ import {
   createAccountService,
   createAuthService,
   createGroupService,
+  createNotificationService,
   createProfileService,
   createSettlementService,
   createTripService,
@@ -31,8 +47,12 @@ import {
   type Entitlements,
   type GroupRepository,
   type GroupService,
+  type NotificationMemory,
+  type NotificationService,
+  type PhoneRepository,
   type ProfileRepository,
   type ProfileService,
+  type PushNotifications,
   type SettlementRepository,
   type SettlementService,
   type TripRepository,
@@ -58,8 +78,41 @@ const SESSION_STORE_ID = 'encrypted-session';
 /** Name, in the keychain, of the AES-256 key of the session store. */
 const SESSION_KEY_NAME = 'session-key';
 
+/** Id of the device store that remembers the address given to the server for this phone. */
+const NOTIFICATION_STORE_ID = 'encrypted-notifications';
+
+/** Name, in the keychain, of the AES-256 key of the notification store. */
+const NOTIFICATION_KEY_NAME = 'notifications-key';
+
+/**
+ * The Android channels, with the ids the server puts in its messages. A trip that changes
+ * concerns the day itself: it shows over the screen in use. A payment can wait.
+ */
+const NOTIFICATION_CHANNELS: readonly NotificationChannel[] = [
+  { id: 'trips', name: FR.notifications.tripsChannel, importance: ChannelImportance.HIGH },
+  {
+    id: 'settlements',
+    name: FR.notifications.settlementsChannel,
+    importance: ChannelImportance.DEFAULT,
+  },
+];
+
 /** 16 random bytes written as 32 hex digits: the 32-byte string an AES-256 store needs. */
 const ENCRYPTION_KEY_BYTES = 16;
+
+/**
+ * The one place that says which phones receive notifications: Android only for now, since the
+ * app has no Apple push certificate yet.
+ */
+const createPlatformPushNotifications = (): PushNotifications => {
+  if (Platform.OS !== 'android') {
+    return createUnsupportedPushNotifications();
+  }
+
+  return createPushNotifications({
+    notificationsService: createNotificationsService({ channels: NOTIFICATION_CHANNELS }),
+  });
+};
 
 /** Services exposed to the state layer. Implementations stay private to this file. */
 export interface ServiceContainer {
@@ -68,6 +121,7 @@ export interface ServiceContainer {
   clock: Clock;
   entitlements: Entitlements;
   groupService: GroupService;
+  notificationService: NotificationService;
   profileService: ProfileService;
   settlementService: SettlementService;
   tripService: TripService;
@@ -84,7 +138,10 @@ export interface ServiceOverrides {
   deviceIdentity?: DeviceIdentity;
   entitlements?: Entitlements;
   groupRepository?: GroupRepository;
+  notificationMemory?: NotificationMemory;
+  phoneRepository?: PhoneRepository;
   profileRepository?: ProfileRepository;
+  pushNotifications?: PushNotifications;
   queryCacheStorage?: StorageService;
   settlementRepository?: SettlementRepository;
   tripRepository?: TripRepository;
@@ -146,6 +203,17 @@ export const createServiceContainer = (params: ServiceContainerParams): ServiceC
     });
   const groupRepository =
     overrides.groupRepository ?? createGroupRepository({ supabaseService: getSupabaseService() });
+  const notificationMemory =
+    overrides.notificationMemory ??
+    createNotificationMemory({
+      storageService: createEncryptedStorage(NOTIFICATION_STORE_ID, NOTIFICATION_KEY_NAME),
+    });
+  const phoneRepository =
+    overrides.phoneRepository ??
+    createPhoneRepository({
+      platform: Platform.OS === 'ios' ? PhonePlatform.IOS : PhonePlatform.ANDROID,
+      supabaseService: getSupabaseService(),
+    });
   const profileRepository =
     overrides.profileRepository ??
     createProfileRepository({ supabaseService: getSupabaseService() });
@@ -165,6 +233,11 @@ export const createServiceContainer = (params: ServiceContainerParams): ServiceC
     clock: overrides.clock ?? createClockService(),
     entitlements: overrides.entitlements ?? createEntitlementsRepository(),
     groupService: createGroupService({ groupRepository, deviceIdentity }),
+    notificationService: createNotificationService({
+      notificationMemory,
+      phoneRepository,
+      pushNotifications: overrides.pushNotifications ?? createPlatformPushNotifications(),
+    }),
     profileService: createProfileService({ profileRepository }),
     settlementService: createSettlementService({ settlementRepository }),
     tripService: createTripService({ tripRepository }),

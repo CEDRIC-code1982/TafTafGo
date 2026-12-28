@@ -8,6 +8,7 @@
 export * from './account/types';
 export * from './auth/types';
 export * from './group/types';
+export * from './notification/types';
 export * from './profile/types';
 export { toMonthBalance } from './settlement/helper';
 export * from './settlement/types';

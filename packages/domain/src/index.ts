@@ -1,6 +1,7 @@
 export * from './account';
 export * from './auth';
 export * from './group';
+export * from './notification';
 export * from './profile';
 export * from './settlement';
 export * from './shared';

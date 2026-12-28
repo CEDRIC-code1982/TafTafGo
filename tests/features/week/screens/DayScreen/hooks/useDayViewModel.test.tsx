@@ -23,13 +23,15 @@ const renderViewModel = async (trips: TripOverview[] = [TRIP]) => {
   accountWrapper.tripService.joinTrip.mockReturnValue(okAsync(undefined));
   accountWrapper.tripService.leaveTrip.mockReturnValue(okAsync(undefined));
   accountWrapper.weekService.setDayPlan.mockReturnValue(okAsync(undefined));
+  const onSeatTaken = jest.fn();
   const onValidateTrip = jest.fn();
-  const { result } = await renderHook(() => useDayViewModel({ date: DATE, onValidateTrip }), {
-    wrapper: accountWrapper.wrapper,
-  });
+  const { result } = await renderHook(
+    () => useDayViewModel({ date: DATE, onSeatTaken, onValidateTrip }),
+    { wrapper: accountWrapper.wrapper },
+  );
   await waitFor(() => expect(result.current.state.status).toBe(ScreenStatus.READY));
 
-  return { ...accountWrapper, onValidateTrip, result };
+  return { ...accountWrapper, onSeatTaken, onValidateTrip, result };
 };
 
 beforeEach(() => {
@@ -87,13 +89,24 @@ describe('useDayViewModel', () => {
   });
 
   it('gets in a car at the price shown', async () => {
-    const { result, tripService } = await renderViewModel();
+    const { onSeatTaken, result, tripService } = await renderViewModel();
 
     await act(() => result.current.onJoin(TRIP.id));
 
     await waitFor(() =>
       expect(tripService.joinTrip).toHaveBeenCalledWith(TRIP.id, TRIP.priceCents),
     );
+    await waitFor(() => expect(onSeatTaken).toHaveBeenCalledTimes(1));
+  });
+
+  it('says nothing of a seat taken when the server refused it', async () => {
+    const { onSeatTaken, result, tripService } = await renderViewModel();
+    tripService.joinTrip.mockReturnValue(errAsync({ code: TripErrorCode.PRICE_CHANGED }));
+
+    await act(() => result.current.onJoin(TRIP.id));
+
+    await waitFor(() => expect(result.current.actionError).not.toBeNull());
+    expect(onSeatTaken).not.toHaveBeenCalled();
   });
 
   it('gets out of a car', async () => {
@@ -142,7 +155,7 @@ describe('useDayViewModel', () => {
     tripService.listTrips.mockReturnValue(errAsync({ code: DomainErrorCode.UNEXPECTED }));
 
     const { result } = await renderHook(
-      () => useDayViewModel({ date: DATE, onValidateTrip: jest.fn() }),
+      () => useDayViewModel({ date: DATE, onSeatTaken: jest.fn(), onValidateTrip: jest.fn() }),
       { wrapper },
     );
 

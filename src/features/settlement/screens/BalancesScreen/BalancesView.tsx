@@ -19,7 +19,7 @@ const SKELETONS = [
   { id: 'second_transfer', height: 88 },
 ];
 
-type BalancesViewProps = Omit<BalancesViewModel, 'onUpdatePayment'> & {
+type BalancesViewProps = Omit<BalancesViewModel, 'isPaymentDue' | 'onUpdatePayment'> & {
   onSelectGroup: (groupId: string) => void;
   /** Opens the user's trips of a month. */
   onOpenTrips: (groupId: GroupId, month: LocalMonth) => void;

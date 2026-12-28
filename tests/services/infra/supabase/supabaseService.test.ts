@@ -123,6 +123,55 @@ describe('supabaseService', () => {
         message: 'Error: aborted',
       });
     });
+
+    describe('with a time limit', () => {
+      /** A request that the client can abort, and the signal it was given. */
+      const mockAbortableRpc = (answer: Promise<unknown>) => {
+        const abortSignal = jest.fn((_signal: AbortSignal) => answer);
+        mockRpc.mockReturnValue({ abortSignal });
+
+        return { getSignal: () => abortSignal.mock.calls[0]?.[0] };
+      };
+
+      beforeEach(() => {
+        jest.useFakeTimers();
+      });
+
+      afterEach(() => {
+        jest.useRealTimers();
+      });
+
+      it('returns the data that comes in time, and leaves no timer behind', async () => {
+        const { getSignal } = mockAbortableRpc(
+          Promise.resolve({ data: 'done', error: null, status: 200 }),
+        );
+        const supabaseService = createSupabaseService(PARAMS);
+
+        const result = await supabaseService.callRpc('join_group', {}, { maxDurationMs: 5000 });
+
+        expect(result._unsafeUnwrap()).toBe('done');
+        expect(getSignal()?.aborted).toBe(false);
+        expect(jest.getTimerCount()).toBe(0);
+      });
+
+      it('gives up on a request without an answer, as a network error', async () => {
+        const { getSignal } = mockAbortableRpc(new Promise(() => undefined));
+        const supabaseService = createSupabaseService(PARAMS);
+        const handleEnd = jest.fn();
+
+        const calling = supabaseService.callRpc('join_group', {}, { maxDurationMs: 5000 });
+        void calling.then(handleEnd);
+        await jest.advanceTimersByTimeAsync(4999);
+        expect(handleEnd).not.toHaveBeenCalled();
+        await jest.advanceTimersByTimeAsync(1);
+
+        expect((await calling)._unsafeUnwrapErr()).toEqual({
+          kind: SupabaseErrorKind.NETWORK,
+          message: 'Error: No answer after 5000 ms',
+        });
+        expect(getSignal()?.aborted).toBe(true);
+      });
+    });
   });
 
   describe('sendEmailLink', () => {
