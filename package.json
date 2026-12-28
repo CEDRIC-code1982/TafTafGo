@@ -13,7 +13,7 @@
     "@taftafgo/domain": "*",
     "@tanstack/query-sync-storage-persister": "^5.108.9",
     "@tanstack/react-query": "^5.108.7",
-    "@tanstack/react-query-persist-client": "^5.108.8",
+    "@tanstack/react-query-persist-client": "^5.108.9",
     "expo": "~58.1.4",
     "expo-asset": "~58.0.21",
     "expo-crypto": "~58.0.9",
