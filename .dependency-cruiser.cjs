@@ -139,6 +139,14 @@ module.exports = {
       to: { path: '^node_modules/expo-crypto/' },
     },
     {
+      name: 'only-infra-touches-notifications',
+      comment:
+        'One technical service per technology: expo-notifications is imported by infra/ only.',
+      severity: 'error',
+      from: { path: '^src/', pathNot: INFRA },
+      to: { path: '^node_modules/expo-notifications/' },
+    },
+    {
       name: 'no-circular',
       severity: 'error',
       from: {},
