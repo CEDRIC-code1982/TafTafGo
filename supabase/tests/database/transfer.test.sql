@@ -334,8 +334,10 @@ select throws_ok(
   'a transfer is never deleted'
 );
 
+-- Notices and messages reference transfers: without cascade, Postgres refuses before the
+-- trigger runs.
 select throws_ok(
-  $$ truncate transfer $$,
+  $$ truncate transfer cascade $$,
   'P0001', 'APPEND_ONLY',
   'nor truncated'
 );
