@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
 
+import { ACCOUNT_DEPARTURE_MUTATION_KEY } from '../auth/accountDepartureMutationKey';
 import { forgetAccount } from '../auth/forgetAccount';
 import { SESSION_QUERY_KEY } from '../auth/sessionQueryKey';
 import { toQueryPromise } from '../screenState';
@@ -19,10 +20,14 @@ export const useDeleteAccount = (
   const queryClient = useQueryClient();
 
   return useMutation<void, AccountError, void>({
+    mutationKey: ACCOUNT_DEPARTURE_MUTATION_KEY,
     mutationFn: () => toQueryPromise(services.accountService.deleteMyAccount()),
     // Without this, TanStack would keep the request offline and delete the account much later.
     networkMode: 'always',
     onSuccess: async () => {
+      // The server deleted the phones with the account. This one still has to clear what it
+      // shows and to stop receiving. It never fails and takes a few seconds at most.
+      await services.notificationService.forgetPhone();
       // The session on the phone outlives the account. The answer does not matter: the server
       // may refuse to close the session of an account it no longer knows.
       await services.authService.signOut();

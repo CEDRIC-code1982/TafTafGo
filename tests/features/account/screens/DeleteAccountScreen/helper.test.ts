@@ -37,18 +37,26 @@ describe('toDeleteAccountContent', () => {
     ]);
   });
 
-  it('asks to warn the colleagues about the trips to come', () => {
+  it('says who is notified and who has to be warned about the trips to come', () => {
     expect(getLines({ upcomingTripCount: 2, freedSeatCount: 3 })).toEqual([
       { id: 'upcoming_trips', text: FR.deleteAccount.upcomingTrips(2) },
+      { id: 'passengers_notified', text: FR.deleteAccount.passengersNotified },
       { id: 'freed_seats', text: FR.deleteAccount.freedSeats(3) },
-      { id: 'warn_colleagues', text: FR.deleteAccount.warnColleagues },
+      { id: 'warn_drivers', text: FR.deleteAccount.warnDrivers },
     ]);
   });
 
-  it('asks to warn the colleagues about a freed seat alone', () => {
+  it('asks to warn the drivers about a freed seat alone', () => {
     expect(getLines({ freedSeatCount: 1 })).toEqual([
       { id: 'freed_seats', text: FR.deleteAccount.freedSeats(1) },
-      { id: 'warn_colleagues', text: FR.deleteAccount.warnColleagues },
+      { id: 'warn_drivers', text: FR.deleteAccount.warnDrivers },
+    ]);
+  });
+
+  it('has no driver to warn when only cars are cancelled', () => {
+    expect(getLines({ upcomingTripCount: 1 })).toEqual([
+      { id: 'upcoming_trips', text: FR.deleteAccount.upcomingTrips(1) },
+      { id: 'passengers_notified', text: FR.deleteAccount.passengersNotified },
     ]);
   });
 

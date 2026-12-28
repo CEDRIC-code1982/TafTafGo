@@ -28,10 +28,19 @@ export {
   type CreatedGroupState,
   type NewGroup,
 } from './group';
+export {
+  useEnableNotifications,
+  useNotificationInvitation,
+  useNotificationRegistration,
+  useNotificationStatus,
+  useRefreshNotifiedData,
+  useTappedNotification,
+} from './notification';
 export { useMyProfile, useSetFirstName } from './profile';
 export { combineScreenStates, mapScreenState, toScreenState } from './screenState';
 export {
   countPaymentsToHandle,
+  hasPaymentToMake,
   PaymentAction,
   useClosedMonths,
   useMonthTrips,

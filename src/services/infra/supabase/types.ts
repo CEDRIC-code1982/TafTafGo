@@ -41,10 +41,22 @@ export interface SupabaseUser {
   email?: string;
 }
 
+export interface RpcOptions {
+  /**
+   * Past this time the call is given up with a NETWORK error, for a caller that cannot wait for
+   * a request without an answer. The server may still have run the function.
+   */
+  maxDurationMs?: number;
+}
+
 /** Generic access to Supabase: knows nothing of groups or trips. */
 export interface SupabaseService {
   /** Calls a Postgres function exposed by PostgREST and returns its raw, unchecked result. */
-  callRpc: (name: string, args: Record<string, unknown>) => ResultAsync<unknown, SupabaseError>;
+  callRpc: (
+    name: string,
+    args: Record<string, unknown>,
+    options?: RpcOptions,
+  ) => ResultAsync<unknown, SupabaseError>;
   /**
    * E-mails a one-time sign-in link, creating the account on first use. Opening it leads to
    * redirectTo with a `code` parameter, to pass to exchangeAuthCode on this device.

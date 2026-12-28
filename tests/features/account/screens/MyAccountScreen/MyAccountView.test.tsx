@@ -9,9 +9,13 @@ const renderView = async (overrides: Partial<MyAccountViewProps> = {}) => {
   const props: MyAccountViewProps = {
     email: 'lea@example.com',
     isSigningOut: false,
+    notificationItem: null,
+    isEnablingNotifications: false,
     error: null,
     onSignOut: jest.fn(),
     onOpenPrivacyPolicy: jest.fn(),
+    onEnableNotifications: jest.fn(),
+    onOpenPhoneSettings: jest.fn(),
     onClose: jest.fn(),
     onOpenDeleteAccount: jest.fn(),
     ...overrides,
@@ -27,6 +31,17 @@ describe('MyAccountView', () => {
 
     expect(screen.getByTestId('my_account.email')).toHaveTextContent('lea@example.com');
     expect(screen.queryByTestId('my_account.error_banner')).toBeNull();
+  });
+
+  it('says whether the phone receives the notifications, once it is known', async () => {
+    await renderView();
+    expect(screen.queryByTestId('my_account.notifications_status')).toBeNull();
+    await screen.unmount();
+
+    await renderView({ notificationItem: { text: 'Activées sur ce téléphone.', action: null } });
+    expect(screen.getByTestId('my_account.notifications_status')).toHaveTextContent(
+      'Activées sur ce téléphone.',
+    );
   });
 
   it('signs out', async () => {

@@ -1,4 +1,4 @@
-export { countPaymentsToHandle } from './helper';
+export { countPaymentsToHandle, hasPaymentToMake } from './helper';
 export { useClosedMonths } from './useClosedMonths';
 export { useMonthTrips } from './useMonthTrips';
 export { useOpenMonths } from './useOpenMonths';

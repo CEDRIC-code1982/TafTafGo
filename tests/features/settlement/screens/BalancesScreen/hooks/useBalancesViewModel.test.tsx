@@ -65,6 +65,14 @@ describe('useBalancesViewModel', () => {
     expect(getContent(result.current)?.closedMonths[0]?.transfers).toHaveLength(1);
   });
 
+  it('says whether the group on screen has a payment the user has to make', async () => {
+    const withPayment = await renderTwoGroups('group-1');
+    const withoutPayment = await renderTwoGroups('group-2');
+
+    expect(withPayment.result.current.isPaymentDue).toBe(true);
+    expect(withoutPayment.result.current.isPaymentDue).toBe(false);
+  });
+
   it('shows only the months of the selected group', async () => {
     const { result } = await renderTwoGroups('group-2');
 

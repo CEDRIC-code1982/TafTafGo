@@ -33,6 +33,7 @@ describe('useDeleteAccount', () => {
     await act(() => result.current.deleteAccount.mutateAsync());
 
     expect(state.accountService.deleteMyAccount).toHaveBeenCalledTimes(1);
+    expect(state.notificationService.forgetPhone).toHaveBeenCalledTimes(1);
     expect(state.authService.signOut).toHaveBeenCalledTimes(1);
     expect(result.current.queryClient.getQueryData(['groups'])).toBeUndefined();
     expect(state.queryCacheStorage.readString(CACHE_KEY)._unsafeUnwrap()).not.toBe('an old cache');
@@ -64,6 +65,7 @@ describe('useDeleteAccount', () => {
     });
 
     await waitFor(() => expect(result.current.deleteAccount.isError).toBe(true));
+    expect(state.notificationService.forgetPhone).not.toHaveBeenCalled();
     expect(state.authService.signOut).not.toHaveBeenCalled();
     expect(result.current.session.data).toEqual(aSession());
     expect(result.current.queryClient.getQueryData(['groups'])).toEqual(['group-1']);

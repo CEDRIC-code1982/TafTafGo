@@ -1,7 +1,9 @@
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useEffect } from 'react';
 
 import { AccountNavigation } from './AccountNavigation';
+import { useNotificationOpening } from './hooks/useNotificationOpening';
 import { LINKING } from './linking';
 import { OtherGroupNavigation } from './OtherGroupNavigation';
 import { getScreenOptions } from './screenOptions';
@@ -10,6 +12,7 @@ import type { RootStackParamList } from './types';
 import { useTheme } from '../core/theme';
 import { SignInCallbackScreen } from '../features/auth/screens/SignInCallbackScreen';
 import { SignInScreen } from '../features/auth/screens/SignInScreen';
+import { EnableNotificationsScreen } from '../features/notification/screens/EnableNotificationsScreen';
 import { AccountSetupScreen } from '../features/onboarding/screens/AccountSetupScreen';
 import { CreateGroupScreen } from '../features/onboarding/screens/CreateGroupScreen';
 import { FirstNameScreen } from '../features/onboarding/screens/FirstNameScreen';
@@ -20,7 +23,14 @@ import { ProposeTripScreen } from '../features/today/screens/ProposeTripScreen';
 import { ValidateTripScreen } from '../features/today/screens/ValidateTripScreen';
 import { DayScreen } from '../features/week/screens/DayScreen';
 import { TypicalWeekScreen } from '../features/week/screens/TypicalWeekScreen';
-import { AccountSetupStep, useAccountSetup, useSession } from '../state';
+import {
+  AccountSetupStep,
+  useAccountSetup,
+  useNotificationRegistration,
+  useSession,
+  useTappedNotification,
+} from '../state';
+import type { NotificationTarget } from '@taftafgo/domain/types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -36,16 +46,29 @@ const SignedOutNavigator = () => {
   );
 };
 
+interface SignedInNavigatorProps {
+  /** Where the notification just tapped leads, null when there is none. */
+  notificationTarget: NotificationTarget | null;
+  onNotificationHandled: () => void;
+}
+
 /**
  * Signed in: the screens of the step the account is at. A first name first, then a group to
  * join or create, then the app. Each step reached swaps the screens without any navigation call.
  *
  * « Mon compte » exists at several steps, hence its navigation key: without it, the open modal
  * would survive the change of step as the only route left, with nothing under it to go back to.
+ *
+ * It also opens the screen of the notification just tapped, once the app is there to show it.
  */
-const SignedInNavigator = () => {
+const SignedInNavigator = (props: SignedInNavigatorProps) => {
   const theme = useTheme();
   const setup = useAccountSetup();
+  useNotificationOpening({
+    target: props.notificationTarget,
+    isReady: setup.step === AccountSetupStep.READY,
+    onHandled: props.onNotificationHandled,
+  });
 
   const renderScreens = () => {
     if (setup.step === AccountSetupStep.FIRST_NAME) {
@@ -104,6 +127,11 @@ const SignedInNavigator = () => {
             options={{ presentation: 'modal' }}
           />
           <Stack.Screen
+            component={EnableNotificationsScreen}
+            name="EnableNotifications"
+            options={{ presentation: 'modal' }}
+          />
+          <Stack.Screen
             component={OtherGroupNavigation}
             name="OtherGroup"
             options={{ presentation: 'modal' }}
@@ -139,12 +167,27 @@ interface RootNavigationProps {
  */
 export const RootNavigation = (props: RootNavigationProps) => {
   const session = useSession();
+  const isSignedOut = session.data === null;
+  const { target, onHandled } = useTappedNotification();
+  useNotificationRegistration();
+
+  useEffect(() => {
+    // Whoever signs in next may be someone else: the notification of the former account is
+    // dropped rather than kept for them.
+    if (isSignedOut && target !== null) {
+      onHandled();
+    }
+  }, [isSignedOut, onHandled, target]);
 
   if (session.data === undefined && !session.isError) {
     return null;
   }
   const isSignedIn = session.data !== undefined && session.data !== null;
-  const navigator = isSignedIn ? <SignedInNavigator /> : <SignedOutNavigator />;
+  const navigator = isSignedIn ? (
+    <SignedInNavigator notificationTarget={target} onNotificationHandled={onHandled} />
+  ) : (
+    <SignedOutNavigator />
+  );
 
   return (
     <NavigationContainer linking={LINKING} onReady={props.onReady}>

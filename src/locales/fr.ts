@@ -115,14 +115,14 @@ export const FR = {
     title: 'Modifier mon trajet',
     fixedDay: 'Pour changer de jour ou de groupe, annule ce trajet puis propose-en un autre.',
     warnOfTimes: (names: string) =>
-      `Préviens ${names} : l’app n’envoie pas encore de message quand l’heure change.`,
+      `En enregistrant, un message partira vers les téléphones où les notifications sont activées. Si c’est urgent, préviens aussi ${names}.`,
     priceLocked: 'Le prix ne change plus : quelqu’un est déjà monté.',
     submit: 'Enregistrer',
     cancel: 'Annuler ce trajet',
     cancelTitle: 'Annuler ce trajet ?',
     cancelAlone: 'Personne n’est encore monté dans ta voiture.',
     cancelWithPassengers: (names: string) =>
-      `Préviens ${names} : l’app affichera « Annulé », mais n’envoie pas encore de message.`,
+      `L’app affichera « Annulé » et un message partira vers les téléphones où les notifications sont activées. Si c’est urgent, préviens aussi ${names}.`,
     cancelConfirm: 'Annuler le trajet',
     cancelDismiss: 'Garder le trajet',
     tripPast: 'Ce trajet est déjà parti : il ne se modifie plus.',
@@ -243,6 +243,30 @@ export const FR = {
     offline: 'Pas de réseau : réessaie une fois connecté.',
     unexpected: 'Ça n’a pas marché. Réessaie dans un instant.',
   },
+  notifications: {
+    /** Names of the Android channels, shown in the settings of the phone. */
+    tripsChannel: 'Mes trajets',
+    settlementsChannel: 'Mes remboursements',
+    inviteTitle: 'Activer les notifications ?',
+    invitePassenger:
+      'On t’écrit si l’horaire de ta voiture change, si elle est annulée, ou pour un remboursement.',
+    inviteDriver:
+      'On t’écrit quand un collègue dit t’avoir remboursé, ou si tu as un remboursement à faire.',
+    enable: 'Activer',
+    enableLabel: 'Activer les notifications',
+    later: 'Plus tard',
+    statusTitle: 'Notifications',
+    statusEnabled: 'Activées sur ce téléphone.',
+    statusOff: 'Désactivées sur ce téléphone.',
+    statusBlocked: 'Bloquées dans les réglages de ce téléphone.',
+    statusUnsupported: 'Les notifications n’arrivent pas encore sur iPhone.',
+    openSettings: 'Ouvrir les réglages',
+    openSettingsLabel: 'Ouvrir les réglages des notifications',
+    openSettingsFailed: 'Les réglages n’ont pas pu s’ouvrir. Ouvre-les depuis ton téléphone.',
+    notRegistered:
+      'Les notifications sont autorisées, mais ce téléphone n’a pas pu être enregistré. L’app réessaiera à sa prochaine ouverture.',
+    enableFailed: 'Les notifications n’ont pas pu être activées. Réessaie dans un instant.',
+  },
   deleteAccount: {
     title: 'Supprimer mon compte',
     intro: 'C’est immédiat et définitif. Si tu reviens avec la même adresse, tu repars de zéro.',
@@ -252,9 +276,13 @@ export const FR = {
       count > 1
         ? `Tu conduis ${count} trajets à venir : ils sont annulés.`
         : 'Tu conduis 1 trajet à venir : il est annulé.',
+    /** Under `upcomingTrips`: the server writes to the passengers of a cancelled trip. */
+    passengersNotified:
+      'Un message partira vers les téléphones des passagers où les notifications sont activées. Si c’est urgent, préviens-les aussi.',
     freedSeats: (count: number) =>
       `Ta place se libère dans ${pluralize(count, 'trajet', 'trajets')} à venir.`,
-    warnColleagues: 'Préviens tes collègues, l’app ne le fait pas.',
+    /** Under `freedSeats`: the server writes to nobody about a seat given back. */
+    warnDrivers: 'Préviens les collègues qui conduisent, l’app ne le fait pas.',
     pastTrips: (count: number) =>
       count > 1
         ? `${count} trajets passés que tu conduisais ne sont pas validés : ils sont annulés et personne ne les paie. Valide-les avant si tu veux qu’ils comptent.`

@@ -13,6 +13,8 @@ interface DayViewModelParams {
   date: LocalDate;
   /** Opens the validation of the trip the user drove. */
   onValidateTrip: (trip: Trip) => void;
+  /** The user has just got a seat in a car. */
+  onSeatTaken: () => void;
 }
 
 /**
@@ -63,7 +65,10 @@ export const useDayViewModel = (params: DayViewModelParams): DayViewModel => {
   const handleJoin = (tripId: string) => {
     const trip = findTrip(tripId);
     if (trip !== undefined) {
-      join.mutate({ tripId: trip.id, priceCents: trip.priceCents });
+      join.mutate(
+        { tripId: trip.id, priceCents: trip.priceCents },
+        { onSuccess: () => params.onSeatTaken() },
+      );
     }
   };
 

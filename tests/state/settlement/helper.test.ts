@@ -7,7 +7,7 @@ import {
   LEA,
   ME,
 } from '../../utils/settlementFixtures';
-import { countPaymentsToHandle } from '@/state/settlement/helper';
+import { countPaymentsToHandle, hasPaymentToMake } from '@/state/settlement/helper';
 import { TransferStatus } from '@taftafgo/domain/types';
 
 const RECEIVED = { debtor: LEA, creditor: ME };
@@ -53,5 +53,24 @@ describe('countPaymentsToHandle', () => {
     ];
 
     expect(countPaymentsToHandle([aClosedMonth({ transfers })])).toBe(0);
+  });
+});
+
+describe('hasPaymentToMake', () => {
+  it('is true as soon as the user owes one transfer', () => {
+    const months = [aClosedMonth(), aClosedMonth({ transfers: [aTransfer('to-pay')] })];
+
+    expect(hasPaymentToMake(months)).toBe(true);
+  });
+
+  it('is false when the user has nothing to pay, even with a payment to confirm', () => {
+    const transfers = [
+      aTransfer('declared', { status: TransferStatus.DECLARED }),
+      aTransfer('to-confirm', { ...RECEIVED, status: TransferStatus.DECLARED }),
+      aTransfer('others-to-pay', { debtor: KARIM }),
+    ];
+
+    expect(hasPaymentToMake([])).toBe(false);
+    expect(hasPaymentToMake([aClosedMonth({ transfers })])).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
 import type { NewGroup } from '../state';
+import type { NotificationAudience } from '../types/notificationAudience';
 import type { TripChange } from '../types/tripChange';
 import type { GroupId, LocalDate, LocalMonth, TripId } from '@taftafgo/domain/types';
 
@@ -65,6 +66,11 @@ export type RootStackParamList = {
    * trip `tripId` of `date`, or corrects what they said.
    */
   ValidateTrip: { tripId: TripId; date: LocalDate };
+  /**
+   * « Activer les notifications ? », shown once per phone as a modal, right after the moment that
+   * gives it a meaning to `audience`.
+   */
+  EnableNotifications: { audience: NotificationAudience };
   /** Joins or creates another group, shown as a modal over the tabs. */
   OtherGroup: NavigatorScreenParams<OtherGroupParamList> | undefined;
   /** « Mon compte », shown as a modal over the tabs, the first-name step or the group step. */

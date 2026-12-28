@@ -36,6 +36,8 @@
       [
         "expo-notifications",
         {
+          "color": "#3B37D6",
+          "defaultChannel": "trips",
           "enableRemoteNotifications": false
         }
       ],

@@ -4,6 +4,7 @@ import { FR } from '../../../../../locales';
 import {
   combineScreenStates,
   countPaymentsToHandle,
+  hasPaymentToMake,
   mapScreenState,
   toScreenState,
   useClosedMonths,
@@ -89,6 +90,9 @@ export const useBalancesViewModel = (selectedGroupId?: string): BalancesViewMode
     groups: groupOptions.length > 1 ? groupOptions : [],
     state,
     isRefreshing,
+    isPaymentDue: hasPaymentToMake(
+      (closedMonths.data ?? []).filter((month) => month.groupId === groupId),
+    ),
     onRefresh: handleRefresh,
     onUpdatePayment: handleUpdatePayment,
   };

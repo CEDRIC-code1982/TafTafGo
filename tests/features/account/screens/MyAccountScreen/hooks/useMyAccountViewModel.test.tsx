@@ -1,15 +1,16 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { errAsync } from 'neverthrow';
+import { errAsync, okAsync } from 'neverthrow';
 import { Linking } from 'react-native';
 
 import { aSession, createAccountStateWrapper } from '../../../../../utils/fakeServices';
 import { PRIVACY_POLICY_URL } from '@/core/webPages';
 import { useMyAccountViewModel } from '@/features/account/screens/MyAccountScreen/hooks/useMyAccountViewModel';
 import { FR } from '@/locales';
-import { DomainErrorCode } from '@taftafgo/domain/types';
+import { DomainErrorCode, NotificationErrorCode, NotificationStatus } from '@taftafgo/domain/types';
 
-const renderViewModel = async () => {
+const renderViewModel = async (status: NotificationStatus = NotificationStatus.UNSUPPORTED) => {
   const state = createAccountStateWrapper();
+  state.notificationService.getStatus.mockReturnValue(okAsync(status));
   const { result } = await renderHook(() => useMyAccountViewModel(), { wrapper: state.wrapper });
   await waitFor(() => expect(result.current.email).toBe(aSession().email));
 
@@ -73,5 +74,66 @@ describe('useMyAccountViewModel', () => {
 
     await waitFor(() => expect(result.current.error).toBe(FR.privacy.openFailed));
     openURL.mockRestore();
+  });
+
+  it('says that the notifications do not reach this phone yet', async () => {
+    const { result } = await renderViewModel();
+
+    await waitFor(() =>
+      expect(result.current.notificationItem).toEqual({
+        text: FR.notifications.statusUnsupported,
+        action: null,
+      }),
+    );
+  });
+
+  it('turns the notifications on', async () => {
+    const { notificationService, result } = await renderViewModel(NotificationStatus.ASKABLE);
+    await waitFor(() =>
+      expect(result.current.notificationItem?.text).toBe(FR.notifications.statusOff),
+    );
+    notificationService.enable.mockReturnValue(okAsync(NotificationStatus.ENABLED));
+    notificationService.getStatus.mockReturnValue(okAsync(NotificationStatus.ENABLED));
+
+    await act(async () => {
+      result.current.onEnableNotifications();
+    });
+
+    await waitFor(() =>
+      expect(result.current.notificationItem?.text).toBe(FR.notifications.statusEnabled),
+    );
+    expect(result.current).toMatchObject({ isEnablingNotifications: false, error: null });
+  });
+
+  it('says why the notifications could not be turned on', async () => {
+    const { notificationService, result } = await renderViewModel(NotificationStatus.ASKABLE);
+    notificationService.enable.mockReturnValue(
+      errAsync({
+        code: NotificationErrorCode.PHONE_NOT_REGISTERED,
+        reason: DomainErrorCode.OFFLINE,
+      }),
+    );
+
+    await act(async () => {
+      result.current.onEnableNotifications();
+    });
+
+    await waitFor(() => expect(result.current.error).toBe(FR.notifications.notRegistered));
+  });
+
+  it('opens the settings of a phone that blocks them, and says when it could not', async () => {
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockRejectedValue(new Error('no'));
+    const { result } = await renderViewModel(NotificationStatus.BLOCKED);
+    await waitFor(() =>
+      expect(result.current.notificationItem?.text).toBe(FR.notifications.statusBlocked),
+    );
+
+    await act(async () => {
+      result.current.onOpenPhoneSettings();
+    });
+
+    await waitFor(() => expect(result.current.error).toBe(FR.notifications.openSettingsFailed));
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    openSettings.mockRestore();
   });
 });
