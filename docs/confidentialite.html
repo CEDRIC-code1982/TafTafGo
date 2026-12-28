@@ -19,7 +19,7 @@
     </header>
     <main>
       <h1>Politique de confidentialité de TafTafGo</h1>
-      <p class="muted">Dernière mise à jour&nbsp;: 25 décembre 2026</p>
+      <p class="muted">Dernière mise à jour&nbsp;: 28 décembre 2026</p>
 
       <div class="card highlight">
         <p><strong>En bref</strong></p>
@@ -31,6 +31,10 @@
           <li>
             Tes collègues de groupe voient ton prénom, tes trajets et les montants. Ils ne voient
             jamais ton adresse e-mail.
+          </li>
+          <li>
+            Sur Android, les notifications passent par Expo et Google. Tu peux utiliser l’app sans
+            elles.
           </li>
           <li>Il n’y a ni publicité, ni mesure d’audience, ni vente de données.</li>
           <li>
@@ -81,6 +85,25 @@
           jour.
         </li>
       </ul>
+      <h3>Les notifications, si elles sont activées</h3>
+      <ul>
+        <li>
+          l’adresse de notification de ton téléphone&nbsp;: un code qui permet de lui envoyer un
+          message, avec ton compte, le système du téléphone et la date où l’app l’a confirmée pour
+          la dernière fois&nbsp;;
+        </li>
+        <li>
+          les messages qui te sont envoyés, avec leur date et le résultat de l’envoi. Un message sur
+          un trajet donne le jour, le prénom de la personne qui conduit et, si l’horaire change, les
+          heures. Un message sur un remboursement ne donne ni prénom ni montant. Le message de fin
+          de mois et son rappel donnent le nombre de remboursements à faire et, si tu as plusieurs
+          groupes, le nom du groupe.
+        </li>
+      </ul>
+      <p>
+        Les notifications existent seulement sur Android pour le moment. Sur iPhone, aucune de ces
+        données n’est enregistrée.
+      </p>
       <h3>La sécurité</h3>
       <ul>
         <li>
@@ -104,16 +127,17 @@
         à bord ou indiquer que tu étais absent. La personne qui administre le groupe peut t’en
         retirer, ou te nommer admin à sa place. Celle avec qui tu as un remboursement peut le
         déclarer, le confirmer ou le refuser. L’adresse e-mail et le prénom sont obligatoires&nbsp;:
-        sans eux, l’app ne peut pas fonctionner. La semaine type et les jours prévus sont
-        facultatifs.
+        sans eux, l’app ne peut pas fonctionner. La semaine type, les jours prévus et les
+        notifications sont facultatifs.
       </p>
 
       <h2>Pourquoi, et sur quelle base légale</h2>
       <ul>
         <li>
           <strong>Te fournir le service</strong> (compte, groupes, trajets, semaine, partage du
-          prix, remboursements)&nbsp;: c’est l’exécution du contrat entre toi et moi, celui que tu
-          acceptes en utilisant l’app.
+          prix, remboursements, notifications)&nbsp;: c’est l’exécution du contrat entre toi et moi,
+          celui que tu acceptes en utilisant l’app. Les notifications parlent seulement de tes
+          trajets et de tes remboursements, jamais de publicité.
         </li>
         <li>
           <strong>Protéger le service</strong> (connexions, essais de codes, sauvegardes)&nbsp;:
@@ -157,6 +181,11 @@
           Un conducteur qui veut t’ajouter à son trajet peut apprendre que tu étais déjà dans une
           autre voiture ce jour-là, sans savoir laquelle.
         </li>
+        <li>
+          Si tu conduis et que tu changes les heures ou annules le trajet, tes passagers peuvent
+          recevoir une notification avec ton prénom, même si tu n’as pas activé les tiennes. Elle
+          peut s’afficher sur leur écran verrouillé.
+        </li>
       </ul>
       <h3>Moi</h3>
       <p>
@@ -171,7 +200,22 @@
         </li>
         <li>
           <strong>Google</strong> (Gmail) envoie l’e-mail qui contient ton code et reçoit les
-          messages que tu m’écris.
+          messages que tu m’écris. Google (Firebase Cloud Messaging) remet aussi les notifications
+          aux téléphones Android. Pour cela, il peut attribuer un identifiant à l’app dès sa
+          première ouverture sur un téléphone Android, même si tu n’actives pas les notifications.
+          Il reçoit aussi ton adresse IP et des informations techniques, comme le modèle du
+          téléphone et la version d’Android.
+        </li>
+        <li>
+          <strong>Expo</strong> (650 Industries, Inc., États-Unis) reçoit les notifications de mon
+          serveur et les transmet à Google. Il reçoit l’adresse de notification, le texte du
+          message, l’écran à ouvrir, la date du trajet et des codes internes qui désignent le groupe
+          et le trajet, le remboursement ou le mois. Pour créer l’adresse de notification, puis
+          chaque jour où tu ouvres l’app, parfois plusieurs fois, il reçoit aussi de ton téléphone
+          l’adresse que Google lui a donnée, ton adresse IP et un identifiant tiré au hasard,
+          différent de celui des codes d’invitation. Si tu coupes les notifications dans les
+          réglages du téléphone sans te déconnecter, il peut encore les recevoir, environ une fois
+          par semaine quand tu utilises l’app. Il ne reçoit pas ton adresse e-mail.
         </li>
         <li>
           <strong>GitHub</strong> (GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107,
@@ -179,6 +223,10 @@
           enregistre l’adresse IP des visiteurs du site pour des raisons de sécurité.
         </li>
       </ul>
+      <p>
+        Les notifications sont chiffrées pendant leur transport, mais pas de bout en bout&nbsp;:
+        Expo et Google ont techniquement accès à leur texte.
+      </p>
       <p>
         Chacun s’engage, dans ses conditions, à protéger les données qu’il reçoit. Je n’en garde
         aucun qui les protégerait moins bien que le décrit cette page.
@@ -189,10 +237,12 @@
       </p>
       <h3>Hors de l’Union européenne</h3>
       <p>
-        Ces entreprises peuvent traiter des données hors de l’Union européenne. Supabase s’engage
-        par les clauses contractuelles types de la Commission européenne. Google et GitHub adhèrent
-        au cadre de protection des données entre l’Union européenne et les États-Unis. Écris-moi si
-        tu veux savoir où lire ces engagements.
+        Ces entreprises peuvent traiter des données hors de l’Union européenne. Expo les traite aux
+        États-Unis. Supabase s’engage par les clauses contractuelles types de la Commission
+        européenne. Expo prévoit aussi ces clauses dans ses conditions générales, sans y citer les
+        notifications. Google, GitHub et Expo déclarent adhérer au cadre de protection des données
+        entre l’Union européenne et les États-Unis. Écris-moi si tu veux savoir où lire ces
+        engagements.
       </p>
 
       <h2>Combien de temps elles restent</h2>
@@ -212,6 +262,26 @@
           est effacé en entier.
         </li>
         <li>
+          <strong>L’adresse de notification de ton téléphone</strong>&nbsp;: sur mon serveur,
+          jusqu’à ta déconnexion ou la suppression de ton compte. Si tu te déconnectes sans réseau,
+          elle est effacée quand tu rouvres l’app avec du réseau. Dans tous les cas, elle est
+          effacée 90&nbsp;jours environ après la dernière ouverture de l’app avec du réseau et les
+          notifications activées.
+        </li>
+        <li>
+          <strong>Les notifications envoyées</strong>&nbsp;: une semaine environ sur mon serveur.
+          Expo indique effacer leur texte dès qu’il les a transmises à Google. Google garde une
+          notification qu’il n’a pas pu remettre tant qu’elle est utile&nbsp;: jusqu’à peu après le
+          départ pour un trajet, un jour pour un remboursement. Je n’ai pas trouvé combien de temps
+          Google garde une trace de celles qu’il a remises.
+        </li>
+        <li>
+          <strong>Les identifiants chez Expo et Google</strong>&nbsp;: Expo ne dit pas combien de
+          temps il garde l’adresse de notification. Te déconnecter ou supprimer ton compte l’efface
+          de mon serveur, mais pas chez Expo. Google efface son identifiant après 270&nbsp;jours
+          sans utiliser l’app, puis le retire de tous ses systèmes en 180&nbsp;jours au plus.
+        </li>
+        <li>
           <strong>Les sauvegardes</strong>&nbsp;: 30&nbsp;jours. Elles sont faites chaque semaine.
         </li>
         <li>
@@ -226,11 +296,20 @@
 
       <h2>Quand tu supprimes ton compte</h2>
       <p>
-        Ton adresse e-mail, ton prénom, ta semaine, tes jours prévus, tes connexions et tes essais
-        de codes sont effacés tout de suite de la base de données. Ils disparaissent ensuite des
-        journaux techniques, au bout d’un jour environ, puis des sauvegardes, au bout de
-        30&nbsp;jours. Les trajets, les montants et les remboursements restent dans tes groupes sous
-        le nom «&nbsp;Ancien membre&nbsp;»&nbsp;: tes collègues peuvent deviner qu’il s’agit de toi.
+        Ton adresse e-mail, ton prénom, ta semaine, tes jours prévus, tes connexions, tes essais de
+        codes, les adresses de notification de tes téléphones et les messages qui t’étaient destinés
+        sont effacés tout de suite de la base de données. Ils disparaissent ensuite des journaux
+        techniques, au bout d’un jour environ, puis des sauvegardes, au bout de 30&nbsp;jours.
+      </p>
+      <p>
+        Il y a une exception&nbsp;: si tu conduisais, ton prénom reste encore une semaine environ
+        sur mon serveur, dans les notifications déjà envoyées à tes passagers. Une sauvegarde faite
+        pendant cette semaine peut le garder 30&nbsp;jours de plus. Il reste aussi sur leur
+        téléphone tant que ces notifications n’y sont pas effacées.
+      </p>
+      <p>
+        Les trajets, les montants et les remboursements restent dans tes groupes sous le nom
+        «&nbsp;Ancien membre&nbsp;»&nbsp;: tes collègues peuvent deviner qu’il s’agit de toi.
       </p>
       <p>
         Après ton décès, ton compte reste tel quel jusqu’à ce qu’un proche m’écrive. Tu peux
@@ -258,6 +337,26 @@
           dans l’heure qui suit la suppression, l’effacement peut attendre l’ouverture suivante.
           L’identifiant tiré au hasard et les clés de chiffrement restent dans le trousseau du
           téléphone. Sur iPhone, ils peuvent y rester même après la désinstallation de l’app.
+        </li>
+        <li>
+          À partir d’Android&nbsp;13, le téléphone demande ton autorisation avant d’afficher des
+          notifications. Sur les versions plus anciennes, elles sont en général autorisées
+          d’office&nbsp;: l’app enregistre alors l’adresse de notification dès que tu te connectes,
+          chez Expo et sur mon serveur, sans te poser la question. Pour l’éviter, coupe les
+          notifications de l’app dans les réglages du téléphone avant de te connecter.
+        </li>
+        <li>
+          Si tu coupes les notifications dans les réglages du téléphone, elles ne s’affichent plus,
+          mais l’adresse de notification n’est pas effacée tout de suite et des messages peuvent
+          encore partir vers ton téléphone. Pour l’effacer de mon serveur et arrêter ces envois,
+          déconnecte-toi de l’app avec du réseau. Tu peux ensuite te reconnecter&nbsp;: tant que les
+          notifications sont coupées, l’app n’enregistre pas de nouvelle adresse.
+        </li>
+        <li>
+          Après une déconnexion, l’app garde sur le téléphone, chiffré, le fait qu’elle t’a déjà
+          proposé les notifications. L’identifiant tiré au hasard pour Expo y reste aussi. Si tu te
+          déconnectes sans réseau, elle garde aussi l’adresse de notification, le temps de la faire
+          effacer du serveur.
         </li>
         <li>L’app ne contient aucun outil de publicité ou de suivi. Ce site non plus.</li>
       </ul>
