@@ -91,6 +91,7 @@ export const SignInView = (props: SignInViewProps) => {
         </Text>
       )}
       <Text style={styles.help}>{FR.signIn.help}</Text>
+      <Text style={styles.help}>{FR.signIn.adultsOnly}</Text>
       <Button
         label={FR.privacy.open}
         onPress={props.onOpenPrivacyPolicy}
