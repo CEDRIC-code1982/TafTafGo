@@ -1,0 +1,343 @@
+import { runDemoScripts, type DemoState, type MonthFacts } from '../../utils/companyDemo';
+
+const { data, logic } = runDemoScripts(['data.js', 'colours.js', 'logic.js']);
+
+const publish = (facts: Partial<MonthFacts>) =>
+  logic.toPublishedMonth({
+    month: '2026-11',
+    registered: 80,
+    active: 40,
+    trips: 100,
+    groupCount: 9,
+    ...facts,
+  });
+
+describe('figures of a closed month', () => {
+  it('rounds active people and trips down to a multiple of 5, and keeps the exact registrations', () => {
+    expect(publish({ registered: 83, active: 34, trips: 129 })).toEqual({
+      month: '2026-11',
+      registered: 83,
+      active: 30,
+      trips: 125,
+    });
+  });
+
+  it.each([
+    // From 50 registered people, the threshold is 5 on both sides.
+    { registered: 50, active: 4, shown: null },
+    { registered: 50, active: 5, shown: 5 },
+    { registered: 50, active: 45, shown: 45 },
+    { registered: 50, active: 46, shown: null },
+    // Below 50, it is 10 on both sides.
+    { registered: 49, active: 9, shown: null },
+    { registered: 49, active: 10, shown: 10 },
+    { registered: 49, active: 39, shown: 35 },
+    { registered: 49, active: 40, shown: null },
+  ])(
+    'shows $shown for $active active people out of $registered',
+    ({ registered, active, shown }) => {
+      expect(publish({ registered, active }).active).toBe(shown);
+    },
+  );
+
+  it('hides the trips with the active people', () => {
+    expect(publish({ active: 4 }).trips).toBeNull();
+  });
+
+  it('hides the trips shared by fewer than 3 groups, and keeps the active people', () => {
+    expect(publish({ groupCount: 2 })).toMatchObject({ active: 40, trips: null });
+    expect(publish({ groupCount: 3 })).toMatchObject({ active: 40, trips: 100 });
+  });
+
+  it('gives neither the reason nor the number of groups', () => {
+    expect(Object.keys(publish({ groupCount: 2 }))).toEqual([
+      'month',
+      'registered',
+      'active',
+      'trips',
+    ]);
+    expect(logic.formatFigure(null)).toBe('non affiché');
+  });
+});
+
+describe('demo data', () => {
+  it('covers June to November 2026, with at least one hidden month', () => {
+    const months = logic.listPublishedMonths();
+
+    expect(months.map(({ month }) => month)).toEqual([
+      '2026-06',
+      '2026-07',
+      '2026-08',
+      '2026-09',
+      '2026-10',
+      '2026-11',
+    ]);
+    expect(months.some(({ trips }) => trips === null)).toBe(true);
+    expect(months.some(({ active }) => active === null)).toBe(true);
+  });
+
+  it('counts as many registrations as the list of members has at the end of each month', () => {
+    for (const { month, registered } of data.closedMonths) {
+      const joined = data.members.filter(({ joinedOn }) => joinedOn.slice(0, 7) <= month);
+
+      expect({ month, registered: joined.length }).toEqual({ month, registered });
+    }
+  });
+
+  it('has 48 different members, and only reserved links and domains', () => {
+    expect(new Set(data.members.map(({ name }) => name)).size).toBe(48);
+    expect(data.domains.every((domain) => domain.endsWith('.example'))).toBe(true);
+    expect(new URL(data.invitationBaseUrl).hostname).toMatch(/\.example$/);
+  });
+});
+
+describe('requests and members', () => {
+  const initialState = logic.createInitialState();
+
+  it('adds an accepted person to the members, on the day of the demo', () => {
+    const state = logic.acceptRequest(initialState, 'request-1');
+
+    expect(logic.listRequests(state)).toHaveLength(2);
+    expect(logic.listMembers(state)).toHaveLength(49);
+    expect(logic.listMembers(state)).toContainEqual(
+      expect.objectContaining({ name: 'Margot Sentebrise', joinedOn: data.today }),
+    );
+  });
+
+  it('forgets a refused person', () => {
+    const state = logic.refuseRequest(initialState, 'request-1');
+
+    expect(logic.listRequests(state).map(({ id }) => id)).toEqual(['request-2', 'request-3']);
+    expect(logic.listMembers(state)).toHaveLength(48);
+  });
+
+  it('answers a request only once', () => {
+    const state = logic.refuseRequest(initialState, 'request-1');
+
+    expect(logic.acceptRequest(state, 'request-1')).toBe(state);
+    expect(logic.acceptRequest(state, 'unknown')).toBe(state);
+  });
+
+  it('removes a member, including one accepted during the demo', () => {
+    const accepted = logic.acceptRequest(initialState, 'request-1');
+    const state = logic.removeMember(logic.removeMember(accepted, 'member-1'), 'request-1');
+
+    expect(logic.listMembers(state)).toHaveLength(47);
+    expect(logic.listRequests(state)).toHaveLength(2);
+    expect(logic.removeMember(state, 'member-1')).toBe(state);
+  });
+
+  it('sorts names in French order and finds them without accents or case', () => {
+    const members = logic.listMembers(initialState);
+    const names = members.map(({ name }) => name);
+
+    expect(names.indexOf('Élodie Chantebrise')).toBeLessThan(names.indexOf('Fabrice Montrivage'));
+    expect(logic.filterMembers(members, ' ELODIE ')).toHaveLength(1);
+    expect(logic.filterMembers(members, 'chantebrise élo')).toHaveLength(1);
+    expect(logic.filterMembers(members, '')).toHaveLength(48);
+    expect(logic.filterMembers(members, 'zzz')).toHaveLength(0);
+  });
+});
+
+describe('company code', () => {
+  it('gives a different code at each renewal', () => {
+    const codes = new Set<string>();
+    let state = logic.createInitialState();
+    for (let i = 0; i < 1000; i += 1) {
+      codes.add(logic.getCompanyCode(state));
+      state = logic.renewCode(state);
+    }
+
+    expect(codes.size).toBe(1000);
+  });
+
+  it('puts the code in the link', () => {
+    const state = logic.createInitialState();
+
+    expect(logic.getCompanyCode(state)).toMatch(/^EXEMPLE-[B-DF-HJ-NP-TV-Z2-9]{4}$/);
+    expect(logic.getInvitationLink(state)).toBe(
+      `https://taftafgo.example/rejoindre/${logic.getCompanyCode(state)}`,
+    );
+  });
+});
+
+describe('dates', () => {
+  it('writes them in French', () => {
+    expect(logic.formatDate('2026-07-01')).toBe('1er juillet 2026');
+    expect(logic.formatDate('2026-12-09')).toBe('9 décembre 2026');
+    expect(logic.formatMonth('2026-08')).toBe('Août 2026');
+  });
+});
+
+describe('company logo', () => {
+  const MAX_BYTES = 2 * 1024 * 1024;
+  const PNG_START = 'data:image/png;base64,';
+
+  it.each(['image/png', 'image/jpeg', 'image/webp'])('accepts %s up to 2 MB', (type) => {
+    expect(logic.describeLogoFileProblem({ type, size: MAX_BYTES })).toBeNull();
+    expect(logic.describeLogoFileProblem({ type, size: MAX_BYTES + 1 })).toContain(
+      'dépasse 2\u00a0Mo',
+    );
+  });
+
+  it.each(['image/svg+xml', 'image/gif', 'application/pdf', 'text/html', ''])(
+    'refuses the type %j and gives the accepted ones',
+    (type) => {
+      expect(logic.describeLogoFileProblem({ type, size: 10 })).toContain('PNG, JPEG ou WebP');
+    },
+  );
+
+  it.each([
+    { width: 1, height: 1, problem: null },
+    { width: 5000, height: 5000, problem: null },
+    { width: 5001, height: 10, problem: expect.stringContaining('5\u00a0000 pixels') },
+    { width: 10, height: 5001, problem: expect.stringContaining('5\u00a0000 pixels') },
+    { width: 0, height: 10, problem: logic.UNREADABLE_LOGO_MESSAGE },
+    { width: 10, height: 0, problem: logic.UNREADABLE_LOGO_MESSAGE },
+  ])('checks an image of $width x $height', ({ width, height, problem }) => {
+    expect(logic.describeLogoDimensionsProblem({ width, height })).toEqual(problem);
+  });
+
+  it.each([
+    { source: [100, 50], fitted: [100, 50] },
+    { source: [320, 320], fitted: [320, 320] },
+    { source: [1600, 400], fitted: [320, 80] },
+    { source: [400, 1600], fitted: [80, 320] },
+    { source: [5000, 1], fitted: [320, 1] },
+  ])(
+    'fits $source in the square without enlarging it',
+    ({ source: [width = 0, height = 0], fitted }) => {
+      expect(logic.fitLogo({ width, height })).toEqual({ width: fitted[0], height: fitted[1] });
+    },
+  );
+
+  it.each(['iVBORw0KGgo=', 'iVBORw0KGg==', 'ab+/', 'A'.repeat(550000)])(
+    'takes back a stored PNG',
+    (content) => {
+      expect(logic.parseStoredLogo(`${PNG_START}${content}`)).toBe(`${PNG_START}${content}`);
+    },
+  );
+
+  it.each([
+    null,
+    undefined,
+    12,
+    '',
+    'data:,',
+    PNG_START,
+    `${PNG_START}====`,
+    `${PNG_START}ab=c`,
+    `${PNG_START}abcd\n`,
+    `${PNG_START}ab" onerror="x`,
+    ` ${PNG_START}abcd`,
+    'data:image/svg+xml;base64,abcd',
+    'data:image/jpeg;base64,abcd',
+    'https://taftafgo.example/logo.png',
+  ])('ignores the stored value %j', (value) => {
+    expect(logic.parseStoredLogo(value)).toBeNull();
+  });
+
+  it('ignores a stored PNG that is too long to come from the demo', () => {
+    expect(logic.parseStoredLogo(`${PNG_START}${'A'.repeat(700000)}`)).toBeNull();
+  });
+});
+
+describe('colours of the charter', () => {
+  const initialState = logic.createInitialState();
+  const forestState = logic.selectAccent(initialState, 'FOREST');
+
+  it('start from the selected accent, without a secondary one', () => {
+    const state = logic.selectAccent(forestState, 'CUSTOM');
+
+    expect(state.accent).toBe('CUSTOM');
+    expect(state.brand).toEqual({ main: '#1e6b52', secondary: null });
+  });
+
+  it('wait under another accent until they are chosen again', () => {
+    const state = logic.setBrandColour(
+      logic.selectAccent(initialState, 'CUSTOM'),
+      'main',
+      '#e4002b',
+    );
+    const returnedState = logic.selectAccent(logic.selectAccent(state, 'OCEAN'), 'CUSTOM');
+
+    expect(returnedState).toEqual(state);
+  });
+
+  it('refuse what is not a colour, and a missing main colour', () => {
+    const state = logic.selectAccent(initialState, 'CUSTOM');
+
+    expect(logic.setBrandColour(state, 'main', null)).toBe(state);
+    expect(logic.setBrandColour(state, 'main', '#E4002B')).toBe(state);
+    expect(logic.setBrandColour(state, 'secondary', 'red')).toBe(state);
+  });
+});
+
+describe('stored state', () => {
+  const initialState = logic.createInitialState();
+  const usedState: DemoState = {
+    version: 2,
+    month: '2026-08',
+    accent: 'CUSTOM',
+    brand: { main: '#e4002b', secondary: '#ffe600' },
+    codeNumber: 3,
+    acceptedIds: ['request-1'],
+    refusedIds: ['request-2'],
+    removedIds: ['member-4', 'request-1'],
+  };
+
+  it('is read back as it was written', () => {
+    expect(logic.parseStoredState(JSON.stringify(usedState))).toEqual(usedState);
+  });
+
+  it.each([
+    { brand: { main: '#e4002b', secondary: null } },
+    { accent: 'OCEAN' },
+    { accent: 'OCEAN', brand: null },
+  ])('is read back with %j', (change) => {
+    const state = { ...usedState, ...change };
+
+    expect(logic.parseStoredState(JSON.stringify(state))).toEqual(state);
+  });
+
+  it.each([null, '', '{', 'null', '[]', '12', '"text"', '{}'])('ignores %j', (text) => {
+    expect(logic.parseStoredState(text)).toEqual(initialState);
+  });
+
+  it.each([
+    { version: 1 },
+    { month: '2026-12' },
+    { month: null },
+    { accent: 'PINK' },
+    { brand: null },
+    { brand: undefined },
+    { brand: [] },
+    { brand: '#e4002b' },
+    { brand: { main: '#e4002b' } },
+    { brand: { main: null, secondary: '#e4002b' } },
+    { brand: { main: '#E4002B', secondary: null } },
+    { brand: { main: '#fa0', secondary: null } },
+    { brand: { main: '#e4002b;color:red', secondary: null } },
+    { brand: { main: '#e4002b\n', secondary: null } },
+    { brand: { main: ['#e4002b'], secondary: null } },
+    { brand: { main: '#e4002b', secondary: 'red' } },
+    { accent: 'OCEAN', brand: { main: 'red', secondary: null } },
+    { accent: 'OCEAN', brand: undefined },
+    { codeNumber: -1 },
+    { codeNumber: 1.5 },
+    { codeNumber: 1000 },
+    { codeNumber: '3' },
+    { acceptedIds: 'request-1' },
+    { acceptedIds: ['member-1'] },
+    { acceptedIds: ['request-1', 'request-1'] },
+    { refusedIds: ['request-1'] },
+    { refusedIds: [null] },
+    { removedIds: ['request-3'] },
+    { removedIds: ['<img src=x>'] },
+    { removedIds: undefined },
+  ])('ignores a state with %j', (change) => {
+    expect(logic.parseStoredState(JSON.stringify({ ...usedState, ...change }))).toEqual(
+      initialState,
+    );
+  });
+});
