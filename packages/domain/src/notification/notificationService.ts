@@ -1,6 +1,8 @@
 import { ResultAsync, err, ok, okAsync, type Result } from 'neverthrow';
 
 import {
+  isForgotten,
+  toEffectiveStatus,
   waitAtMost,
   withRegisteredAddress,
   withoutAddressToRemove,
@@ -18,7 +20,10 @@ import {
 } from './types';
 import { DomainErrorCode } from '../shared/types';
 
-/** Longest time a sign-out waits for the phone to be forgotten: the rest goes on by itself. */
+/**
+ * Longest time a sign-out, or a refresh that finds the notifications turned off, waits for the
+ * phone to be forgotten: the rest goes on by itself.
+ */
 const MAX_FORGET_DURATION_MS = 3000;
 
 /**
@@ -32,6 +37,12 @@ const MAX_ADDRESS_DURATION_MS = 15000;
  * others: a stop that ended after a newer registration would undo it until its next renewal.
  */
 const MAX_STOP_DURATION_MS = 30000;
+
+/** What the phone remembers, and the status that follows from it. */
+interface NotificationState {
+  record: NotificationRecord;
+  status: NotificationStatus;
+}
 
 const toPhoneNotRegistered = (error: NotificationPortError): NotificationError => ({
   code: NotificationErrorCode.PHONE_NOT_REGISTERED,
@@ -48,8 +59,8 @@ export const createNotificationService = (
   // would silence the account that has just signed in.
   let queue: Promise<unknown> = Promise.resolve();
 
-  // Grows each time an account leaves the phone: a registration asked for before that must not
-  // give the phone back to that account.
+  // Grows each time the phone is forgotten, because an account leaves it or because the
+  // notifications were turned off: a registration asked for before that must not bring it back.
   let departureCount = 0;
 
   const enqueue = <T, E>(operation: () => Promise<Result<T, E>>): ResultAsync<T, E> => {
@@ -63,6 +74,35 @@ export const createNotificationService = (
     change: (record: NotificationRecord) => NotificationRecord,
   ): Result<void, NotificationPortError> =>
     notificationMemory.read().andThen((record) => notificationMemory.write(change(record)));
+
+  const noteMaybeReceiving = (): Result<void, NotificationPortError> =>
+    notificationMemory.read().andThen((record) => {
+      if (record.isMaybeReceiving) {
+        return ok(undefined);
+      }
+
+      return notificationMemory.write({ ...record, isMaybeReceiving: true });
+    });
+
+  const readState = (): ResultAsync<NotificationState, NotificationPortError> =>
+    pushNotifications
+      .getStatus()
+      .andThen((status) =>
+        notificationMemory
+          .read()
+          .map((record) => ({ record, status: toEffectiveStatus(status, record) })),
+      );
+
+  // Only a phone that allows the notifications depends on the choice made in the app: what the
+  // others answer stays true when the memory cannot be read.
+  const getStatus: NotificationService['getStatus'] = () =>
+    pushNotifications.getStatus().andThen((status) => {
+      if (status !== NotificationStatus.ENABLED) {
+        return ok(status);
+      }
+
+      return notificationMemory.read().map((record) => toEffectiveStatus(status, record));
+    });
 
   const removeAddress = (address: PushAddress): ResultAsync<void, NotificationPortError> =>
     phoneRepository
@@ -94,8 +134,17 @@ export const createNotificationService = (
     if (departureCountAtStart !== departureCount) {
       return ok(undefined);
     }
+    // Written down before asking: a request cut short halfway may still leave the phone receiving.
+    const noted = noteMaybeReceiving();
+    if (noted.isErr()) {
+      return noted;
+    }
+    const answer = pushNotifications.getAddress();
+    // An answer that comes after it was given up may start a phone that was stopped meanwhile:
+    // noted again, it is stopped the next time the phone is to be forgotten.
+    void answer.then(noteMaybeReceiving);
     const address = await waitAtMost(
-      pushNotifications.getAddress(),
+      answer,
       MAX_ADDRESS_DURATION_MS,
       err({ code: DomainErrorCode.OFFLINE }),
     );
@@ -141,15 +190,19 @@ export const createNotificationService = (
 
     return pushNotifications
       .getStatus()
-      .andThen((status) => {
+      .andThen((status): ResultAsync<NotificationStatus, NotificationPortError> => {
         // Nothing is asked: the invitation stays due for the day this phone is supported.
         if (status === NotificationStatus.UNSUPPORTED) {
           return okAsync(status);
         }
-        // Not worth stopping for: at worst, the app offers the notifications once more.
-        updateRecord((record) => ({ ...record, hasAsked: true }));
 
-        return pushNotifications.requestPermission();
+        // Before the question of the phone, whose answer may come later from its settings. Without
+        // a trace of the choice, the next opening would forget the phone: better to say it now.
+        return updateRecord((record) => ({
+          ...record,
+          hasAsked: true,
+          hasAccepted: true,
+        })).asyncAndThen(() => pushNotifications.requestPermission());
       })
       .andThen((status): ResultAsync<NotificationStatus, NotificationError> => {
         if (status !== NotificationStatus.ENABLED) {
@@ -161,45 +214,35 @@ export const createNotificationService = (
   };
 
   const isInvitationDue: NotificationService['isInvitationDue'] = () =>
-    pushNotifications
-      .getStatus()
-      .andThen((status) =>
-        notificationMemory
-          .read()
-          .map((record) => status === NotificationStatus.ASKABLE && !record.hasAsked),
-      );
+    readState().map(
+      ({ record, status }) => status === NotificationStatus.ASKABLE && !record.hasAsked,
+    );
 
   const postponeInvitation: NotificationService['postponeInvitation'] = () =>
     updateRecord((record) => ({ ...record, hasAsked: true }));
 
-  const refreshRegistration: NotificationService['refreshRegistration'] = () => {
-    const departureCountAtStart = departureCount;
-
-    return pushNotifications.getStatus().andThen((status): ResultAsync<void, NotificationError> => {
-      if (status !== NotificationStatus.ENABLED) {
-        return okAsync(undefined);
-      }
-
-      return enqueueRegistration(departureCountAtStart);
-    });
-  };
-
   const forgetPhone: NotificationService['forgetPhone'] = () => {
     departureCount += 1;
-    const record = notificationMemory.read();
     // Written down first: an app closed right after the sign-out finishes at the next launch.
-    record.andThen((current) => notificationMemory.write(withoutRegisteredAddress(current)));
-    // A phone that was never registered has nothing to stop. When the memory cannot be read,
-    // stopping is all that is left to do.
-    const isMaybeReceiving = record.isErr() || record.value.registeredAddress !== null;
+    updateRecord(withoutRegisteredAddress);
 
+    // Only runs inside the queue: a registration that was on its way has noted by then that the
+    // phone may be receiving.
     const stopReceiving = async () => {
-      if (isMaybeReceiving) {
-        await waitAtMost(
-          pushNotifications.stopReceiving(),
-          MAX_STOP_DURATION_MS,
-          err({ code: DomainErrorCode.OFFLINE }),
-        );
+      const record = notificationMemory.read();
+      // A phone that never asked for an address has nothing to stop. When the memory cannot be
+      // read, stopping is all that is left to do.
+      if (record.isOk() && isForgotten(record.value)) {
+        return;
+      }
+      const stop = await waitAtMost(
+        pushNotifications.stopReceiving(),
+        MAX_STOP_DURATION_MS,
+        err({ code: DomainErrorCode.OFFLINE }),
+      );
+      // A stop that failed stays noted: it is tried again the next time the phone is forgotten.
+      if (stop.isOk()) {
+        updateRecord((current) => ({ ...current, isMaybeReceiving: false }));
       }
     };
 
@@ -213,8 +256,26 @@ export const createNotificationService = (
     return ResultAsync.fromSafePromise(waitAtMost(end, MAX_FORGET_DURATION_MS, undefined));
   };
 
+  const refreshRegistration: NotificationService['refreshRegistration'] = () => {
+    const departureCountAtStart = departureCount;
+
+    return readState().andThen(({ record, status }): ResultAsync<void, NotificationError> => {
+      if (status === NotificationStatus.ENABLED) {
+        return enqueueRegistration(departureCountAtStart);
+      }
+      // An unsupported phone says nothing of what its user wants. Any other one that is still
+      // registered, or on its way to be, was turned off in its settings: the server must not keep
+      // its address, nor the phone go on receiving.
+      if (status !== NotificationStatus.UNSUPPORTED && !isForgotten(record)) {
+        return forgetPhone();
+      }
+
+      return okAsync(undefined);
+    });
+  };
+
   return {
-    getStatus: () => pushNotifications.getStatus(),
+    getStatus,
     enable,
     isInvitationDue,
     postponeInvitation,

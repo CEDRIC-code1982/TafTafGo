@@ -18,7 +18,10 @@ export type NotificationTarget =
 export const NotificationStatus = {
   /** This phone cannot receive any notification of the app: nothing to offer. */
   UNSUPPORTED: 'unsupported',
-  /** The phone can still show its permission dialog. */
+  /**
+   * Still to be offered: the phone can show its permission dialog, or it already grants the
+   * permission but the user has never tapped « Activer ».
+   */
   ASKABLE: 'askable',
   ENABLED: 'enabled',
   /** Refused: only the settings of the phone can change it. */
@@ -91,10 +94,20 @@ export interface PhoneRepository {
 export interface NotificationRecord {
   /** The permission was offered once: the app does not offer it by itself any more. */
   hasAsked: boolean;
+  /**
+   * « Activer » was tapped on this phone: nothing is registered before that. The choice is the
+   * phone's, not the account's: it outlives a sign-out, and holds for whoever signs in next.
+   */
+  hasAccepted: boolean;
   /** The address given to the server, or about to be; null when there is none. */
   registeredAddress: PushAddress | null;
   /** The addresses the server may still know and must forget. */
   addressesToRemove: readonly PushAddress[];
+  /**
+   * The makers of the phone may be keeping an identifier of it up to date. True from before the
+   * address is asked for, which may be cut short halfway, until stopReceiving has succeeded.
+   */
+  isMaybeReceiving: boolean;
 }
 
 /** Port to the memory of the device. It outlives the sign-out. */
@@ -112,10 +125,13 @@ export interface NotificationServiceParams {
 }
 
 export interface NotificationService {
+  /** ENABLED only when the phone grants the permission and the user has tapped « Activer ». */
   getStatus: () => ResultAsync<NotificationStatus, NotificationPortError>;
   /**
-   * Asks for the permission, then makes the phone known to the server. A refusal is not an
-   * error: the status says it. PHONE_NOT_REGISTERED means granted, but not registered yet.
+   * « Activer »: writes the choice down, asks for the permission, then makes the phone known to
+   * the server. A choice that cannot be written down is an error, and nothing is asked. A refusal
+   * is not an error: the status says it, and the choice stays, so that granting the permission
+   * later in the settings is enough. PHONE_NOT_REGISTERED means granted, but not registered yet.
    */
   enable: () => ResultAsync<NotificationStatus, NotificationError>;
   /** True when the app may offer the notifications by itself: once per phone. */
@@ -123,8 +139,10 @@ export interface NotificationService {
   /** « Plus tard »: the app does not offer the notifications by itself any more. */
   postponeInvitation: () => Result<void, NotificationPortError>;
   /**
-   * Renews the registration of the phone when the permission is granted, and does nothing
-   * otherwise: it never asks for anything. To call with a session only.
+   * Brings the registration of the phone in line with its status. Enabled: the registration is
+   * renewed. Turned off since the phone was registered: the phone is forgotten, as by
+   * forgetPhone. Otherwise, or when the status cannot be read, nothing changes. It never asks for
+   * anything. To call with a session only.
    */
   refreshRegistration: () => ResultAsync<void, NotificationError>;
   /**

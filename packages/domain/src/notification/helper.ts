@@ -1,4 +1,27 @@
-import type { NotificationRecord, PushAddress } from './types';
+import { NotificationStatus, type NotificationRecord, type PushAddress } from './types';
+
+/**
+ * The status for the app. A permission that the phone grants without a word (before Android 13),
+ * or that was given in its settings, is not a yes to the notifications of the app: until the user
+ * has tapped « Activer », they are still to be offered.
+ */
+export const toEffectiveStatus = (
+  status: NotificationStatus,
+  record: NotificationRecord,
+): NotificationStatus => {
+  if (status === NotificationStatus.ENABLED && !record.hasAccepted) {
+    return NotificationStatus.ASKABLE;
+  }
+
+  return status;
+};
+
+/**
+ * Whether nothing keeps this phone reachable any more. The address alone also counts: it may have
+ * been written down before the app noted that the phone was receiving.
+ */
+export const isForgotten = (record: NotificationRecord): boolean =>
+  record.registeredAddress === null && !record.isMaybeReceiving;
 
 /** The record once the server has no registration of the address left to forget. */
 export const withoutAddressToRemove = (
@@ -9,7 +32,10 @@ export const withoutAddressToRemove = (
   addressesToRemove: record.addressesToRemove.filter((pending) => pending !== address),
 });
 
-/** The record once the registered address is given up: the server still has to forget it. */
+/**
+ * The record once the registered address is given up: the server still has to forget it, and the
+ * phone to stop receiving.
+ */
 export const withoutRegisteredAddress = (record: NotificationRecord): NotificationRecord => {
   const address = record.registeredAddress;
   if (address === null) {
@@ -17,7 +43,12 @@ export const withoutRegisteredAddress = (record: NotificationRecord): Notificati
   }
   const others = withoutAddressToRemove(record, address).addressesToRemove;
 
-  return { ...record, registeredAddress: null, addressesToRemove: [...others, address] };
+  return {
+    ...record,
+    registeredAddress: null,
+    addressesToRemove: [...others, address],
+    isMaybeReceiving: true,
+  };
 };
 
 /**

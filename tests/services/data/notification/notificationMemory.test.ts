@@ -4,7 +4,13 @@ import { createNotificationMemory } from '@/services/data/notification';
 import type { StorageService } from '@/services/infra/storage';
 import { DomainErrorCode } from '@taftafgo/domain/types';
 
-const EMPTY_RECORD = { hasAsked: false, registeredAddress: null, addressesToRemove: [] };
+const EMPTY_RECORD = {
+  hasAsked: false,
+  hasAccepted: false,
+  registeredAddress: null,
+  addressesToRemove: [],
+  isMaybeReceiving: false,
+};
 
 /** A device store that keeps its values in memory. */
 const createFakeStorage = (values = new Map<string, string>()): StorageService => ({
@@ -32,14 +38,33 @@ describe('notificationMemory', () => {
     const storageService = createFakeStorage();
     const record = {
       hasAsked: true,
+      hasAccepted: true,
       registeredAddress: 'address-2',
       addressesToRemove: ['address-1'],
+      isMaybeReceiving: true,
     };
 
     const written = createNotificationMemory({ storageService }).write(record);
 
     expect(written.isOk()).toBe(true);
     expect(createNotificationMemory({ storageService }).read()._unsafeUnwrap()).toEqual(record);
+  });
+
+  it('keeps a record written before the acceptance was noted, as not accepted', () => {
+    const record = {
+      hasAsked: true,
+      registeredAddress: 'address-2',
+      addressesToRemove: ['address-1'],
+    };
+    const storageService = createFakeStorage(new Map([['record', JSON.stringify(record)]]));
+
+    const read = createNotificationMemory({ storageService }).read();
+
+    expect(read._unsafeUnwrap()).toEqual({
+      ...record,
+      hasAccepted: false,
+      isMaybeReceiving: false,
+    });
   });
 
   it.each([
