@@ -16,7 +16,7 @@ import { NotificationStatus, type LocalDate } from '@taftafgo/domain/types';
  *   opened ten times a day does not write ten times. A registration that failed does not count,
  *   nor does one followed by a sign-out that failed, and neither does a day without the
  *   permission: granting it in the settings of the phone takes effect as soon as the user is back
- *   in the app.
+ *   in the app. So does turning it off, which makes the server forget the phone.
  * - Nobody is signed in: the phone is forgotten. This covers the sessions that end without the
  *   user signing out (an account deleted from another phone, a session the server refuses), where
  *   the next person to use the phone would otherwise read the messages of the former account.
@@ -57,8 +57,15 @@ export const useNotificationRegistration = () => {
         return;
       }
       const status = await notificationService.getStatus();
-      if (status.unwrapOr(null) !== NotificationStatus.ENABLED) {
+      if (status.isErr()) {
         renewedOn = null;
+
+        return;
+      }
+      if (status.value !== NotificationStatus.ENABLED) {
+        renewedOn = null;
+        // Every time, unlike a renewal: this is what forgets a phone that was just turned off.
+        await notificationService.refreshRegistration();
 
         return;
       }

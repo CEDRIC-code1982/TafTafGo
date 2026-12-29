@@ -7,8 +7,8 @@ import type { NotificationAudience } from '../../../types/notificationAudience';
 
 /**
  * Opens the invitation to turn the notifications on, at a moment when they make sense to the
- * user. It does nothing once the invitation was shown on this phone, or when the phone has
- * nothing to ask. The caller makes sure that no form is open in front.
+ * user. It does nothing once the invitation was shown on this phone, or when the notifications are
+ * already on, blocked or unsupported. The caller makes sure that no form is open in front.
  */
 export const useOfferNotifications = (): ((audience: NotificationAudience) => void) => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
