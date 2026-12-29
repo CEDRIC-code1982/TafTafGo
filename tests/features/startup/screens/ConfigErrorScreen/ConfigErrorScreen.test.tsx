@@ -11,4 +11,15 @@ describe('ConfigErrorScreen', () => {
       'supabaseUrl: Invalid URL',
     );
   });
+
+  it('tells the user what to do, without the name of a project file', async () => {
+    await render(<ConfigErrorScreen issues={['supabaseUrl: Invalid URL']} />);
+
+    expect(
+      screen.getByText(
+        'Cette version est mal configurée. Installe la dernière version, puis réessaie.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/\.env/)).toBeNull();
+  });
 });

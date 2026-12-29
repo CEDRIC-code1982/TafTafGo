@@ -206,6 +206,7 @@ export const FR = {
     emailLabel: 'Ton e-mail',
     submit: 'Recevoir mon code de connexion',
     help: 'Pas de mot de passe : on t’envoie un code à 6 chiffres, valable 15 minutes.',
+    adultsOnly: 'L’app est réservée aux personnes de 18 ans et plus.',
     sentTitle: 'Code envoyé',
     sentText: 'Saisis le code à 6 chiffres reçu par e-mail.',
     codeLabel: 'Code reçu par e-mail',
@@ -214,7 +215,7 @@ export const FR = {
       'Ce code ne marche pas. Vérifie-le, ou change d’adresse pour en recevoir un autre.',
     signInFailed: 'La connexion a échoué. Réessaie dans un instant.',
     resend: 'Changer d’adresse',
-    emailRequired: 'Indique ton e-mail pour recevoir le lien.',
+    emailRequired: 'Indique ton e-mail pour recevoir le code.',
     emailInvalid: 'Cette adresse ne semble pas complète, par exemple lea@exemple.fr.',
     tooManyRequests: 'Trop de demandes d’affilée : réessaie dans quelques minutes.',
     offline: 'Pas de réseau : réessaie une fois connecté.',
@@ -224,13 +225,13 @@ export const FR = {
     pending: 'Connexion en cours…',
     invalidLinkTitle: 'Ce lien ne marche plus',
     invalidLinkText:
-      'Il a expiré, a déjà servi ou a été ouvert sur un autre téléphone. Demande un nouveau lien.',
+      'La connexion se fait maintenant avec un code reçu par e-mail. Demande un code.',
     offlineTitle: 'Pas de réseau',
-    offlineText: 'Vérifie ta connexion puis réessaie : le lien reste valable 15 minutes.',
+    offlineText: 'Vérifie ta connexion puis réessaie.',
     retry: 'Réessayer',
     unexpectedTitle: 'Connexion impossible',
-    unexpectedText: 'Quelque chose a coincé de notre côté. Demande un nouveau lien.',
-    backToSignIn: 'Recevoir un nouveau lien',
+    unexpectedText: 'Quelque chose a coincé de notre côté. Demande un code.',
+    backToSignIn: 'Recevoir un code',
   },
   account: {
     open: 'Mon compte',
@@ -299,7 +300,8 @@ export const FR = {
     unnamedSuccessor: 'Le membre le plus ancien devient admin du groupe.',
     nothingPending: 'Aucun trajet à venir ni remboursement à faire dans ce groupe.',
     erasedTitle: 'Effacé tout de suite',
-    erasedText: 'Ton adresse e-mail, ton prénom, ta semaine type et tes jours prévus.',
+    erasedText:
+      'Ton adresse e-mail, ton prénom, ta semaine type et tes jours prévus. Si tu conduisais, ton prénom reste encore une semaine environ dans les notifications déjà envoyées à tes passagers.',
     keptTitle: 'Gardé sans ton prénom',
     keptText:
       'Les trajets, les montants et les remboursements restent dans tes groupes sous « Ancien membre », tant qu’un membre ou un ancien membre a un compte. Tes collègues peuvent deviner qu’il s’agit de toi. Si tu dois corriger un trajet, fais-le avant : ce ne sera plus possible.',
@@ -592,8 +594,8 @@ export const FR = {
     removeGone: 'Cette personne n’est déjà plus dans le groupe.',
   },
   startup: {
-    configErrorTitle: 'Configuration invalide',
+    configErrorTitle: 'L’app ne peut pas démarrer',
     configErrorHint:
-      "L'application ne peut pas démarrer : vérifiez le fichier .env (voir .env.example).",
+      'Cette version est mal configurée. Installe la dernière version, puis réessaie.',
   },
 } as const;
