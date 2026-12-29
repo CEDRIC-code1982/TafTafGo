@@ -173,6 +173,42 @@ Une personne qui n'a plus l'app peut le demander par e-mail. La réponse est due
 3. Effacer de la boîte Gmail de l'app les codes envoyés à cette adresse (recherche `in:sent to:<adresse>`), puis vider la corbeille.
 4. Confirmer la suppression par e-mail.
 
+### Durées de conservation
+
+Chaque nuit, la base efface seule :
+
+| Quoi                                                      | Quand                        | Tâche                        |
+| --------------------------------------------------------- | ---------------------------- | ---------------------------- |
+| Les essais de codes d'invitation                          | après 30 jours               | `purge-old-entries`          |
+| Les jours prévus déjà passés                              | après 7 jours                | `purge-old-entries`          |
+| Les comptes jamais terminés (ni prénom ni groupe)         | 30 jours après leur création | `delete-unfinished-accounts` |
+| Les notifications envoyées et le journal des tâches       | après 7 jours                | `purge-notifications`        |
+| Les adresses de notification que l'app ne renouvelle plus | après 90 jours               | `purge-notifications`        |
+
+Un compte terminé mais **inactif depuis deux ans** se supprime à la main. L'activité est l'ouverture de l'app avec du réseau. Le vérifier chaque trimestre ; aucun compte ne peut être concerné avant fin 2028.
+
+1. Lister les comptes concernés, dans le SQL Editor :
+
+   ```sql
+   select u.id, u.email,
+       greatest(u.created_at, u.last_sign_in_at, max(s.refreshed_at) at time zone 'UTC') as last_activity
+     from auth.users u
+     left join auth.sessions s on s.user_id = u.id
+     group by u.id
+     having greatest(u.created_at, u.last_sign_in_at, max(s.refreshed_at) at time zone 'UTC')
+       < now() - interval '2 years'
+     order by last_activity;
+   ```
+
+2. Prévenir chaque personne par e-mail, 30 jours avant. Lui demander d'ouvrir l'app et d'y rester connectée, ou de répondre au message : une déconnexion efface la session, et la date trouvée peut alors être trop ancienne.
+3. Au bout de 30 jours, relancer la requête et relire les réponses. Supprimer seulement les comptes encore listés et sans réponse, avec `private.delete_account`, même s'il reste de l'argent dû ou des trajets à venir.
+
+Le reste s'entretient aussi à la main, rien ne le fait tout seul :
+
+- **chaque mois** : dans la boîte Gmail de l'app, effacer les codes de connexion envoyés (dossier « Messages envoyés »), puis vider la corbeille ;
+- **chaque année** : y effacer les échanges avec les membres vieux de plus d'un an ;
+- **une fois, et après toute restauration** : dans Supabase, « Authentication » puis « Audit Logs », couper l'écriture du journal des connexions dans la base.
+
 ### Pages publiques
 
 Le dossier `docs/` est publié tel quel par GitHub Pages depuis `main` : tout ce qu'on y met est public. Il contient la politique de confidentialité et la page « Supprimer mon compte », que les stores demandent. L'app ouvre la politique à l'adresse donnée par `src/core/webPages`.
@@ -198,7 +234,7 @@ Une sauvegarde contient encore les comptes supprimés depuis sa création. La re
    ```
 
 3. Vérifier que `data.sql` contient bien les comptes : `grep -c 'COPY "auth"."users"' data.sql` affiche `1`.
-4. Créer un projet Supabase vide et y rejouer les migrations, qui recréent les tables, les droits et la tâche de clôture. Se placer sur le commit de `main` qui était en production le jour de la sauvegarde ; une fois les données chargées (étape 5), revenir sur `main` à jour et relancer `db push` pour les migrations suivantes.
+4. Créer un projet Supabase vide et y rejouer les migrations, qui recréent les tables, les droits et les tâches programmées. Se placer sur le commit de `main` qui était en production le jour de la sauvegarde ; une fois les données chargées (étape 5), revenir sur `main` à jour et relancer `db push` pour les migrations suivantes.
 
    ```bash
    npx supabase@3.6.0 link --project-ref <référence du nouveau projet>
@@ -213,7 +249,7 @@ Une sauvegarde contient encore les comptes supprimés depuis sa création. La re
    ```
 
 6. Rejouer les suppressions : pour chaque compte de la sauvegarde absent de `comptes_actuels.txt`, lancer `select private.delete_account('<id du compte>');`. Si la base d'origine est perdue, les suppressions faites depuis la sauvegarde (une semaine au plus, si la dernière a réussi) ne peuvent pas être retrouvées : prévenir les membres, et supprimer à nouveau les comptes de ceux qui le demandent.
-7. Vérifier que la clôture est programmée : `select jobname, schedule from cron.job;`.
+7. Vérifier que les tâches sont programmées : `select jobname, schedule from cron.job order by jobname;` doit en lister huit, dont `close-due-months` (la clôture) et `delete-unfinished-accounts`.
 8. Refaire les réglages de l'authentification (SMTP, modèle d'e-mail) dans le nouveau projet, et mettre à jour les secrets ci-dessus. L'adresse et la clé du projet changent : il faut aussi un nouveau build de l'app.
 9. Supprimer les fichiers déchiffrés et `comptes_actuels.txt`.
 
