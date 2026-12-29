@@ -206,7 +206,14 @@ Un compte terminé mais **inactif depuis deux ans** se supprime à la main. L'ac
 Le reste s'entretient aussi à la main, rien ne le fait tout seul :
 
 - **chaque mois** : dans la boîte Gmail de l'app, effacer les codes de connexion envoyés (dossier « Messages envoyés »), puis vider la corbeille ;
-- **chaque année** : y effacer les échanges avec les membres vieux de plus d'un an ;
+- **chaque trimestre** : vérifier dans le SQL Editor qu'aucun compte jamais terminé n'est resté. Un compte impossible à supprimer n'arrête pas la tâche, qui paraît donc réussie ; la raison est dans les journaux Postgres de la nuit. Cette requête doit afficher `0` :
+
+  ```sql
+  select count(*) from auth.users u
+    where private.is_account_unfinished(u.id, now() - interval '2 days');
+  ```
+
+- **chaque année** : dans la boîte Gmail, effacer les échanges avec les membres vieux de plus d'un an ;
 - **une fois, et après toute restauration** : dans Supabase, « Authentication » puis « Audit Logs », couper l'écriture du journal des connexions dans la base.
 
 ### Pages publiques

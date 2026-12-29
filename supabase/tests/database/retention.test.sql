@@ -187,7 +187,7 @@ set local role authenticated;
 
 select throws_ok(
   $$ select private.delete_unfinished_accounts(now()) $$,
-  '42501', null,
+  '42501', 'permission denied for function delete_unfinished_accounts',
   'a member does not start the cleaning'
 );
 
