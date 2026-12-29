@@ -1,0 +1,917 @@
+/*
+ * The neutral colours are those of design/tokens.json. This file repeats them instead of loading
+ * ../style.css, so that the folder can be copied to another host on its own.
+ * Dark colours apply on screen only: a printed page is always light.
+ */
+:root {
+  color-scheme: light dark;
+  --ink: #16163a;
+  --ink-muted: #5a5a7a;
+  --surface-app: #f7f7fb;
+  --surface-card: #ffffff;
+  --border: #dcdcea;
+  --border-control: #6e6e8e;
+  --danger: #c62d2d;
+  --warning-bg: #fff4d6;
+  --warning-ink-strong: #6b4600;
+  /* The poster is a sheet of paper: white in both themes. */
+  --paper: #ffffff;
+  --paper-ink: #16163a;
+  --paper-ink-muted: #5a5a7a;
+}
+
+/* Accents. data-accent is on <html>, and on each swatch of the settings screen. */
+:root,
+[data-accent='INDIGO'] {
+  --primary: #3b37d6;
+  --on-primary: #ffffff;
+  --primary-soft: #ecebff;
+  --on-primary-soft: #3b37d6;
+  --paper-accent: #3b37d6;
+}
+
+[data-accent='FOREST'] {
+  --primary: #1e6b52;
+  --on-primary: #ffffff;
+  --primary-soft: #e2f3ec;
+  --on-primary-soft: #1e6b52;
+  --paper-accent: #1e6b52;
+}
+
+[data-accent='OCEAN'] {
+  --primary: #1f5fa8;
+  --on-primary: #ffffff;
+  --primary-soft: #e5f0fb;
+  --on-primary-soft: #1f5fa8;
+  --paper-accent: #1f5fa8;
+}
+
+[data-accent='BURGUNDY'] {
+  --primary: #9b2c4a;
+  --on-primary: #ffffff;
+  --primary-soft: #fbe9ee;
+  --on-primary-soft: #9b2c4a;
+  --paper-accent: #9b2c4a;
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --ink: #f3f3ff;
+    --ink-muted: #b4b4d4;
+    --surface-app: #0f0f24;
+    --surface-card: #1a1a36;
+    --border: #2e2e52;
+    --border-control: #8a8aae;
+    --danger: #ff8a80;
+    --warning-bg: #3a2f10;
+    --warning-ink-strong: #ffe2a0;
+  }
+
+  :root,
+  [data-accent='INDIGO'] {
+    --primary: #8f8cff;
+    --on-primary: #0f0f24;
+    --primary-soft: #26244f;
+    --on-primary-soft: #b8b6ff;
+  }
+
+  [data-accent='FOREST'] {
+    --primary: #5fc9a2;
+    --on-primary: #0f0f24;
+    --primary-soft: #173a30;
+    --on-primary-soft: #a3e6cd;
+  }
+
+  [data-accent='OCEAN'] {
+    --primary: #7ab4f5;
+    --on-primary: #0f0f24;
+    --primary-soft: #1a3353;
+    --on-primary-soft: #b5d6fb;
+  }
+
+  [data-accent='BURGUNDY'] {
+    --primary: #f08ca6;
+    --on-primary: #0f0f24;
+    --primary-soft: #47202d;
+    --on-primary-soft: #fbc0cf;
+  }
+}
+
+/* Base */
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--surface-app);
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+p,
+ul,
+ol,
+dl,
+dd,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+h1 {
+  font-size: 2rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+a {
+  color: var(--primary);
+}
+
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+
+h1:focus-visible,
+h2:focus-visible,
+main:focus-visible,
+.person:focus-visible {
+  border-radius: 0.25rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.caption {
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+
+.lead {
+  color: var(--ink-muted);
+}
+
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+
+.skip-link:not(:focus) {
+  transform: translateY(-200%);
+}
+
+/* Controls */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.125rem;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.button:hover {
+  text-decoration: underline;
+}
+
+.button:active {
+  opacity: 0.8;
+}
+
+.button-primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.button-secondary {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.button-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.button-on-banner {
+  flex-shrink: 0;
+  border-color: var(--warning-ink-strong);
+  color: var(--warning-ink-strong);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.field {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--border-control);
+  border-radius: 0.875rem;
+  background: var(--surface-card);
+  color: var(--ink);
+  font: inherit;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+label,
+legend {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* Page */
+
+.demo-banner {
+  background: var(--warning-bg);
+  color: var(--warning-ink-strong);
+  font-size: 0.875rem;
+}
+
+.demo-banner-content,
+.page-header-content,
+main,
+.page-footer {
+  max-width: 77.5rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+.demo-banner-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 1.5rem;
+  padding-top: 0.625rem;
+  padding-bottom: 0.625rem;
+}
+
+.demo-banner-text {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.page-header {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-card);
+}
+
+.page-header-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding-top: 0.875rem;
+  padding-bottom: 0.875rem;
+}
+
+.company {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.company-initials {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.625rem;
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.company-name {
+  font-weight: 600;
+}
+
+.page-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  list-style: none;
+}
+
+.page-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  color: var(--ink-muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.page-nav a:hover {
+  text-decoration: underline;
+}
+
+.page-nav a[aria-current] {
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+  font-weight: 700;
+  /* The current page is not shown by the pale background alone. */
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.375rem;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-top: 1.75rem;
+  padding-bottom: 2.5rem;
+}
+
+.screen-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.page-footer {
+  padding-bottom: 2rem;
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+
+/* An inline link is as tall as its line: the padding brings its target to 44px. */
+.page-footer a {
+  display: inline-block;
+  padding: 0.75rem 0;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-width: 0;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background: var(--surface-card);
+}
+
+.columns,
+.column-main,
+.column-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.25rem;
+}
+
+.pair > .card,
+.column-side > .card {
+  align-items: flex-start;
+}
+
+.pair > .card > .field-group {
+  width: 100%;
+}
+
+.plain-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding-left: 1.25rem;
+}
+
+/* Dashboard */
+
+.month-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.month-picker .field {
+  width: auto;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1.125rem;
+  background: var(--surface-card);
+}
+
+.figure-value {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.figure-hidden {
+  color: var(--ink-muted);
+  font-size: 1.25rem;
+  line-height: 2.5rem;
+}
+
+.chart {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  max-width: 40rem;
+}
+
+.chart-column {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+}
+
+.chart-plot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 12.5rem;
+  border-bottom: 1px solid var(--border-control);
+}
+
+.bar {
+  width: 1.5rem;
+  height: calc(var(--share) * 10.5rem);
+  border-radius: 4px 4px 0 0;
+  background: var(--primary);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.bar-value {
+  padding-bottom: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.bar-hidden {
+  padding-bottom: 0.375rem;
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  overflow-wrap: normal;
+}
+
+.chart-label {
+  padding-top: 0.375rem;
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* A flex summary loses its native triangle: this chevron points right, then down once open. */
+summary::before {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: 0.125rem;
+  border-right: 2px solid currentcolor;
+  border-bottom: 2px solid currentcolor;
+  content: '';
+  transform: rotate(-45deg);
+}
+
+details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+table {
+  width: 100%;
+  max-width: 28rem;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+tbody th {
+  font-weight: 400;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Employees */
+
+.member-count {
+  font-weight: 600;
+}
+
+.people {
+  list-style: none;
+}
+
+.person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.person:last-child {
+  border-bottom: 0;
+}
+
+.person-text {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.person-name {
+  font-weight: 600;
+}
+
+.person-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Invitation */
+
+.company-code {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.poster {
+  width: 100%;
+  max-width: 26rem;
+  border: 1px solid var(--border-control);
+  background: var(--paper);
+  color: var(--paper-ink);
+  /* Sizes follow the width of the sheet: the preview and the printed page are the same drawing. */
+  container-type: inline-size;
+}
+
+/*
+ * An A4 sheet is 141cqi high, and at least that between equal margins. The content is meant to
+ * take about 130cqi, wrapped lines included: a longer text or a larger size may need a second page.
+ */
+.poster-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2.5cqi;
+  min-height: 141cqi;
+  padding: 5cqi;
+  border-top: 3cqi solid var(--paper-accent);
+  font-size: max(0.75rem, 2.8cqi);
+  line-height: 1.4;
+}
+
+.poster-company {
+  color: var(--paper-accent);
+  font-size: 1.2em;
+  font-weight: 700;
+}
+
+.poster-title {
+  font-size: 2.2em;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  overflow-wrap: normal;
+}
+
+.poster-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  padding-left: 1.4em;
+  font-size: 1.2em;
+}
+
+.poster-steps li::marker {
+  color: var(--paper-accent);
+  font-weight: 700;
+}
+
+.poster-access {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5cqi;
+  padding: 4cqi;
+  border: 0.6cqi solid var(--paper-accent);
+  border-radius: 3cqi;
+}
+
+.poster-qr {
+  flex: 0 0 max(22cqi, 4.5rem);
+  font-size: 0.8em;
+}
+
+.poster-qr img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.poster-code-block {
+  flex: 1 1 max(40cqi, 9.5rem);
+  min-width: 0;
+}
+
+.poster-code {
+  color: var(--paper-accent);
+  font-size: 1.5em;
+  font-weight: 800;
+}
+
+.poster-link {
+  overflow-wrap: anywhere;
+}
+
+.poster-note {
+  color: var(--paper-ink-muted);
+}
+
+/* Settings */
+
+fieldset {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 0;
+}
+
+.accent-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.accent-option input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.25rem;
+  accent-color: var(--primary);
+}
+
+.swatch {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.preview-link {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.chip {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.read-only dt {
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+
+.read-only dd {
+  font-weight: 600;
+}
+
+/* Confirmation */
+
+dialog {
+  width: min(30rem, calc(100% - 2rem));
+  padding: 1.5rem;
+  border: 1px solid var(--border-control);
+  border-radius: 1.25rem;
+  background: var(--surface-card);
+  color: var(--ink);
+}
+
+/* An older browser that does not know <dialog> would show its empty question in the page. */
+dialog:not([open]) {
+  display: none;
+}
+
+dialog::backdrop {
+  background: rgb(15 15 36 / 60%);
+}
+
+dialog p {
+  margin: 0.75rem 0 1.25rem;
+}
+
+/* The banner stays in sight while scrolling where it only takes a line or two. */
+@media screen and (min-width: 60rem) and (min-height: 40rem) {
+  html {
+    scroll-padding-top: 6rem;
+  }
+
+  .demo-banner {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+}
+
+@media (min-width: 60rem) {
+  .demo-banner-content,
+  .page-header-content,
+  main,
+  .page-footer {
+    padding-right: 1.5rem;
+    padding-left: 1.5rem;
+  }
+
+  .card {
+    padding: 1.5rem;
+  }
+
+  .columns {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .column-main {
+    flex: 1 1 0;
+  }
+
+  .column-side {
+    flex: 0 0 21rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+/* High contrast modes drop the backgrounds, which are the whole drawing of a bar or a swatch. */
+@media (forced-colors: active) {
+  .bar {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .swatch {
+    forced-color-adjust: none;
+  }
+}
+
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+/*
+ * The invitation screen prints its poster and nothing else. The other screens print as they are,
+ * with the banner: a printed figure must still say that it is fictional.
+ */
+@media print {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    background: none;
+  }
+
+  [data-screen='invitation'] > :not(main),
+  [data-screen='invitation'] main > :not(.poster-card),
+  [data-screen='invitation'] .poster-card > :not(.poster) {
+    display: none;
+  }
+
+  [data-screen='invitation'] main,
+  [data-screen='invitation'] .poster-card {
+    display: block;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  [data-screen='invitation'] .poster {
+    max-width: none;
+    border: 0;
+  }
+
+  [data-screen='invitation'] .poster-content {
+    break-inside: avoid;
+  }
+}

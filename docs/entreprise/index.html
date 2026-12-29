@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr" data-accent="INDIGO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Espace entreprise (démonstration) · TafTafGo</title>
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <!-- Classic scripts, in this order: browsers block ES modules on a page opened from disk. -->
+    <script src="data.js" defer></script>
+    <script src="logic.js" defer></script>
+    <script src="views.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body data-screen="tableau-de-bord">
+    <a class="skip-link" id="skip-link" href="#contenu">Aller au contenu</a>
+
+    <section class="demo-banner" aria-label="Démonstration">
+      <div class="demo-banner-content">
+        <div class="demo-banner-text">
+          <p><strong>Démonstration&nbsp;: données fictives</strong></p>
+          <p>
+            Cet espace n’existe pas encore dans TafTafGo. Rien n’est envoyé ni enregistré sur un
+            serveur&nbsp;: vos essais restent dans cet onglet et disparaissent quand vous le fermez.
+          </p>
+        </div>
+        <button type="button" class="button button-on-banner" id="reset-demo" hidden>
+          Réinitialiser la démo
+        </button>
+      </div>
+    </section>
+
+    <header class="page-header">
+      <div class="page-header-content">
+        <div class="company">
+          <span class="company-initials" aria-hidden="true">SE</span>
+          <div>
+            <p class="company-name">Société Exemple</p>
+            <p class="caption">Espace entreprise · TafTafGo</p>
+          </div>
+        </div>
+        <nav aria-label="Espace entreprise">
+          <ul class="page-nav">
+            <li><a href="#tableau-de-bord">Tableau de bord</a></li>
+            <li><a href="#salaries">Salariés</a></li>
+            <li><a href="#invitation">Invitation</a></li>
+            <li><a href="#reglages">Réglages</a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="contenu" tabindex="-1">
+      <noscript>
+        <h1>Espace entreprise</h1>
+        <p>
+          Cette démonstration a besoin de JavaScript. Activez-le dans votre navigateur, puis
+          rechargez la page.
+        </p>
+      </noscript>
+    </main>
+
+    <p class="visually-hidden" id="status" role="status"></p>
+
+    <dialog
+      id="confirmation"
+      aria-labelledby="confirmation-title"
+      aria-describedby="confirmation-text"
+    >
+      <h2 id="confirmation-title"></h2>
+      <p id="confirmation-text"></p>
+      <div class="actions">
+        <button type="button" class="button button-secondary" id="confirmation-cancel" autofocus>
+          Annuler
+        </button>
+        <button type="button" class="button button-danger" id="confirmation-accept"></button>
+      </div>
+    </dialog>
+
+    <footer class="page-footer">
+      <p>
+        Société Exemple et toutes les personnes citées sont inventées. Une question&nbsp;? Écrivez à
+        <a href="mailto:taftafgo.app@gmail.com">taftafgo.app@gmail.com</a>.
+      </p>
+    </footer>
+  </body>
+</html>

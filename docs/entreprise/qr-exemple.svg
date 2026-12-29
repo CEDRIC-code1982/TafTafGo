@@ -1,0 +1,14 @@
+<!-- A drawing that looks like a QR code and encodes nothing: no reader can open it. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 29 29" shape-rendering="crispEdges">
+  <rect x="-2" y="-2" width="29" height="29" fill="#FFFFFF" />
+  <g fill="#16163A">
+    <path
+      fill-rule="evenodd"
+      d="M0 0h7v7h-7zM1 1v5h5v-5zM18 0h7v7h-7zM19 1v5h5v-5zM0 18h7v7h-7zM1 19v5h5v-5z"
+    />
+    <path d="M2 2h3v3h-3zM20 2h3v3h-3zM2 20h3v3h-3z" />
+    <path
+      d="M9 0h2v1h-2zM13 0h1v2h-1zM16 1h1v1h-1zM9 3h3v1h-3zM14 4h1v3h-1zM10 6h2v1h-2zM8 8h4v1h-4zM14 8h2v2h-2zM19 9h3v1h-3zM1 10h4v1h-4zM8 11h1v3h-1zM11 10h2v2h-2zM17 11h2v1h-2zM22 11h2v2h-2zM3 13h3v1h-3zM12 14h3v1h-3zM19 14h1v3h-1zM0 16h2v1h-2zM5 15h2v2h-2zM9 16h3v1h-3zM15 16h2v2h-2zM22 16h2v1h-2zM9 19h2v2h-2zM13 19h4v1h-4zM20 19h2v1h-2zM8 22h3v1h-3zM14 21h2v2h-2zM18 22h4v1h-4zM23 23h2v2h-2zM10 24h3v1h-3z"
+    />
+  </g>
+</svg>

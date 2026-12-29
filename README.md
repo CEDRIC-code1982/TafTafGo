@@ -272,6 +272,12 @@ Pour activer la publication : « Settings » → « Pages » → « Deploy from 
 
 **Une PR qui change les données enregistrées, leur durée, qui les voit ou un service externe met à jour `docs/confidentialite.html`** et sa date.
 
+`docs/entreprise/` est une démonstration de l'espace entreprise, avec des données fictives : cet espace n'existe pas encore dans l'app. Rien n'est envoyé ni enregistré sur un serveur, les essais restent dans l'onglet.
+
+- **L'ouvrir sur le Mac** : `open docs/entreprise/index.html`, sans serveur.
+- **La mettre chez un autre hébergeur** : copier le dossier entier, qui ne dépend d'aucun autre fichier, puis changer le lien dans `docs/index.html` et l'adresse attendue par le test « is linked from the home page ». L'ancienne copie reste en ligne tant que `docs/entreprise/` n'est pas supprimé (supprimer alors aussi `tests/docs/entreprise/`).
+- **La modifier** : données dans `data.js`, règles d'affichage des chiffres dans `logic.js`, écrans dans `views.js`, navigation et actions dans `app.js`. Les tests sont dans `tests/docs/entreprise/`.
+
 ### Compte de démonstration
 
 Les personnes qui valident l'app pour les stores ne reçoivent pas le code de connexion. Deux comptes se connectent donc avec un mot de passe, le même pour les deux :
