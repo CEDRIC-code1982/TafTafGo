@@ -169,6 +169,79 @@ describe('dates', () => {
   });
 });
 
+describe('company logo', () => {
+  const MAX_BYTES = 2 * 1024 * 1024;
+  const PNG_START = 'data:image/png;base64,';
+
+  it.each(['image/png', 'image/jpeg', 'image/webp'])('accepts %s up to 2 MB', (type) => {
+    expect(logic.describeLogoFileProblem({ type, size: MAX_BYTES })).toBeNull();
+    expect(logic.describeLogoFileProblem({ type, size: MAX_BYTES + 1 })).toContain(
+      'dépasse 2\u00a0Mo',
+    );
+  });
+
+  it.each(['image/svg+xml', 'image/gif', 'application/pdf', 'text/html', ''])(
+    'refuses the type %j and gives the accepted ones',
+    (type) => {
+      expect(logic.describeLogoFileProblem({ type, size: 10 })).toContain('PNG, JPEG ou WebP');
+    },
+  );
+
+  it.each([
+    { width: 1, height: 1, problem: null },
+    { width: 5000, height: 5000, problem: null },
+    { width: 5001, height: 10, problem: expect.stringContaining('5\u00a0000 pixels') },
+    { width: 10, height: 5001, problem: expect.stringContaining('5\u00a0000 pixels') },
+    { width: 0, height: 10, problem: logic.UNREADABLE_LOGO_MESSAGE },
+    { width: 10, height: 0, problem: logic.UNREADABLE_LOGO_MESSAGE },
+  ])('checks an image of $width x $height', ({ width, height, problem }) => {
+    expect(logic.describeLogoDimensionsProblem({ width, height })).toEqual(problem);
+  });
+
+  it.each([
+    { source: [100, 50], fitted: [100, 50] },
+    { source: [320, 320], fitted: [320, 320] },
+    { source: [1600, 400], fitted: [320, 80] },
+    { source: [400, 1600], fitted: [80, 320] },
+    { source: [5000, 1], fitted: [320, 1] },
+  ])(
+    'fits $source in the square without enlarging it',
+    ({ source: [width = 0, height = 0], fitted }) => {
+      expect(logic.fitLogo({ width, height })).toEqual({ width: fitted[0], height: fitted[1] });
+    },
+  );
+
+  it.each(['iVBORw0KGgo=', 'iVBORw0KGg==', 'ab+/', 'A'.repeat(550000)])(
+    'takes back a stored PNG',
+    (content) => {
+      expect(logic.parseStoredLogo(`${PNG_START}${content}`)).toBe(`${PNG_START}${content}`);
+    },
+  );
+
+  it.each([
+    null,
+    undefined,
+    12,
+    '',
+    'data:,',
+    PNG_START,
+    `${PNG_START}====`,
+    `${PNG_START}ab=c`,
+    `${PNG_START}abcd\n`,
+    `${PNG_START}ab" onerror="x`,
+    ` ${PNG_START}abcd`,
+    'data:image/svg+xml;base64,abcd',
+    'data:image/jpeg;base64,abcd',
+    'https://taftafgo.example/logo.png',
+  ])('ignores the stored value %j', (value) => {
+    expect(logic.parseStoredLogo(value)).toBeNull();
+  });
+
+  it('ignores a stored PNG that is too long to come from the demo', () => {
+    expect(logic.parseStoredLogo(`${PNG_START}${'A'.repeat(700000)}`)).toBeNull();
+  });
+});
+
 describe('stored state', () => {
   const initialState = logic.createInitialState();
   const usedState: DemoState = {

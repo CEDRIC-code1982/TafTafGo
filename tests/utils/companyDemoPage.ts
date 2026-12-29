@@ -1,5 +1,6 @@
 import { readDemoFile } from './companyDemo';
 import { FakeDocument, type FakeElement } from './fakeDocument';
+import { createFakeImageApis, type FakeImageFile } from './fakeImageApis';
 
 export interface DemoPageOptions {
   /** False for an older browser, which has no showModal(). */
@@ -8,6 +9,8 @@ export interface DemoPageOptions {
   confirmAnswer?: boolean;
   /** What the tab keeps. Pass the same map again to reload the page; without it, storage throws. */
   storedItems?: Map<string, string>;
+  /** Longest text the storage takes: beyond it, writing throws as a full storage does. */
+  storageLimit?: number;
 }
 
 export interface DemoPage {
@@ -23,7 +26,25 @@ export interface DemoPage {
   /** Types in a field, or chooses an option. */
   fill: (selector: string, value: string, eventName: 'input' | 'change') => void;
   goTo: (hash: string) => void;
+  /** Chooses a file in the logo field. Its read, if any, goes on until finishRead(). */
+  chooseLogo: (file: FakeImageFile) => void;
+  finishRead: (file: FakeImageFile) => Promise<void>;
+  drawnSizes: string[];
 }
+
+/** As in a browser: emptying the field drops its file, and the same file again changes nothing. */
+const chooseFile = (field: FakeElement, file: FakeImageFile): void => {
+  if (field.value === file.name) {
+    return;
+  }
+
+  field.value = file.name;
+  Object.defineProperty(field, 'files', {
+    configurable: true,
+    get: () => (field.value === '' ? [] : [file]),
+  });
+  field.dispatch('change');
+};
 
 const addDialogMethods = (dialog: FakeElement): void => {
   dialog.showModal = () => {
@@ -45,8 +66,19 @@ export const openDemoPage = ({
   hasDialog = true,
   confirmAnswer = false,
   storedItems,
+  storageLimit = Infinity,
 }: DemoPageOptions = {}): DemoPage => {
   const document = new FakeDocument(readDemoFile('index.html'));
+  const imageApis = createFakeImageApis();
+  const createElement = document.createElement.bind(document);
+  document.createElement = (tagName) => {
+    const element = createElement(tagName);
+    if (tagName === 'canvas') {
+      imageApis.addCanvasMethods(element);
+    }
+
+    return element;
+  };
   const confirmQuestions: string[] = [];
   const navigationListeners: (() => void)[] = [];
   let now = 0;
@@ -57,6 +89,8 @@ export const openDemoPage = ({
   const window = {
     location: { hash: '' },
     performance: { now: () => now },
+    FileReader: imageApis.FileReader,
+    Image: imageApis.Image,
     get sessionStorage() {
       if (!storedItems) {
         throw new Error('Storage denied');
@@ -65,7 +99,13 @@ export const openDemoPage = ({
       return {
         getItem: (key: string) => storedItems.get(key) ?? null,
         setItem: (key: string, value: string) => {
+          if (value.length > storageLimit) {
+            throw new Error('Quota exceeded');
+          }
           storedItems.set(key, value);
+        },
+        removeItem: (key: string) => {
+          storedItems.delete(key);
         },
       };
     },
@@ -104,5 +144,8 @@ export const openDemoPage = ({
         listener();
       }
     },
+    chooseLogo: (file) => chooseFile(document.getFirst('#logo-file'), file),
+    finishRead: imageApis.finishRead,
+    drawnSizes: imageApis.drawnSizes,
   };
 };

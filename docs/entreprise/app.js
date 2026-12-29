@@ -1,6 +1,7 @@
 /**
  * Runs the company space demo: state, events and hash navigation. The state lives in this tab
- * only (sessionStorage) and holds identifiers, never a name.
+ * only (sessionStorage) and holds identifiers, never a name. The logo is kept apart, in the same
+ * tab: it is heavy, and what goes wrong with it must not cost the rest.
  */
 (() => {
   'use strict';
@@ -8,6 +9,7 @@
   const { data, logic, views } = globalThis.CompanyDemo;
 
   const STORAGE_KEY = 'taftafgo.company-demo';
+  const LOGO_STORAGE_KEY = 'taftafgo.company-demo.logo';
   const DEFAULT_SCREEN = 'tableau-de-bord';
   /** Longer than the usual double click delay, shorter than the time to read a name. */
   const ANSWER_PAUSE_MS = 600;
@@ -18,9 +20,9 @@
   const resetButton = document.getElementById('reset-demo');
 
   /** The storage can throw on a page opened from disk or in private browsing: the demo goes on. */
-  const readStorage = () => {
+  const readStorage = (key) => {
     try {
-      return window.sessionStorage.getItem(STORAGE_KEY);
+      return window.sessionStorage.getItem(key);
     } catch {
       return null;
     }
@@ -34,7 +36,22 @@
     }
   };
 
-  let state = logic.parseStoredState(readStorage());
+  const writeLogoStorage = (text) => {
+    try {
+      // Removed first: if the new logo does not fit, a reload must not bring the old one back.
+      window.sessionStorage.removeItem(LOGO_STORAGE_KEY);
+      if (text !== null) {
+        window.sessionStorage.setItem(LOGO_STORAGE_KEY, text);
+      }
+    } catch {
+      // As above: the logo simply does not survive a reload.
+    }
+  };
+
+  let state = logic.parseStoredState(readStorage(STORAGE_KEY));
+  let logo = logic.parseStoredLogo(readStorage(LOGO_STORAGE_KEY));
+  /** Goes up at each choice, removal or reset: a read started under another number is outdated. */
+  let logoTurn = 0;
   let searchText = '';
   let pendingConfirmation = null;
   let lastAnswerTime = -Infinity;
@@ -262,6 +279,7 @@
         onRenew: handleRenew,
       }),
     );
+    refreshLogo();
   };
 
   // Settings
@@ -272,10 +290,145 @@
     announce(`Couleur appliquée\u00a0: ${data.accents.find(({ id }) => id === accent).name}.`);
   };
 
+  /** Fills every place of the logo on the current screen, and in the header. */
+  const refreshLogo = () => {
+    const hasLogo = logo !== null;
+    document.getElementById('company-initials').hidden = hasLogo;
+    for (const plate of document.querySelectorAll('[data-logo-alt]')) {
+      views.fillLogoPlate(plate, logo);
+    }
+
+    const actions = document.getElementById('logo-actions');
+    if (actions) {
+      document.getElementById('preview-company').hidden = !hasLogo;
+      const hasButton = document.getElementById('remove-logo') !== null;
+      // A button already there is left alone: it may have the focus, which a new one would lose.
+      if (hasButton !== hasLogo) {
+        actions.replaceChildren(
+          ...(hasLogo ? [views.buildRemoveLogoButton(handleLogoRemove)] : []),
+        );
+      }
+    }
+  };
+
+  const updateLogo = (nextLogo) => {
+    logoTurn += 1;
+    logo = nextLogo;
+    writeLogoStorage(logo);
+    refreshLogo();
+  };
+
+  /** An empty message clears the error. The screen may have changed during the read. */
+  const showLogoError = (message) => {
+    const input = document.getElementById('logo-file');
+    if (!input) {
+      return;
+    }
+
+    document.getElementById('logo-error').textContent = message;
+    if (message) {
+      input.setAttribute('aria-invalid', 'true');
+    } else {
+      input.removeAttribute('aria-invalid');
+    }
+  };
+
+  /** A data URL rather than a blob URL, which would forbid reading the canvas on file://. */
+  const readAsDataUrl = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new window.FileReader();
+      reader.addEventListener('load', () => resolve(reader.result));
+      reader.addEventListener('error', () => reject(new Error('Unreadable file')));
+      reader.readAsDataURL(file);
+    });
+
+  const loadImage = (url) =>
+    new Promise((resolve, reject) => {
+      const image = new window.Image();
+      image.addEventListener('load', () => resolve(image));
+      image.addEventListener('error', () => reject(new Error('Unreadable image')));
+      image.src = url;
+    });
+
+  /** Drawing the image again also drops what a photo carries with it, such as its position. */
+  const drawLogo = (image, { width, height }) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(image, 0, 0, width, height);
+
+    return canvas.toDataURL('image/png');
+  };
+
+  /** Gives either the logo or the problem to show. */
+  const readLogo = async (file) => {
+    const fileProblem = logic.describeLogoFileProblem(file);
+    if (fileProblem) {
+      return { problem: fileProblem };
+    }
+
+    try {
+      const image = await loadImage(await readAsDataUrl(file));
+      const dimensions = { width: image.naturalWidth, height: image.naturalHeight };
+      const dimensionsProblem = logic.describeLogoDimensionsProblem(dimensions);
+      if (dimensionsProblem) {
+        return { problem: dimensionsProblem };
+      }
+
+      // A canvas that could not be drawn gives an empty URL, refused as a stored one would be.
+      const newLogo = logic.parseStoredLogo(drawLogo(image, logic.fitLogo(dimensions)));
+
+      return newLogo ? { newLogo } : { problem: logic.UNREADABLE_LOGO_MESSAGE };
+    } catch {
+      return { problem: logic.UNREADABLE_LOGO_MESSAGE };
+    }
+  };
+
+  const handleLogoChoice = async (input) => {
+    const [file] = input.files;
+    if (!file) {
+      return;
+    }
+
+    // Emptied at once: a field that keeps its file says nothing when the same one is chosen again.
+    input.value = '';
+    // Now and not after the read, when the person may have moved on.
+    input.focus();
+    showLogoError('');
+    logoTurn += 1;
+    const turn = logoTurn;
+    const { newLogo, problem } = await readLogo(file);
+    if (turn !== logoTurn) {
+      return;
+    }
+
+    if (problem) {
+      showLogoError(problem);
+      announce(problem);
+    } else {
+      updateLogo(newLogo);
+      announce('Logo appliqué à l’en-tête et à l’affiche.');
+    }
+  };
+
+  const handleLogoRemove = () => {
+    updateLogo(null);
+    showLogoError('');
+    focusById('logo-file');
+    announce('Logo retiré.');
+  };
+
   const renderSettings = () => {
     main.replaceChildren(
-      ...views.buildSettings({ selectedAccent: state.accent, onAccentChange: handleAccentChange }),
+      ...views.buildSettings({
+        selectedAccent: state.accent,
+        onAccentChange: handleAccentChange,
+        onLogoChoice: handleLogoChoice,
+      }),
     );
+    refreshLogo();
   };
 
   // Navigation
@@ -322,6 +475,7 @@
 
   const handleReset = () => {
     updateState(logic.createInitialState());
+    updateLogo(null);
     applyAccent();
     renderScreen();
     announce('La démonstration est revenue à son point de départ.');
@@ -346,5 +500,6 @@
 
   resetButton.hidden = false;
   applyAccent();
+  refreshLogo();
   renderScreen();
 })();

@@ -45,6 +45,21 @@
       texts.map((text) => build('li', {}, [text])),
     );
 
+  // Logo
+
+  /** The place of the logo, filled by fillLogoPlate. `alt` stays empty beside the company name. */
+  const buildLogoPlate = (className, alt = '') =>
+    build('span', { class: `logo-plate ${className}`, 'data-logo-alt': alt });
+
+  const fillLogoPlate = (plate, logo) => {
+    plate.hidden = logo === null;
+    plate.replaceChildren(
+      ...(logo === null
+        ? []
+        : [build('img', { src: logo, alt: plate.getAttribute('data-logo-alt') })]),
+    );
+  };
+
   // Dashboard
 
   /** Under a hidden figure, the same sentence whatever the month: a hint on rounding would be wrong. */
@@ -339,7 +354,10 @@
   const buildPoster = (code, link) =>
     build('div', { class: 'poster', role: 'group', 'aria-label': 'Aperçu de l’affiche' }, [
       build('div', { class: 'poster-content' }, [
-        build('p', { class: 'poster-company' }, [data.companyName]),
+        build('div', { class: 'poster-header' }, [
+          buildLogoPlate('poster-logo'),
+          build('p', { class: 'poster-company' }, [data.companyName]),
+        ]),
         build('p', { class: 'poster-title' }, ['Covoiturer entre collègues, avec TafTafGo']),
         build('ol', { class: 'poster-steps' }, [
           build('li', {}, ['Installer l’application TafTafGo']),
@@ -440,7 +458,43 @@
     ]);
   };
 
-  const buildSettings = ({ selectedAccent, onAccentChange }) => [
+  const buildLogoCard = (onLogoChoice) => {
+    const input = build('input', {
+      id: 'logo-file',
+      class: 'field',
+      type: 'file',
+      accept: logic.LOGO_TYPES.join(','),
+      'aria-describedby': 'logo-help logo-error',
+    });
+    input.addEventListener('change', () => onLogoChoice(input));
+
+    return buildCard('Logo', [
+      build('div', { class: 'field-group' }, [
+        build('label', { for: 'logo-file' }, ['Choisir le logo de l’entreprise']),
+        input,
+        build('p', { class: 'field-error', id: 'logo-error' }),
+        build('p', { class: 'caption', id: 'logo-help' }, [
+          'PNG, JPEG ou WebP, 2\u00a0Mo et 5\u00a0000 pixels de côté au maximum. Le logo est toujours affiché sur un fond blanc.',
+        ]),
+      ]),
+      buildLogoPlate('current-logo', `Logo de ${data.companyName}`),
+      build('div', { class: 'actions', id: 'logo-actions' }),
+      build('p', { class: 'caption' }, [
+        'L’image reste dans cet onglet. Elle apparaît dans l’en-tête et sur l’affiche.',
+      ]),
+    ]);
+  };
+
+  const buildRemoveLogoButton = (onRemove) =>
+    buildButton({
+      label: 'Retirer le logo',
+      className: 'button button-danger',
+      id: 'remove-logo',
+      onClick: onRemove,
+    });
+
+  /** The logo and what comes with it are filled by app.js, as the read of a file ends later. */
+  const buildSettings = ({ selectedAccent, onAccentChange, onLogoChoice }) => [
     buildScreenHeader('Réglages', 'L’apparence de votre espace.'),
     build('div', { class: 'pair' }, [
       buildCard('Couleur', [
@@ -454,7 +508,12 @@
           'La couleur s’applique tout de suite. Toutes restent lisibles, en clair comme en sombre.',
         ]),
       ]),
+      buildLogoCard(onLogoChoice),
       buildCard('Aperçu', [
+        build('div', { class: 'company', id: 'preview-company' }, [
+          buildLogoPlate('company-logo'),
+          build('p', { class: 'company-name' }, [data.companyName]),
+        ]),
         build(
           'div',
           {
@@ -485,8 +544,10 @@
     buildInvitation,
     buildMemberList,
     buildMonthFigures,
+    buildRemoveLogoButton,
     buildRequestList,
     buildSettings,
     describeMemberCount,
+    fillLogoPlate,
   };
 })();

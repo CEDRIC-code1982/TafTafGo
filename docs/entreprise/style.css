@@ -269,6 +269,22 @@ main:focus-visible,
   gap: 0.375rem;
 }
 
+.field[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* Filled later or not at all: an empty one would leave a gap. */
+.field-error:empty,
+.actions:empty {
+  display: none;
+}
+
 label,
 legend {
   font-size: 0.9375rem;
@@ -342,6 +358,38 @@ main,
 
 .company-name {
   font-weight: 600;
+}
+
+/*
+ * The logo of the company, on white in both themes and on paper: a dark one stays readable. Each
+ * place gives a height and a maximum width, that a wide logo reaches without being stretched.
+ */
+.logo-plate {
+  display: block;
+  flex-shrink: 0;
+  width: fit-content;
+  background: var(--paper);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.logo-plate img {
+  display: block;
+  width: auto;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+/* As high as the initials it replaces. */
+.company-logo {
+  min-width: 2.5rem;
+  padding: 0.25rem;
+  border-radius: 0.625rem;
+}
+
+.company-logo img {
+  max-width: min(7rem, 28vw);
+  height: 2rem;
 }
 
 .page-nav {
@@ -650,6 +698,7 @@ tbody th {
 /*
  * An A4 sheet is 141cqi high, and at least that between equal margins. The content is meant to
  * take about 130cqi, wrapped lines included: a longer text or a larger size may need a second page.
+ * A company logo adds about 5cqi, being on the line of the company name.
  */
 .poster-content {
   display: flex;
@@ -663,7 +712,19 @@ tbody th {
   line-height: 1.4;
 }
 
+.poster-header {
+  display: flex;
+  align-items: center;
+  gap: 3cqi;
+}
+
+.poster-logo img {
+  max-width: 35cqi;
+  height: 10cqi;
+}
+
 .poster-company {
+  min-width: 0;
   color: var(--paper-accent);
   font-size: 1.2em;
   font-weight: 700;
@@ -760,6 +821,19 @@ fieldset {
   height: 1.75rem;
   border-radius: 50%;
   background: var(--primary);
+}
+
+/* Outlined, unlike the others: a logo that is too pale for the white shows as an empty frame. */
+.current-logo {
+  padding: 0.75rem;
+  border: 1px solid var(--border-control);
+  border-radius: 0.875rem;
+}
+
+/* With its frame, 13rem still fits the narrowest card of the three columns (15rem inside). */
+.current-logo img {
+  max-width: min(13rem, 60vw);
+  height: 5rem;
 }
 
 .preview {
@@ -862,14 +936,18 @@ dialog p {
   }
 }
 
-/* High contrast modes drop the backgrounds, which are the whole drawing of a bar or a swatch. */
+/*
+ * High contrast modes drop the backgrounds, which are the whole drawing of a bar or a swatch, and
+ * what keeps a dark logo readable.
+ */
 @media (forced-colors: active) {
   .bar {
     background: CanvasText;
     forced-color-adjust: none;
   }
 
-  .swatch {
+  .swatch,
+  .logo-plate {
     forced-color-adjust: none;
   }
 }

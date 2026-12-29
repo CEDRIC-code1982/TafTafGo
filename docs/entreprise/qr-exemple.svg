@@ -1,4 +1,7 @@
-<!-- A drawing that looks like a QR code and encodes nothing: no reader can open it. -->
+<!--
+  A drawing that looks like a QR code and encodes nothing: no reader can open it.
+  A real code will need error correction level H to carry a logo, which hides some of its modules.
+-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 29 29" shape-rendering="crispEdges">
   <rect x="-2" y="-2" width="29" height="29" fill="#FFFFFF" />
   <g fill="#16163A">
@@ -8,7 +11,33 @@
     />
     <path d="M2 2h3v3h-3zM20 2h3v3h-3zM2 20h3v3h-3z" />
     <path
-      d="M9 0h2v1h-2zM13 0h1v2h-1zM16 1h1v1h-1zM9 3h3v1h-3zM14 4h1v3h-1zM10 6h2v1h-2zM8 8h4v1h-4zM14 8h2v2h-2zM19 9h3v1h-3zM1 10h4v1h-4zM8 11h1v3h-1zM11 10h2v2h-2zM17 11h2v1h-2zM22 11h2v2h-2zM3 13h3v1h-3zM12 14h3v1h-3zM19 14h1v3h-1zM0 16h2v1h-2zM5 15h2v2h-2zM9 16h3v1h-3zM15 16h2v2h-2zM22 16h2v1h-2zM9 19h2v2h-2zM13 19h4v1h-4zM20 19h2v1h-2zM8 22h3v1h-3zM14 21h2v2h-2zM18 22h4v1h-4zM23 23h2v2h-2zM10 24h3v1h-3z"
+      d="M9 0h2v1h-2zM13 0h1v2h-1zM16 1h1v1h-1zM9 3h3v1h-3zM14 4h1v3h-1zM10 6h2v1h-2zM8 8h4v1h-4zM14 8h2v1h-2zM19 9h3v1h-3zM1 10h4v1h-4zM8 11h1v3h-1zM17 11h2v1h-2zM22 11h2v2h-2zM3 13h3v1h-3zM19 14h1v3h-1zM0 16h2v1h-2zM5 15h2v2h-2zM9 16h3v1h-3zM15 16h2v2h-2zM22 16h2v1h-2zM9 19h2v2h-2zM13 19h4v1h-4zM20 19h2v1h-2zM8 22h3v1h-3zM14 21h2v2h-2zM18 22h4v1h-4zM23 23h2v2h-2zM10 24h3v1h-3z"
     />
   </g>
+  <rect id="plate" x="9" y="9" width="7" height="7" fill="#FFFFFF" />
+  <!-- Same drawing as icon.svg, repeated here: an SVG shown by <img> loads no other file. -->
+  <svg
+    id="logo"
+    x="10"
+    y="10"
+    width="5"
+    height="5"
+    viewBox="0 0 100 100"
+    shape-rendering="geometricPrecision"
+  >
+    <rect width="100" height="100" rx="22" fill="#3B37D6" />
+    <g fill="#FFC93C">
+      <rect x="14" y="46" width="12" height="8" rx="4" />
+      <rect x="32" y="46" width="12" height="8" rx="4" />
+      <rect x="50" y="46" width="12" height="8" rx="4" />
+    </g>
+    <path
+      d="M70 33 L86 50 L70 67"
+      fill="none"
+      stroke="#FFC93C"
+      stroke-width="9"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
 </svg>

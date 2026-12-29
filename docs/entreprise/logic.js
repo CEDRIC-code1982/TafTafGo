@@ -17,6 +17,16 @@
   const CODE_ALPHABET = 'BCDFGHJKMNPQRSTVWXYZ23456789';
   const CODE_LENGTH = 4;
   const CODE_COUNT = 1000;
+  /** No SVG: it can hold scripts and links to other files. */
+  const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+  const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+  /** A light file can still unfold into hundreds of megabytes of pixels. */
+  const LOGO_MAX_SOURCE_SIDE = 5000;
+  const LOGO_SIDE = 320;
+  /** A square of LOGO_SIDE that does not compress at all takes about 550,000 characters. */
+  const LOGO_MAX_LENGTH = 600000;
+  const UNREADABLE_LOGO_MESSAGE =
+    'Cette image est illisible. Vérifiez qu’elle s’ouvre sur votre appareil, ou choisissez un autre fichier.';
   const MONTH_NAMES = [
     'janvier',
     'février',
@@ -221,11 +231,56 @@
     }
   };
 
+  /** What is wrong with a chosen file, or `null`. Checked before reading it. */
+  const describeLogoFileProblem = ({ type, size }) => {
+    if (!LOGO_TYPES.includes(type)) {
+      return 'Ce format n’est pas accepté. Choisissez une image PNG, JPEG ou WebP.';
+    }
+
+    return size > LOGO_MAX_BYTES
+      ? 'Ce fichier dépasse 2\u00a0Mo. Choisissez une image plus légère.'
+      : null;
+  };
+
+  /** What is wrong with a decoded image, or `null`. Checked before drawing it. */
+  const describeLogoDimensionsProblem = ({ width, height }) => {
+    if (!(width > 0 && height > 0)) {
+      return UNREADABLE_LOGO_MESSAGE;
+    }
+
+    return Math.max(width, height) > LOGO_MAX_SOURCE_SIDE
+      ? 'Cette image dépasse 5\u00a0000 pixels de côté. Réduisez-la, ou choisissez-en une plus petite.'
+      : null;
+  };
+
+  /** Keeps the ratio and never enlarges. A very flat image still gets one pixel. */
+  const fitLogo = ({ width, height }) => {
+    const scale = Math.min(1, LOGO_SIDE / width, LOGO_SIDE / height);
+
+    return {
+      width: Math.max(1, Math.round(width * scale)),
+      height: Math.max(1, Math.round(height * scale)),
+    };
+  };
+
+  /** Like the state, the stored logo can be anything: only a PNG written by the demo is taken. */
+  const parseStoredLogo = (text) =>
+    typeof text === 'string' &&
+    text.length <= LOGO_MAX_LENGTH &&
+    /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(text)
+      ? text
+      : null;
+
   demo.logic = {
+    LOGO_TYPES,
+    UNREADABLE_LOGO_MESSAGE,
     acceptRequest,
     createInitialState,
+    describeLogoDimensionsProblem,
+    describeLogoFileProblem,
     filterMembers,
     findPublishedMonth,
+    fitLogo,
     formatDate,
     formatFigure,
     formatMonth,
@@ -235,6 +290,7 @@
     listMembers,
     listPublishedMonths,
     listRequests,
+    parseStoredLogo,
     parseStoredState,
     refuseRequest,
     removeMember,

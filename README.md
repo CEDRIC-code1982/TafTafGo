@@ -276,7 +276,7 @@ Pour activer la publication : « Settings » → « Pages » → « Deploy from 
 
 - **L'ouvrir sur le Mac** : `open docs/entreprise/index.html`, sans serveur.
 - **La mettre chez un autre hébergeur** : copier le dossier entier, qui ne dépend d'aucun autre fichier, puis changer le lien dans `docs/index.html` et l'adresse attendue par le test « is linked from the home page ». L'ancienne copie reste en ligne tant que `docs/entreprise/` n'est pas supprimé (supprimer alors aussi `tests/docs/entreprise/`).
-- **La modifier** : données dans `data.js`, règles d'affichage des chiffres dans `logic.js`, écrans dans `views.js`, navigation et actions dans `app.js`. Les tests sont dans `tests/docs/entreprise/`.
+- **La modifier** : données dans `data.js`, règles d'affichage des chiffres et contrôle du logo dans `logic.js`, écrans dans `views.js`, navigation et actions dans `app.js`. Les tests sont dans `tests/docs/entreprise/`.
 
 ### Compte de démonstration
 

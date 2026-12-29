@@ -56,10 +56,20 @@ export interface DemoData {
   requests: DemoRequest[];
 }
 
+export interface ImageDimensions {
+  width: number;
+  height: number;
+}
+
 export interface DemoLogic {
+  LOGO_TYPES: string[];
+  UNREADABLE_LOGO_MESSAGE: string;
   acceptRequest: (state: DemoState, id: string) => DemoState;
   createInitialState: () => DemoState;
+  describeLogoDimensionsProblem: (dimensions: ImageDimensions) => string | null;
+  describeLogoFileProblem: (file: { type: string; size: number }) => string | null;
   filterMembers: (members: DemoMember[], query: string) => DemoMember[];
+  fitLogo: (dimensions: ImageDimensions) => ImageDimensions;
   formatDate: (isoDate: string) => string;
   formatFigure: (value: number | null) => string;
   formatMonth: (isoMonth: string) => string;
@@ -68,6 +78,7 @@ export interface DemoLogic {
   listMembers: (state: DemoState) => DemoMember[];
   listPublishedMonths: () => PublishedMonth[];
   listRequests: (state: DemoState) => DemoRequest[];
+  parseStoredLogo: (text: unknown) => string | null;
   parseStoredState: (text: string | null) => DemoState;
   refuseRequest: (state: DemoState, id: string) => DemoState;
   removeMember: (state: DemoState, id: string) => DemoState;
