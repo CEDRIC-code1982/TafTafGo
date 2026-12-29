@@ -45,6 +45,7 @@ export {
   useClosedMonths,
   useMonthTrips,
   useOpenMonths,
+  usePastMonths,
   usePaymentsToHandleCount,
   useUpdatePayment,
   type PaymentUpdate,

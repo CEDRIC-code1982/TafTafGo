@@ -4,6 +4,7 @@ import { DomainErrorCode, SettlementErrorCode } from '@taftafgo/domain/types';
 export const SettlementRpc = {
   LIST_OPEN_MONTHS: 'list_my_open_months',
   LIST_CLOSED_MONTHS: 'list_my_closed_months',
+  LIST_PAST_MONTHS: 'list_closed_month_history',
   GET_MONTH_TRIPS: 'get_my_month_trips',
   DECLARE_PAYMENT: 'declare_payment',
   CANCEL_PAYMENT: 'cancel_payment',

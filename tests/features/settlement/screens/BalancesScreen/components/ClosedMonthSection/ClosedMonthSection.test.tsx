@@ -16,7 +16,7 @@ const EMPTY_MONTH: ClosedMonthItem = {
 };
 const TRANSFERS = [aTransfer('transfer-1'), aTransfer('transfer-2')];
 const [TRANSFER, OTHER_TRANSFER] =
-  toBalancesContent([], [aClosedMonth({ transfers: TRANSFERS })], null).closedMonths[0]
+  toBalancesContent([], [aClosedMonth({ transfers: TRANSFERS })], null, undefined).closedMonths[0]
     ?.transfers ?? [];
 
 describe('ClosedMonthSection', () => {

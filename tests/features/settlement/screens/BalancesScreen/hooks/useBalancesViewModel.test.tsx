@@ -1,14 +1,25 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { errAsync, okAsync } from 'neverthrow';
+import { errAsync, okAsync, ResultAsync } from 'neverthrow';
 
 import { createAccountStateWrapper } from '../../../../../utils/fakeServices';
-import { aClosedMonth, anOpenMonth, aTransfer } from '../../../../../utils/settlementFixtures';
+import {
+  aClosedMonth,
+  aMonth,
+  anOpenMonth,
+  aPastMonth,
+  aTransfer,
+} from '../../../../../utils/settlementFixtures';
 import { useBalancesViewModel } from '@/features/settlement/screens/BalancesScreen/hooks/useBalancesViewModel';
 import type { BalancesViewModel } from '@/features/settlement/screens/BalancesScreen/types';
 import { FR } from '@/locales';
 import { PaymentAction } from '@/state';
 import { ScreenStatus } from '@/types/screenState';
-import { DomainErrorCode, toGroupId, TransferStatus } from '@taftafgo/domain/types';
+import {
+  DomainErrorCode,
+  toGroupId,
+  TransferStatus,
+  type SettlementService,
+} from '@taftafgo/domain/types';
 
 const TRANSFER = aTransfer('transfer-1');
 const OTHER_GROUP = {
@@ -133,8 +144,9 @@ describe('useBalancesViewModel', () => {
     await waitFor(() => expect(getError()).toBeNull());
   });
 
-  it('loads both the open and the closed months again on refresh', async () => {
+  it('loads the open, the closed and the past months again on refresh', async () => {
     const { result, settlementService } = await renderTwoGroups();
+    await waitFor(() => expect(settlementService.listPastMonths).toHaveBeenCalledTimes(1));
 
     await act(async () => {
       result.current.onRefresh();
@@ -143,5 +155,63 @@ describe('useBalancesViewModel', () => {
     await waitFor(() => expect(result.current.isRefreshing).toBe(false));
     expect(settlementService.listOpenMonths).toHaveBeenCalledTimes(2);
     expect(settlementService.listClosedMonths).toHaveBeenCalledTimes(2);
+    expect(settlementService.listPastMonths).toHaveBeenCalledTimes(2);
+  });
+
+  it('ends the refresh without waiting for a history that does not answer', async () => {
+    const { result, settlementService } = await renderTwoGroups();
+    await waitFor(() => expect(settlementService.listPastMonths).toHaveBeenCalledTimes(1));
+    settlementService.listPastMonths.mockReturnValue(new ResultAsync(new Promise(() => undefined)));
+
+    await act(async () => {
+      result.current.onRefresh();
+    });
+
+    await waitFor(() => expect(result.current.isRefreshing).toBe(false));
+    expect(settlementService.listPastMonths).toHaveBeenCalledTimes(2);
+  });
+
+  describe('the button to the past months', () => {
+    /** The only group of the user, with November on screen, and the given history. */
+    const renderHistory = async (history: ReturnType<SettlementService['listPastMonths']>) => {
+      const { settlementService, wrapper } = createAccountStateWrapper();
+      settlementService.listOpenMonths.mockReturnValue(okAsync([anOpenMonth()]));
+      settlementService.listClosedMonths.mockReturnValue(okAsync([aClosedMonth()]));
+      settlementService.listPastMonths.mockReturnValue(history);
+      const { result } = await renderHook(() => useBalancesViewModel(), { wrapper });
+      await waitFor(() => expect(getContent(result.current)).not.toBeNull());
+      await waitFor(() => expect(settlementService.listPastMonths).toHaveBeenCalledTimes(1));
+
+      return { result };
+    };
+
+    it('shows once a month is missing from the screen', async () => {
+      const october = aPastMonth({ month: aMonth('2026-10-01') });
+
+      const { result } = await renderHistory(okAsync([aPastMonth(), october]));
+
+      await waitFor(() => expect(result.current.pastMonthsGroupId).toBe(anOpenMonth().groupId));
+    });
+
+    it('stays hidden while every past month is already on screen', async () => {
+      const { result } = await renderHistory(okAsync([aPastMonth()]));
+
+      expect(result.current.pastMonthsGroupId).toBeNull();
+    });
+
+    it('stays hidden when the history fails, without hiding the balances', async () => {
+      const { result } = await renderHistory(errAsync({ code: DomainErrorCode.UNEXPECTED }));
+
+      expect(result.current.pastMonthsGroupId).toBeNull();
+      expect(result.current.state.status).toBe(ScreenStatus.READY);
+    });
+
+    it('asks for the history of the group on screen only', async () => {
+      const { result, settlementService } = await renderTwoGroups('group-2');
+
+      await waitFor(() => expect(settlementService.listPastMonths).toHaveBeenCalledTimes(1));
+      expect(settlementService.listPastMonths).toHaveBeenCalledWith(OTHER_GROUP.groupId);
+      expect(result.current.pastMonthsGroupId).toBeNull();
+    });
   });
 });

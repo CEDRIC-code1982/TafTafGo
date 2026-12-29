@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { errAsync, okAsync } from 'neverthrow';
 
-import { createAccountStateWrapper } from '../../../../../utils/fakeServices';
+import { aLocalDate, createAccountStateWrapper } from '../../../../../utils/fakeServices';
 import { aMonthTrips, anOpenMonth } from '../../../../../utils/settlementFixtures';
 import { toMonthTripsContent } from '@/features/settlement/screens/MonthTripsScreen/helper';
 import { useMonthTripsViewModel } from '@/features/settlement/screens/MonthTripsScreen/hooks/useMonthTripsViewModel';
@@ -20,10 +20,17 @@ describe('useMonthTripsViewModel', () => {
     await waitFor(() =>
       expect(result.current.state).toEqual({
         status: ScreenStatus.READY,
-        data: toMonthTripsContent(aMonthTrips()),
+        data: toMonthTripsContent(aMonthTrips(), aLocalDate('2026-12-18')),
       }),
     );
     expect(settlementService.getMonthTrips).toHaveBeenCalledWith(groupId, month);
+  });
+
+  it('names the year of a month of another year', async () => {
+    const { wrapper } = createAccountStateWrapper('2027-01-04');
+    const { result } = await renderHook(() => useMonthTripsViewModel(groupId, month), { wrapper });
+
+    await waitFor(() => expect(result.current.title).toBe(FR.monthTrips.title('de décembre 2026')));
   });
 
   it('is empty without any trip', async () => {

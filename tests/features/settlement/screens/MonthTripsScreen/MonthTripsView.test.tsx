@@ -11,7 +11,7 @@ type MonthTripsViewProps = ComponentProps<typeof MonthTripsView>;
 
 const aViewModel = (overrides: Partial<MonthTripsViewProps> = {}): MonthTripsViewProps => ({
   title: 'Trajets de décembre',
-  state: { status: ScreenStatus.READY, data: toMonthTripsContent(aMonthTrips()) },
+  state: { status: ScreenStatus.READY, data: toMonthTripsContent(aMonthTrips(), undefined) },
   onClose: jest.fn(),
   ...overrides,
 });
@@ -38,7 +38,7 @@ describe('MonthTripsView', () => {
     const { rerender } = await render(<MonthTripsView {...aViewModel()} />);
     expect(screen.queryByTestId('month_trips.driver_note')).toBeNull();
 
-    const data = toMonthTripsContent(aMonthTrips({ driverTripCount: 1 }));
+    const data = toMonthTripsContent(aMonthTrips({ driverTripCount: 1 }), undefined);
     await rerender(
       <MonthTripsView {...aViewModel({ state: { status: ScreenStatus.READY, data } })} />,
     );

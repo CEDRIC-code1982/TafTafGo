@@ -1,12 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ButtonVariant } from '@/components/Button';
-import { TransferCard } from '@/features/settlement/screens/BalancesScreen/components/TransferCard';
+import { TransferCard } from '@/features/settlement/components/TransferCard';
 import {
   TransferTone,
   type TransferActionItem,
   type TransferItem,
-} from '@/features/settlement/screens/BalancesScreen/types';
+} from '@/features/settlement/types';
 import { PaymentAction } from '@/state';
 import { toTransferId } from '@taftafgo/domain/types';
 
@@ -86,5 +86,15 @@ describe('TransferCard', () => {
     expect(screen.getByTestId('balances.transfer_transfer-1.status')).toHaveTextContent('Confirmé');
     expect(screen.queryByTestId('balances.transfer_transfer-1.confirm_button')).toBeNull();
     expect(screen.queryByTestId('balances.transfer_transfer-1.error_banner')).toBeNull();
+  });
+
+  it('is only read where nothing can be answered', async () => {
+    const transfer: TransferItem = { ...TRANSFER, hint: null, actions: [] };
+    await render(<TransferCard scope="past_months" transfer={transfer} />);
+
+    expect(screen.getByTestId('past_months.transfer_transfer-1.status')).toHaveTextContent(
+      'Léa dit avoir payé',
+    );
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

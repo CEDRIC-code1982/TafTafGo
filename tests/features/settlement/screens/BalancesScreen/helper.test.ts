@@ -1,3 +1,4 @@
+import { aLocalDate } from '../../../../utils/fakeServices';
 import {
   aClosedMonth,
   aMonth,
@@ -10,10 +11,7 @@ import {
 } from '../../../../utils/settlementFixtures';
 import { aMoney } from '../../../../utils/tripFixtures';
 import { toBalancesContent } from '@/features/settlement/screens/BalancesScreen/helper';
-import {
-  TransferTone,
-  type PaymentProgress,
-} from '@/features/settlement/screens/BalancesScreen/types';
+import { TransferTone, type PaymentProgress } from '@/features/settlement/types';
 import { FR } from '@/locales';
 import { PaymentAction } from '@/state';
 import {
@@ -26,14 +24,17 @@ import {
   type Transfer,
 } from '@taftafgo/domain/types';
 
-const toOpenMonthItem = (overrides: Partial<OpenMonth>) =>
-  toBalancesContent([anOpenMonth(overrides)], [], null).openMonths[0];
+const TODAY = aLocalDate('2026-12-18');
+
+const toOpenMonthItem = (overrides: Partial<OpenMonth>, today = TODAY) =>
+  toBalancesContent([anOpenMonth(overrides)], [], null, today).openMonths[0];
 
 const toTransferItem = (overrides: Partial<Transfer>, progress: PaymentProgress | null = null) =>
   toBalancesContent(
     [],
     [aClosedMonth({ transfers: [aTransfer('transfer-1', overrides)] })],
     progress,
+    TODAY,
   ).closedMonths[0]?.transfers[0];
 
 const listActions = (overrides: Partial<Transfer>) =>
@@ -95,6 +96,7 @@ describe('toBalancesContent', () => {
         [],
         [aClosedMonth({ transfers: [confirmed, toPay] })],
         null,
+        TODAY,
       );
 
       expect(content.closedMonths[0]).toMatchObject({
@@ -105,7 +107,9 @@ describe('toBalancesContent', () => {
     });
 
     it('is settled once every transfer is confirmed', () => {
-      const content = toBalancesContent([], [aClosedMonth({ transfers: [confirmed] })], null);
+      const months = [aClosedMonth({ transfers: [confirmed] })];
+
+      const content = toBalancesContent([], months, null, TODAY);
 
       expect(content.closedMonths[0]).toMatchObject({
         title: FR.balances.settled('novembre'),
@@ -114,7 +118,7 @@ describe('toBalancesContent', () => {
     });
 
     it('has no progress to show without any transfer', () => {
-      const content = toBalancesContent([], [aClosedMonth()], null);
+      const content = toBalancesContent([], [aClosedMonth()], null, TODAY);
 
       expect(content.closedMonths[0]).toEqual({
         id: '2026-11',
@@ -124,6 +128,22 @@ describe('toBalancesContent', () => {
         transfers: [],
         tripsLabel: FR.balances.seeTrips('de novembre'),
       });
+    });
+
+    it('names the year of a month of another year, which would pass for a recent one', () => {
+      const inJanuary = aLocalDate('2027-01-04');
+      const settled = [aClosedMonth({ transfers: [confirmed] })];
+
+      expect(toBalancesContent([], settled, null, inJanuary).closedMonths[0]).toMatchObject({
+        title: FR.balances.settled('novembre 2026'),
+        tripsLabel: FR.balances.seeTrips('de novembre 2026'),
+      });
+      expect(toBalancesContent([], [aClosedMonth()], null, inJanuary).closedMonths[0]?.title).toBe(
+        'Novembre 2026',
+      );
+      expect(toOpenMonthItem({ isCurrent: false }, inJanuary)?.title).toBe(
+        FR.balances.monthToClose('Décembre 2026'),
+      );
     });
   });
 
@@ -285,7 +305,8 @@ describe('toBalancesContent', () => {
         aClosedMonth({ transfers: [aTransfer('transfer-1', declared), aTransfer('transfer-2')] }),
       ];
 
-      const transfers = toBalancesContent([], months, progress).closedMonths[0]?.transfers ?? [];
+      const content = toBalancesContent([], months, progress, TODAY);
+      const transfers = content.closedMonths[0]?.transfers ?? [];
 
       expect(transfers.flatMap((transfer) => transfer.actions)).toMatchObject([
         { action: PaymentAction.CONFIRM, isLoading: true, isDisabled: false },
@@ -309,7 +330,8 @@ describe('toBalancesContent', () => {
     it('shows the failure on the transfer concerned only', () => {
       const months = [aClosedMonth({ transfers: [aTransfer('transfer-2')] })];
 
-      const content = toBalancesContent([], months, aFailure({ code: DomainErrorCode.OFFLINE }));
+      const failure = aFailure({ code: DomainErrorCode.OFFLINE });
+      const content = toBalancesContent([], months, failure, TODAY);
 
       expect(content.closedMonths[0]?.transfers[0]?.error).toBeNull();
     });

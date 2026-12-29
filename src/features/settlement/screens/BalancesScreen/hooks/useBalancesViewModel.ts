@@ -9,11 +9,14 @@ import {
   toScreenState,
   useClosedMonths,
   useOpenMonths,
+  usePastMonths,
+  useToday,
   useUpdatePayment,
   type PaymentUpdate,
 } from '../../../../../state';
+import type { PaymentProgress } from '../../../types';
 import { toBalancesContent } from '../helper';
-import type { BalancesViewModel, PaymentProgress } from '../types';
+import type { BalancesViewModel } from '../types';
 
 /**
  * Logic of the screen of the balances: where the user stands this month, and the transfers of the
@@ -31,6 +34,17 @@ export const useBalancesViewModel = (selectedGroupId?: string): BalancesViewMode
   // The first group stands in for no choice yet, or for a group the user has just left.
   const groupId = (currentMonths.find((m) => m.groupId === selectedGroupId) ?? currentMonths[0])
     ?.groupId;
+
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const today = useToday(timeZone);
+  // Neither its loading nor its failure shows: only the button to the past months depends on it.
+  const pastMonths = usePastMonths(groupId);
+  const shownMonths = (closedMonths.data ?? [])
+    .filter((month) => month.groupId === groupId)
+    .map((month) => month.month);
+  const hasOtherMonths =
+    closedMonths.data !== undefined &&
+    (pastMonths.data ?? []).some((pastMonth) => !shownMonths.includes(pastMonth.month));
 
   const getProgress = (): PaymentProgress | null => {
     if (updatePayment.variables === undefined) {
@@ -55,6 +69,7 @@ export const useBalancesViewModel = (selectedGroupId?: string): BalancesViewMode
         data.open.filter((month) => month.groupId === groupId),
         data.closed.filter((month) => month.groupId === groupId),
         getProgress(),
+        today.data,
       ),
   );
 
@@ -76,6 +91,11 @@ export const useBalancesViewModel = (selectedGroupId?: string): BalancesViewMode
       updatePayment.reset();
     }
     setIsRefreshing(true);
+    // Without a group there is no history to ask for: its query is skipped. The spinner does not
+    // wait for it: the balances are up to date without it.
+    if (groupId !== undefined) {
+      void pastMonths.refetch();
+    }
     Promise.all([openMonths.refetch(), closedMonths.refetch()])
       .finally(() => setIsRefreshing(false))
       .catch(() => undefined);
@@ -93,6 +113,7 @@ export const useBalancesViewModel = (selectedGroupId?: string): BalancesViewMode
     isPaymentDue: hasPaymentToMake(
       (closedMonths.data ?? []).filter((month) => month.groupId === groupId),
     ),
+    pastMonthsGroupId: groupId !== undefined && hasOtherMonths ? groupId : null,
     onRefresh: handleRefresh,
     onUpdatePayment: handleUpdatePayment,
   };

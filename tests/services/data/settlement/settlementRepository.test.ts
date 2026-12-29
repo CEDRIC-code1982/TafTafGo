@@ -63,6 +63,13 @@ const CLOSED_MONTH_ROW = {
   transfers: [TRANSFER_ROW],
 };
 
+const PAST_MONTH_ROW = {
+  month: '2025-11-01',
+  net_cents: -800,
+  trip_count: 3,
+  transfers: [TRANSFER_ROW],
+};
+
 const createRepository = (data: unknown) => {
   const supabaseService = createFakeSupabaseService();
   supabaseService.callRpc.mockReturnValue(okAsync(data));
@@ -147,6 +154,48 @@ describe('settlementRepository', () => {
     const { repository } = createRepository([row]);
 
     const result = await repository.listClosedMonths();
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code: DomainErrorCode.UNEXPECTED });
+  });
+
+  it('reads the past months of a group, with my balance and my trip count', async () => {
+    const { supabaseService, repository } = createRepository([PAST_MONTH_ROW]);
+
+    const result = await repository.listPastMonths(GROUP_ID);
+
+    expect(supabaseService.callRpc).toHaveBeenCalledWith('list_closed_month_history', {
+      p_group_id: 'group-1',
+    });
+    expect(result._unsafeUnwrap()).toEqual([
+      {
+        month: '2025-11',
+        balance: { direction: BalanceDirection.OWES, amountCents: 800 },
+        tripCount: 3,
+        transfers: [
+          {
+            id: 'transfer-1',
+            debtor: { memberId: 'member-1', firstName: 'Paul', isMe: true },
+            creditor: { memberId: 'member-2', firstName: null, isMe: false },
+            amountCents: 800,
+            status: TransferStatus.DECLARED,
+          },
+        ],
+      },
+    ]);
+  });
+
+  it.each([
+    ['a month that is not a date', { ...PAST_MONTH_ROW, month: 'novembre' }],
+    ['a fraction of a cent', { ...PAST_MONTH_ROW, net_cents: 12.5 }],
+    ['a missing trip count', { ...PAST_MONTH_ROW, trip_count: undefined }],
+    [
+      'a negative transfer',
+      { ...PAST_MONTH_ROW, transfers: [{ ...TRANSFER_ROW, amount_cents: -800 }] },
+    ],
+  ])('refuses past months with %s', async (_, row) => {
+    const { repository } = createRepository([PAST_MONTH_ROW, row]);
+
+    const result = await repository.listPastMonths(GROUP_ID);
 
     expect(result._unsafeUnwrapErr()).toEqual({ code: DomainErrorCode.UNEXPECTED });
   });
