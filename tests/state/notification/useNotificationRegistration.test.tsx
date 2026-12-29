@@ -1,6 +1,6 @@
 import { focusManager } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { errAsync, ok, okAsync, ResultAsync } from 'neverthrow';
+import { errAsync, ok, okAsync, ResultAsync, type Result } from 'neverthrow';
 
 import {
   aLocalDate,
@@ -11,7 +11,12 @@ import {
   createStateWrapper,
 } from '../../utils/fakeServices';
 import { useNotificationRegistration, useSignOut } from '@/state';
-import { DomainErrorCode, NotificationErrorCode, NotificationStatus } from '@taftafgo/domain/types';
+import {
+  DomainErrorCode,
+  NotificationErrorCode,
+  NotificationStatus,
+  type NotificationError,
+} from '@taftafgo/domain/types';
 
 /** A phone where someone is signed in, with the notifications allowed. */
 const createPhone = () => {
@@ -84,12 +89,72 @@ describe('useNotificationRegistration', () => {
     notificationService.getStatus.mockReturnValue(okAsync(NotificationStatus.BLOCKED));
     await renderHook(() => useNotificationRegistration(), { wrapper });
     await waitFor(() => expect(notificationService.retryPendingRemoval).toHaveBeenCalledTimes(1));
-    expect(notificationService.refreshRegistration).not.toHaveBeenCalled();
+    // The service is asked all the same: it is the one that forgets a registered phone.
+    expect(notificationService.refreshRegistration).toHaveBeenCalledTimes(1);
 
     notificationService.getStatus.mockReturnValue(okAsync(NotificationStatus.ENABLED));
     await comeBack();
 
-    await waitFor(() => expect(notificationService.refreshRegistration).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(notificationService.refreshRegistration).toHaveBeenCalledTimes(2));
+  });
+
+  it('notices the notifications turned off the very day the phone was registered', async () => {
+    const { notificationService, wrapper } = createPhone();
+    await renderHook(() => useNotificationRegistration(), { wrapper });
+    await waitFor(() => expect(notificationService.retryPendingRemoval).toHaveBeenCalledTimes(1));
+
+    notificationService.getStatus.mockReturnValue(okAsync(NotificationStatus.BLOCKED));
+    await comeBack();
+
+    await waitFor(() => expect(notificationService.refreshRegistration).toHaveBeenCalledTimes(2));
+
+    // Turned back on the same day: the phone is registered again without waiting for tomorrow.
+    notificationService.getStatus.mockReturnValue(okAsync(NotificationStatus.ENABLED));
+    await comeBack();
+
+    await waitFor(() => expect(notificationService.refreshRegistration).toHaveBeenCalledTimes(3));
+  });
+
+  it.each([NotificationStatus.ENABLED, NotificationStatus.BLOCKED])(
+    'adds nothing when the app comes back during a check, with the status %s',
+    async (status) => {
+      const { notificationService, wrapper } = createPhone();
+      notificationService.getStatus.mockReturnValue(okAsync(status));
+      let endRefresh: () => void = () => undefined;
+      const refresh = new Promise<Result<void, NotificationError>>((resolve) => {
+        endRefresh = () => resolve(ok(undefined));
+      });
+      notificationService.refreshRegistration.mockReturnValueOnce(new ResultAsync(refresh));
+      await renderHook(() => useNotificationRegistration(), { wrapper });
+      await waitFor(() => expect(notificationService.refreshRegistration).toHaveBeenCalledTimes(1));
+
+      await comeBack();
+      await comeBack();
+
+      expect(notificationService.getStatus).toHaveBeenCalledTimes(1);
+      expect(notificationService.refreshRegistration).toHaveBeenCalledTimes(1);
+      expect(notificationService.retryPendingRemoval).not.toHaveBeenCalled();
+
+      await act(async () => endRefresh());
+      await waitFor(() => expect(notificationService.retryPendingRemoval).toHaveBeenCalledTimes(1));
+
+      // The next opening catches up.
+      await comeBack();
+
+      await waitFor(() => expect(notificationService.retryPendingRemoval).toHaveBeenCalledTimes(2));
+      expect(notificationService.getStatus).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('only finishes the removals left when the permission cannot be read', async () => {
+    const { notificationService, wrapper } = createPhone();
+    notificationService.getStatus.mockReturnValue(errAsync({ code: DomainErrorCode.UNEXPECTED }));
+
+    await renderHook(() => useNotificationRegistration(), { wrapper });
+
+    await waitFor(() => expect(notificationService.retryPendingRemoval).toHaveBeenCalledTimes(1));
+    expect(notificationService.refreshRegistration).not.toHaveBeenCalled();
+    expect(notificationService.forgetPhone).not.toHaveBeenCalled();
   });
 
   it('forgets the phone when nobody is signed in', async () => {

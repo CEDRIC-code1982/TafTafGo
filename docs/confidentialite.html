@@ -19,7 +19,7 @@
     </header>
     <main>
       <h1>Politique de confidentialité de TafTafGo</h1>
-      <p class="muted">Dernière mise à jour&nbsp;: 28 décembre 2026</p>
+      <p class="muted">Dernière mise à jour&nbsp;: 29 décembre 2026</p>
 
       <div class="card highlight">
         <p><strong>En bref</strong></p>
@@ -201,10 +201,9 @@
         <li>
           <strong>Google</strong> (Gmail) envoie l’e-mail qui contient ton code et reçoit les
           messages que tu m’écris. Google (Firebase Cloud Messaging) remet aussi les notifications
-          aux téléphones Android. Pour cela, il peut attribuer un identifiant à l’app dès sa
-          première ouverture sur un téléphone Android, même si tu n’actives pas les notifications.
-          Il reçoit aussi ton adresse IP et des informations techniques, comme le modèle du
-          téléphone et la version d’Android.
+          aux téléphones Android. Pour cela, une fois que tu as touché «&nbsp;Activer&nbsp;», il
+          attribue un identifiant à l’app sur ton téléphone. Il reçoit aussi ton adresse IP et des
+          informations techniques, comme le modèle du téléphone et la version d’Android.
         </li>
         <li>
           <strong>Expo</strong> (650 Industries, Inc., États-Unis) reçoit les notifications de mon
@@ -214,8 +213,8 @@
           chaque jour où tu ouvres l’app, parfois plusieurs fois, il reçoit aussi de ton téléphone
           l’adresse que Google lui a donnée, ton adresse IP et un identifiant tiré au hasard,
           différent de celui des codes d’invitation. Si tu coupes les notifications dans les
-          réglages du téléphone sans te déconnecter, il peut encore les recevoir, environ une fois
-          par semaine quand tu utilises l’app. Il ne reçoit pas ton adresse e-mail.
+          réglages du téléphone, il peut encore les recevoir jusqu’à ce que tu rouvres l’app avec du
+          réseau. Il ne reçoit pas ton adresse e-mail.
         </li>
         <li>
           <strong>GitHub</strong> (GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107,
@@ -264,9 +263,9 @@
         <li>
           <strong>L’adresse de notification de ton téléphone</strong>&nbsp;: sur mon serveur,
           jusqu’à ta déconnexion ou la suppression de ton compte. Si tu te déconnectes sans réseau,
-          elle est effacée quand tu rouvres l’app avec du réseau. Dans tous les cas, elle est
-          effacée 90&nbsp;jours environ après la dernière ouverture de l’app avec du réseau et les
-          notifications activées.
+          ou si tu coupes les notifications dans les réglages du téléphone, elle est effacée quand
+          tu rouvres l’app avec du réseau. Dans tous les cas, elle est effacée 90&nbsp;jours environ
+          après la dernière ouverture de l’app avec du réseau et les notifications activées.
         </li>
         <li>
           <strong>Les notifications envoyées</strong>&nbsp;: une semaine environ sur mon serveur.
@@ -277,9 +276,9 @@
         </li>
         <li>
           <strong>Les identifiants chez Expo et Google</strong>&nbsp;: Expo ne dit pas combien de
-          temps il garde l’adresse de notification. Te déconnecter ou supprimer ton compte l’efface
-          de mon serveur, mais pas chez Expo. Google efface son identifiant après 270&nbsp;jours
-          sans utiliser l’app, puis le retire de tous ses systèmes en 180&nbsp;jours au plus.
+          temps il garde l’adresse de notification. Même quand elle est effacée de mon serveur, elle
+          ne l’est pas chez Expo. Google efface son identifiant après 270&nbsp;jours sans utiliser
+          l’app, puis le retire de tous ses systèmes en 180&nbsp;jours au plus.
         </li>
         <li>
           <strong>Les sauvegardes</strong>&nbsp;: 30&nbsp;jours. Elles sont faites chaque semaine.
@@ -339,24 +338,34 @@
           téléphone. Sur iPhone, ils peuvent y rester même après la désinstallation de l’app.
         </li>
         <li>
-          À partir d’Android&nbsp;13, le téléphone demande ton autorisation avant d’afficher des
-          notifications. Sur les versions plus anciennes, elles sont en général autorisées
-          d’office&nbsp;: l’app enregistre alors l’adresse de notification dès que tu te connectes,
-          chez Expo et sur mon serveur, sans te poser la question. Pour l’éviter, coupe les
-          notifications de l’app dans les réglages du téléphone avant de te connecter.
+          L’adresse de notification de ton téléphone n’est enregistrée, chez Expo et sur mon
+          serveur, qu’une fois que tu as touché «&nbsp;Activer&nbsp;», quelle que soit ta version
+          d’Android. À partir d’Android&nbsp;13, le téléphone te demande ensuite ton autorisation.
+          Si tu la refuses, rien n’est enregistré, sauf si tu autorises plus tard les notifications
+          de l’app dans les réglages du téléphone.
         </li>
         <li>
-          Si tu coupes les notifications dans les réglages du téléphone, elles ne s’affichent plus,
-          mais l’adresse de notification n’est pas effacée tout de suite et des messages peuvent
-          encore partir vers ton téléphone. Pour l’effacer de mon serveur et arrêter ces envois,
-          déconnecte-toi de l’app avec du réseau. Tu peux ensuite te reconnecter&nbsp;: tant que les
-          notifications sont coupées, l’app n’enregistre pas de nouvelle adresse.
+          Ton choix d’activer les notifications vaut pour le téléphone&nbsp;: si un collègue s’y
+          connecte après toi, elles y restent activées, sans que l’app repose la question.
         </li>
         <li>
-          Après une déconnexion, l’app garde sur le téléphone, chiffré, le fait qu’elle t’a déjà
-          proposé les notifications. L’identifiant tiré au hasard pour Expo y reste aussi. Si tu te
-          déconnectes sans réseau, elle garde aussi l’adresse de notification, le temps de la faire
-          effacer du serveur.
+          Si tu coupes toutes les notifications de l’app dans les réglages du téléphone, elles ne
+          s’affichent plus. L’app efface l’adresse de notification de mon serveur quand tu la
+          rouvres avec du réseau&nbsp;; d’ici là, des messages peuvent encore partir vers ton
+          téléphone. Si tu ne la rouvres pas, l’adresse est effacée au bout de 90&nbsp;jours
+          environ. Si tu autorises de nouveau les notifications, l’app enregistre une adresse à son
+          ouverture suivante.
+        </li>
+        <li>
+          Si tu coupes seulement une catégorie, comme «&nbsp;Mes trajets&nbsp;», l’adresse reste
+          enregistrée et des messages peuvent encore partir vers ton téléphone, sans s’afficher.
+        </li>
+        <li>
+          Après une déconnexion ou la suppression de ton compte, l’app garde sur le téléphone,
+          chiffrés, le fait qu’elle t’a déjà proposé les notifications et ton choix de les activer.
+          L’identifiant tiré au hasard pour Expo y reste aussi. Si l’app ne peut pas joindre mon
+          serveur quand tu te déconnectes ou après que tu as coupé les notifications, elle garde
+          aussi l’adresse de notification, le temps de la faire effacer du serveur.
         </li>
         <li>L’app ne contient aucun outil de publicité ou de suivi. Ce site non plus.</li>
       </ul>

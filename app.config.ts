@@ -1,4 +1,24 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import { AndroidConfig, withAndroidManifest } from 'expo/config-plugins';
+
+/**
+ * Firebase registers a phone with Google by itself at the first launch, unless the manifest says
+ * otherwise. The app only does it once the user has tapped « Activer »: asking for the push
+ * address then registers the phone, without having to turn this back on.
+ */
+const AUTO_REGISTRATION_KEY = 'firebase_messaging_auto_init_enabled';
+
+const withoutAutoRegistration = (config: ExpoConfig): ExpoConfig =>
+  withAndroidManifest(config, (manifestConfig) => {
+    const application = AndroidConfig.Manifest.getMainApplicationOrThrow(manifestConfig.modResults);
+    AndroidConfig.Manifest.addMetaDataItemToMainApplication(
+      application,
+      AUTO_REGISTRATION_KEY,
+      'false',
+    );
+
+    return manifestConfig;
+  });
 
 /**
  * Completes app.json, which Expo reads first and gives here as `config`.
@@ -15,7 +35,8 @@ const createAppConfig = ({ config }: ConfigContext): ExpoConfig => {
     throw new Error('app.json must give the name and the slug of the app.');
   }
 
-  const appConfig: ExpoConfig = { ...config, name, slug };
+  // A copy: the change to the manifest is attached to the object it is given.
+  const appConfig = withoutAutoRegistration({ ...config, name, slug });
   const googleServicesFile = process.env.GOOGLE_SERVICES_JSON;
   if (googleServicesFile === undefined || googleServicesFile === '') {
     return appConfig;
