@@ -27,6 +27,12 @@ export const createAuthRepository = (params: AuthRepositoryParams): AuthReposito
       .mapErr(translateEmailCodeError)
       .andThen(toAuthSession);
 
+  const verifyPassword: AuthRepository['verifyPassword'] = (email, password) =>
+    params.supabaseService
+      .signInWithPassword(email, password)
+      .mapErr(translateAuthError)
+      .andThen(toAuthSession);
+
   const getSession: AuthRepository['getSession'] = () =>
     params.supabaseService
       .getCurrentUser()
@@ -36,5 +42,5 @@ export const createAuthRepository = (params: AuthRepositoryParams): AuthReposito
   const signOut: AuthRepository['signOut'] = () =>
     params.supabaseService.signOut().mapErr(translateAuthError);
 
-  return { sendSignInLink, completeSignIn, verifyEmailCode, getSession, signOut };
+  return { sendSignInLink, completeSignIn, verifyEmailCode, verifyPassword, getSession, signOut };
 };

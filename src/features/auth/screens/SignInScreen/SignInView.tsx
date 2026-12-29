@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { KeyboardAvoidingView, Platform, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
+import { PasswordForm } from './components/PasswordForm';
 import { getStyles } from './styles';
 import { SignInStatus, type SignInViewModel } from './types';
 import { AppMark } from '../../../../components/AppMark';
@@ -77,6 +78,23 @@ export const SignInView = (props: SignInViewProps) => {
     </View>
   );
 
+  const renderLegal = () => (
+    <>
+      <Text style={styles.help}>{FR.signIn.adultsOnly}</Text>
+      <Button
+        label={FR.privacy.open}
+        onPress={props.onOpenPrivacyPolicy}
+        testID={`${SCOPE}.privacy_button`}
+        variant={ButtonVariant.TEXT}
+      />
+      {props.privacyError !== undefined && (
+        <Text style={styles.sendError} testID={`${SCOPE}.privacy_error`}>
+          {props.privacyError}
+        </Text>
+      )}
+    </>
+  );
+
   const renderSubmit = () => (
     <View style={styles.submitContainer}>
       <Button
@@ -91,23 +109,30 @@ export const SignInView = (props: SignInViewProps) => {
         </Text>
       )}
       <Text style={styles.help}>{FR.signIn.help}</Text>
-      <Text style={styles.help}>{FR.signIn.adultsOnly}</Text>
-      <Button
-        label={FR.privacy.open}
-        onPress={props.onOpenPrivacyPolicy}
-        testID={`${SCOPE}.privacy_button`}
-        variant={ButtonVariant.TEXT}
-      />
-      {props.privacyError !== undefined && (
-        <Text style={styles.sendError} testID={`${SCOPE}.privacy_error`}>
-          {props.privacyError}
-        </Text>
-      )}
+      {renderLegal()}
     </View>
   );
 
-  // Once the code is sent, the field to type it takes the place of the button.
+  const renderPassword = () => (
+    <View style={styles.submitContainer}>
+      <PasswordForm
+        error={props.passwordError}
+        isVerifying={props.status === SignInStatus.VERIFYING}
+        onChangePassword={props.onChangePassword}
+        onVerify={props.onVerifyPassword}
+        password={props.password}
+        scope={SCOPE}
+      />
+      {renderLegal()}
+    </View>
+  );
+
+  // Once the code is sent, the field to type it takes the place of the button. A demonstration
+  // address never gets there: its password is asked for at once.
   const renderAction = () => {
+    if (props.isPasswordRequired) {
+      return renderPassword();
+    }
     if (props.status === SignInStatus.SENT || props.status === SignInStatus.VERIFYING) {
       return renderSent();
     }

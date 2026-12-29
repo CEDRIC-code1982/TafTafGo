@@ -23,6 +23,10 @@ const createFakeRepository = (): jest.Mocked<AuthRepository> => ({
     ReturnType<AuthRepository['verifyEmailCode']>,
     Parameters<AuthRepository['verifyEmailCode']>
   >(() => okAsync(SESSION)),
+  verifyPassword: jest.fn<
+    ReturnType<AuthRepository['verifyPassword']>,
+    Parameters<AuthRepository['verifyPassword']>
+  >(() => okAsync(SESSION)),
   getSession: jest.fn<
     ReturnType<AuthRepository['getSession']>,
     Parameters<AuthRepository['getSession']>
@@ -130,6 +134,43 @@ describe('authService', () => {
       const result = await authService.signInWithEmailCode('lea@example.com', '012345');
 
       expect(result._unsafeUnwrapErr()).toEqual({ code: AuthErrorCode.INVALID_CODE });
+    });
+  });
+
+  describe('signInWithPassword', () => {
+    it('checks the trimmed password against the normalized address', async () => {
+      const authRepository = createFakeRepository();
+      const authService = createAuthService({ authRepository });
+
+      const result = await authService.signInWithPassword(' Lea@Example.com ', ' secret ');
+
+      expect(result._unsafeUnwrap()).toEqual(SESSION);
+      expect(authRepository.verifyPassword).toHaveBeenCalledWith('lea@example.com', 'secret');
+    });
+
+    it.each([
+      ['lea@', 'secret', AuthErrorCode.INVALID_EMAIL],
+      ['lea@example.com', '  ', AuthErrorCode.INVALID_PASSWORD],
+    ])('refuses %p with %p without calling the server', async (email, password, code) => {
+      const authRepository = createFakeRepository();
+      const authService = createAuthService({ authRepository });
+
+      const result = await authService.signInWithPassword(email, password);
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code });
+      expect(authRepository.verifyPassword).not.toHaveBeenCalled();
+    });
+
+    it('passes the server error on', async () => {
+      const authRepository = createFakeRepository();
+      authRepository.verifyPassword.mockReturnValueOnce(
+        errAsync({ code: AuthErrorCode.INVALID_PASSWORD }),
+      );
+      const authService = createAuthService({ authRepository });
+
+      const result = await authService.signInWithPassword('lea@example.com', 'secret');
+
+      expect(result._unsafeUnwrapErr()).toEqual({ code: AuthErrorCode.INVALID_PASSWORD });
     });
   });
 

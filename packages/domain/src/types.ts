@@ -6,6 +6,7 @@
  * service container from `@taftafgo/domain`.
  */
 export * from './account/types';
+export { isDemonstrationEmail } from './auth/helper';
 export * from './auth/types';
 export * from './group/types';
 export * from './notification/types';

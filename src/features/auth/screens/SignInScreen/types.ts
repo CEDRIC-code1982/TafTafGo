@@ -1,6 +1,6 @@
 /**
  * Where the sign-in stands: address being filled in, code being sent, code sent and awaited,
- * or code being checked.
+ * or code or password being checked.
  */
 export const SignInStatus = {
   EDITING: 'editing',
@@ -24,6 +24,11 @@ export interface SignInViewModel {
   codeLength: number;
   /** Why the code did not sign in; shown under the code field. */
   codeError?: string;
+  /** The address is a demonstration account: it signs in with a password, no code is sent. */
+  isPasswordRequired: boolean;
+  password: string;
+  /** Why the password did not sign in; shown under its field. */
+  passwordError?: string;
   /** Set when the phone could not open the privacy policy; shown under its link. */
   privacyError?: string;
   onChangeEmail: (email: string) => void;
@@ -31,6 +36,8 @@ export interface SignInViewModel {
   onSubmit: () => void;
   onChangeCode: (code: string) => void;
   onVerify: () => void;
+  onChangePassword: (password: string) => void;
+  onVerifyPassword: () => void;
   /** Back to the form once a code is sent, e.g. to fix a typo or get a new code. */
   onChangeAddress: () => void;
   onOpenPrivacyPolicy: () => void;
