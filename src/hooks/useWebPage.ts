@@ -4,6 +4,8 @@ import { Linking } from 'react-native';
 interface WebPage {
   /** The phone could not open the page the last time it was asked to. */
   hasFailed: boolean;
+  /** Forgets that failure, for a screen that clears its messages. */
+  onDismiss: () => void;
   onOpen: () => void;
 }
 
@@ -16,5 +18,5 @@ export const useWebPage = (url: string): WebPage => {
     Linking.openURL(url).catch(() => setHasFailed(true));
   };
 
-  return { hasFailed, onOpen: handleOpen };
+  return { hasFailed, onDismiss: () => setHasFailed(false), onOpen: handleOpen };
 };

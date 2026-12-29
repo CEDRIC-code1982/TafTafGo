@@ -14,6 +14,18 @@ export const FR = {
     open: 'Politique de confidentialité',
     openFailed: 'La page ne s’est pas ouverte. Réessaie dans un instant.',
   },
+  terms: {
+    open: 'Conditions d’utilisation',
+    acceptance: 'En continuant, tu acceptes les conditions d’utilisation.',
+    openFailed: 'La page ne s’est pas ouverte. Réessaie dans un instant.',
+  },
+  report: {
+    open: 'Signaler un problème',
+    subject: 'Signaler un problème dans TafTafGo',
+    // The lines of an e-mail end with both characters.
+    body: 'Bonjour,\r\n\r\nCe que je signale (une panne, un prénom ou un nom de groupe déplacé, le comportement d’un membre) :\r\n\r\n\r\nLe groupe et la personne concernés, s’il y en a :\r\n\r\n',
+    openFailed: (email: string) => `Aucune app d’e-mail ne s’est ouverte. Écris à ${email}.`,
+  },
   today: {
     title: 'Qui roule aujourd’hui ?',
     subtitle: (carCount: number, freeSeatCount: number) =>

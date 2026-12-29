@@ -173,6 +173,48 @@ Une personne qui n'a plus l'app peut le demander par e-mail. La réponse est due
 3. Effacer de la boîte Gmail de l'app les codes envoyés à cette adresse (recherche `in:sent to:<adresse>`), puis vider la corbeille.
 4. Confirmer la suppression par e-mail.
 
+### Traiter un signalement
+
+« Signaler un problème », dans l'app, ouvre un e-mail vers la boîte de l'app. Les règles que chacun accepte sont dans `docs/conditions.html`. Lire la boîte au moins une fois par semaine ; les stores attendent une réponse rapide.
+
+1. Retrouver le groupe et ses membres dans le SQL Editor, en remplaçant `nom du groupe` par un seul mot simple de ce nom, sans apostrophe :
+
+   ```sql
+   select g.cpg_id, g.cpg_name, p.prf_user_id, p.prf_first_name, u.email, m.mbr_role, m.mbr_left_at
+     from public.carpool_group g
+     join public.member m on m.mbr_group_id = g.cpg_id
+     join public.profile p on p.prf_user_id = m.mbr_user_id
+     join auth.users u on u.id = p.prf_user_id
+     where g.cpg_name ilike '%nom du groupe%'
+     order by g.cpg_id, m.mbr_joined_at;
+   ```
+
+2. Vérifier que la personne qui écrit est bien membre du groupe : son adresse est dans la liste. Sinon, lui demander d'écrire depuis l'adresse de son compte, sans rien dire de ce groupe ni de ses membres. L'expéditeur affiché peut être falsifié : répondre à l'adresse du compte, jamais à une autre adresse de réponse.
+3. Si les règles ne sont pas respectées, choisir la mesure la plus légère qui suffit. L'app ne permet pas de changer un prénom ou un nom de groupe : un nom remplacé le reste.
+
+   ```sql
+   update public.profile set prf_first_name = 'Membre', prf_updated_at = now()
+     where prf_user_id = '<id du compte>';
+   update public.carpool_group set cpg_name = 'Groupe' where cpg_id = '<id du groupe>';
+   ```
+
+   Dans un cas grave ou répété, supprimer le compte. La suppression est définitive et efface l'adresse de la personne :
+   - noter d'abord son adresse, donnée par la requête de l'étape 1 ;
+   - sauf urgence, lui écrire la raison et attendre sa réponse quelques jours ;
+   - lancer `private.delete_account`, comme ci-dessus ;
+   - annuler le code d'invitation du groupe, pour qu'elle ne revienne pas avec un nouveau compte, puis demander à l'admin d'en créer un autre et de ne pas le lui donner :
+
+   ```sql
+   update public.invitation_code set icd_revoked_at = now()
+     where icd_group_id = '<id du groupe>' and icd_revoked_at is null;
+   ```
+
+4. Répondre à la personne qui a signalé. Écrire à la personne concernée ce qui a été fait et pourquoi, sans dire qui a signalé, et lui proposer de répondre.
+
+Ces échanges s'effacent avec ceux des membres, chaque année (voir « Durées de conservation »).
+
+Rien ne filtre les prénoms ni les noms de groupe au moment où ils sont écrits : seule leur longueur est vérifiée. Apple demande un filtre pour les contenus écrits par les membres (règle 1.2). À trancher avant d'envoyer l'app sur l'App Store : une courte liste de mots refusés par le serveur, ou une explication dans les notes de relecture.
+
 ### Durées de conservation
 
 Chaque nuit, la base efface seule :
@@ -218,7 +260,12 @@ Le reste s'entretient aussi à la main, rien ne le fait tout seul :
 
 ### Pages publiques
 
-Le dossier `docs/` est publié tel quel par GitHub Pages depuis `main` : tout ce qu'on y met est public. Il contient la politique de confidentialité et la page « Supprimer mon compte », que les stores demandent. L'app ouvre la politique à l'adresse donnée par `src/core/webPages`.
+Le dossier `docs/` est publié tel quel par GitHub Pages depuis `main` : tout ce qu'on y met est public. Il contient les conditions d'utilisation, la politique de confidentialité et la page « Supprimer mon compte », que les stores demandent. L'app ouvre les deux premières aux adresses données par `src/core/webPages`.
+
+Les membres sont prévenus des conditions par e-mail, en copie cachée pour que personne ne voie les adresses des autres :
+
+- **première version** : le jour de sa mise en ligne, envoyer le lien à tous ceux qui ont déjà un compte, car l'app ne la montre qu'au moment d'indiquer son prénom ;
+- **changement qui compte pour eux** : 15 jours avant sa mise en ligne.
 
 Pour activer la publication : « Settings » → « Pages » → « Deploy from a branch », branche `main`, dossier `/docs`. Ensuite, chaque livraison sur `main` met les pages à jour.
 

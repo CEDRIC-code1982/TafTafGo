@@ -38,7 +38,7 @@ type GroupViewProps = GroupViewModel & {
 
 /**
  * Pure view of a group: the code to invite colleagues, its members, leaving it, the way to another
- * group, and the way to « Mon compte ».
+ * group, reporting a problem next to the names it may be about, and the way to « Mon compte ».
  */
 export const GroupView = (props: GroupViewProps) => {
   const theme = useTheme();
@@ -129,6 +129,15 @@ export const GroupView = (props: GroupViewProps) => {
           onPress={props.onOpenOtherGroup}
           testID={`${SCOPE}.other_group_button`}
           variant={ButtonVariant.OUTLINE}
+        />
+        {props.reportError !== null && (
+          <ActionErrorBanner message={props.reportError} testID={`${SCOPE}.report_error_banner`} />
+        )}
+        <Button
+          label={FR.report.open}
+          onPress={props.onReport}
+          testID={`${SCOPE}.report_button`}
+          variant={ButtonVariant.TEXT}
         />
         <Button
           label={FR.account.open}

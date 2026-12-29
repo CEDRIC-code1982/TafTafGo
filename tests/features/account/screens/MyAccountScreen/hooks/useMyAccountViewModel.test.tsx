@@ -3,7 +3,7 @@ import { errAsync, okAsync } from 'neverthrow';
 import { Linking } from 'react-native';
 
 import { aSession, createAccountStateWrapper } from '../../../../../utils/fakeServices';
-import { PRIVACY_POLICY_URL } from '@/core/webPages';
+import { PRIVACY_POLICY_URL, SUPPORT_EMAIL, TERMS_URL } from '@/core/webPages';
 import { useMyAccountViewModel } from '@/features/account/screens/MyAccountScreen/hooks/useMyAccountViewModel';
 import { FR } from '@/locales';
 import { DomainErrorCode, NotificationErrorCode, NotificationStatus } from '@taftafgo/domain/types';
@@ -56,6 +56,32 @@ describe('useMyAccountViewModel', () => {
 
     await waitFor(() => expect(result.current.error).toBe(FR.privacy.openFailed));
     expect(openURL).toHaveBeenCalledWith(PRIVACY_POLICY_URL);
+    openURL.mockRestore();
+  });
+
+  it('opens the terms of use, and says when it could not', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no browser'));
+    const { result } = await renderViewModel();
+
+    await act(async () => {
+      result.current.onOpenTerms();
+    });
+
+    await waitFor(() => expect(result.current.error).toBe(FR.terms.openFailed));
+    expect(openURL).toHaveBeenCalledWith(TERMS_URL);
+    openURL.mockRestore();
+  });
+
+  it('opens a message to report a problem, and gives the address when it could not', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no mail app'));
+    const { result } = await renderViewModel();
+
+    await act(async () => {
+      result.current.onReport();
+    });
+
+    await waitFor(() => expect(result.current.error).toBe(FR.report.openFailed(SUPPORT_EMAIL)));
+    expect(openURL).toHaveBeenCalledWith(expect.stringContaining(`mailto:${SUPPORT_EMAIL}`));
     openURL.mockRestore();
   });
 

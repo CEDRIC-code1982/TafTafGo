@@ -34,6 +34,9 @@ export interface MyAccountViewModel {
   error: string | null;
   onSignOut: () => void;
   onOpenPrivacyPolicy: () => void;
+  onOpenTerms: () => void;
+  /** Opens a message to complete in the mail app of the phone. */
+  onReport: () => void;
   onEnableNotifications: () => void;
   onOpenPhoneSettings: () => void;
 }
