@@ -12,14 +12,16 @@ import type { NotificationAudience } from '../../../types/notificationAudience';
  */
 export const useOfferNotifications = (): ((audience: NotificationAudience) => void) => {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
-  const { isDue } = useNotificationInvitation();
+  const { isDue, isStillDue } = useNotificationInvitation();
 
   return useCallback(
     (audience: NotificationAudience) => {
-      if (isDue) {
+      // « isDue » gives a new function once the phone has answered, so that a screen in front offers
+      // again; « isStillDue » keeps the screen under the invitation from opening it a second time.
+      if (isDue && isStillDue()) {
         navigation.navigate('EnableNotifications', { audience });
       }
     },
-    [isDue, navigation],
+    [isDue, isStillDue, navigation],
   );
 };
