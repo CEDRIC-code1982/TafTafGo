@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Share } from 'react-native';
 
-import { useCurrentTime } from '../../../../../hooks';
+import { useCurrentTime, useProblemReport } from '../../../../../hooks';
 import { formatInvitationCode, FR } from '../../../../../locales';
 import {
   mapScreenState,
@@ -24,8 +24,8 @@ import type { GroupError, GroupId, MemberId } from '@taftafgo/domain/types';
 
 /**
  * Logic of the screen of a group: its members, whom its admin can remove, the code to invite
- * colleagues, which its admin can replace, and leaving the group. `selectedGroupId` is the group to
- * show for someone in several.
+ * colleagues, which its admin can replace, leaving the group and reporting a problem.
+ * `selectedGroupId` is the group to show for someone in several.
  */
 export const useGroupViewModel = (selectedGroupId?: string): GroupViewModel => {
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -40,6 +40,7 @@ export const useGroupViewModel = (selectedGroupId?: string): GroupViewModel => {
   const regenerate = useRegenerateInvitation();
   const leave = useLeaveGroup();
   const remove = useRemoveMember();
+  const problemReport = useProblemReport();
 
   // Until the groups are known, there is no group to load: their own state shows instead.
   const getState = (): ScreenState<GroupContent, GroupError> => {
@@ -76,6 +77,7 @@ export const useGroupViewModel = (selectedGroupId?: string): GroupViewModel => {
         mutation.reset();
       }
     }
+    problemReport.onDismiss();
     setIsRefreshing(true);
     Promise.all(refetches)
       .finally(() => setIsRefreshing(false))
@@ -138,6 +140,7 @@ export const useGroupViewModel = (selectedGroupId?: string): GroupViewModel => {
     actionError,
     memberError,
     leaveError,
+    reportError: problemReport.error,
     isRenewing: isRenewOfGroup && regenerate.isPending,
     isChoosingSuccessor: group !== undefined && choosingGroupId === group.id,
     isLeaving: isLeaveOfGroup && leave.isPending,
@@ -150,5 +153,6 @@ export const useGroupViewModel = (selectedGroupId?: string): GroupViewModel => {
     onCancelLeave: () => setChoosingGroupId(null),
     onLeave: handleLeave,
     onRemoveMember: handleRemoveMember,
+    onReport: problemReport.onReport,
   };
 };

@@ -6,6 +6,9 @@ export interface FirstNameViewModel {
   /** Says how to fix the first name, or why it was not saved; shown under the field. */
   error?: string;
   isSaving: boolean;
+  /** Set when the phone could not open the terms of use; shown under their link. */
+  termsError?: string;
   onChangeFirstName: (firstName: string) => void;
   onSubmit: () => void;
+  onOpenTerms: () => void;
 }

@@ -131,6 +131,22 @@ describe('app.config', () => {
     ]);
   });
 
+  it('tells Apple which data the app collects, to work and never to track', () => {
+    const manifest = createAppConfig(createContext(STATIC_CONFIG)).ios?.privacyManifests;
+
+    expect(manifest?.NSPrivacyTracking).toBe(false);
+    expect(manifest?.NSPrivacyCollectedDataTypes).toEqual(
+      ['Name', 'EmailAddress', 'OtherFinancialInfo', 'OtherUserContent', 'UserID', 'DeviceID'].map(
+        (type) => ({
+          NSPrivacyCollectedDataType: `NSPrivacyCollectedDataType${type}`,
+          NSPrivacyCollectedDataTypeLinked: true,
+          NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+        }),
+      ),
+    );
+  });
+
   it('leaves the settings it is given untouched', () => {
     createAppConfig(createContext(STATIC_CONFIG));
 

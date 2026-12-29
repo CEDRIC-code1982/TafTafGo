@@ -13,6 +13,7 @@ const createProps = (props: Partial<FirstNameViewProps> = {}): FirstNameViewProp
   isSaving: false,
   onChangeFirstName: jest.fn(),
   onSubmit: jest.fn(),
+  onOpenTerms: jest.fn(),
   onOpenAccount: jest.fn(),
   ...props,
 });
@@ -46,6 +47,27 @@ describe('FirstNameView', () => {
 
     expect(screen.getByTestId('first_name.first_name_error')).toHaveTextContent(
       'Indique ton prénom.',
+    );
+  });
+
+  it('says that going on accepts the terms, and opens them', async () => {
+    const props = createProps();
+    await render(<FirstNameView {...props} />);
+
+    await fireEvent.press(screen.getByTestId('first_name.terms_button'));
+
+    expect(screen.getByTestId('first_name.terms_note')).toHaveTextContent(
+      'En continuant, tu acceptes les conditions d’utilisation.',
+    );
+    expect(props.onOpenTerms).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('first_name.terms_error')).toBeNull();
+  });
+
+  it('says when the terms did not open', async () => {
+    await render(<FirstNameView {...createProps({ termsError: 'La page ne s’ouvre pas.' })} />);
+
+    expect(screen.getByTestId('first_name.terms_error')).toHaveTextContent(
+      'La page ne s’ouvre pas.',
     );
   });
 });

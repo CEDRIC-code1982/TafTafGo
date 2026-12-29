@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { errAsync, okAsync, ResultAsync } from 'neverthrow';
-import { Share } from 'react-native';
+import { Linking, Share } from 'react-native';
 
 import { createAccountStateWrapper } from '../../../../../utils/fakeServices';
 import {
@@ -8,7 +8,9 @@ import {
   aGroupDetailsForAdmin,
   aGroupMember,
 } from '../../../../../utils/groupFixtures';
+import { SUPPORT_EMAIL } from '@/core/webPages';
 import { useGroupViewModel } from '@/features/group/screens/GroupScreen/hooks/useGroupViewModel';
+import { FR } from '@/locales';
 import { ScreenStatus } from '@/types/screenState';
 import {
   DomainErrorCode,
@@ -77,6 +79,27 @@ describe('useGroupViewModel', () => {
   afterEach(() => {
     jest.restoreAllMocks();
     jest.useRealTimers();
+  });
+
+  it('opens a message to report a problem, or gives the address until the next refresh', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no mail app'));
+    const { result } = await renderReadyViewModel([FIRST_GROUP]);
+    expect(result.current.reportError).toBeNull();
+
+    await act(async () => {
+      result.current.onReport();
+    });
+
+    await waitFor(() =>
+      expect(result.current.reportError).toBe(FR.report.openFailed(SUPPORT_EMAIL)),
+    );
+    expect(openURL).toHaveBeenCalledWith(expect.stringContaining(`mailto:${SUPPORT_EMAIL}`));
+
+    await act(async () => {
+      result.current.onRefresh();
+    });
+
+    expect(result.current.reportError).toBeNull();
   });
 
   it('hands the view the only group of the user, without a picker', async () => {
