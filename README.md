@@ -200,7 +200,7 @@ Un compte terminé mais **inactif depuis deux ans** se supprime à la main. L'ac
      order by last_activity;
    ```
 
-2. Prévenir chaque personne par e-mail, 30 jours avant. Lui demander d'ouvrir l'app et d'y rester connectée, ou de répondre au message : une déconnexion efface la session, et la date trouvée peut alors être trop ancienne.
+2. Prévenir chaque personne par e-mail, 30 jours avant. Lui demander d'ouvrir l'app, de s'y connecter si besoin et d'y rester connectée, ou de répondre au message : une déconnexion efface la session, et la date trouvée peut alors être trop ancienne.
 3. Au bout de 30 jours, relancer la requête et relire les réponses. Supprimer seulement les comptes encore listés et sans réponse, avec `private.delete_account`, même s'il reste de l'argent dû ou des trajets à venir.
 
 Le reste s'entretient aussi à la main, rien ne le fait tout seul :
@@ -213,7 +213,7 @@ Le reste s'entretient aussi à la main, rien ne le fait tout seul :
     where private.is_account_unfinished(u.id, now() - interval '2 days');
   ```
 
-- **chaque année** : dans la boîte Gmail, effacer les échanges avec les membres vieux de plus d'un an ;
+- **chaque année** : dans la boîte Gmail, effacer les échanges avec les membres vieux de plus d'un an, puis vider la corbeille ;
 - **une fois, et après toute restauration** : dans Supabase, « Authentication » puis « Audit Logs », couper l'écriture du journal des connexions dans la base.
 
 ### Pages publiques
