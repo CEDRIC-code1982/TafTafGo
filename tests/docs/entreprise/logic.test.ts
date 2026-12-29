@@ -44,9 +44,15 @@ describe('figures of a closed month', () => {
     expect(publish({ active: 4 }).trips).toBeNull();
   });
 
-  it('hides the trips shared by fewer than 3 groups, and keeps the active people', () => {
-    expect(publish({ groupCount: 2 })).toMatchObject({ active: 40, trips: null });
+  it('hides both figures below 3 groups', () => {
+    expect(publish({ groupCount: 2 })).toMatchObject({ active: null, trips: null });
     expect(publish({ groupCount: 3 })).toMatchObject({ active: 40, trips: 100 });
+  });
+
+  it('hides both figures when the trips would round down to 0', () => {
+    expect(publish({ trips: 0 })).toMatchObject({ active: null, trips: null });
+    expect(publish({ trips: 4 })).toMatchObject({ active: null, trips: null });
+    expect(publish({ trips: 5 })).toMatchObject({ active: 40, trips: 5 });
   });
 
   it('gives neither the reason nor the number of groups', () => {

@@ -32,7 +32,7 @@ describe('dashboard', () => {
   it.each([
     ['2026-06', '14', HIDDEN, HIDDEN],
     ['2026-07', '22', '10', '30'],
-    ['2026-08', '25', '10', HIDDEN],
+    ['2026-08', '25', HIDDEN, HIDDEN],
     ['2026-09', '36', '20', '70'],
     ['2026-10', '43', '25', '95'],
     ['2026-11', '48', '30', '125'],
@@ -87,11 +87,14 @@ describe('dashboard', () => {
     const [, juneActiveHint, juneTripsHint] = listTexts(page, '#month-figures .caption');
     page.fill('#month', '2026-08', 'change');
     const [, augustActiveHint, augustTripsHint] = listTexts(page, '#month-figures .caption');
+    page.fill('#month', '2026-07', 'change');
+    const [, julyActiveHint] = listTexts(page, '#month-figures .caption');
 
     expect(juneActiveHint).toBe('Ce chiffre n’est pas communiqué');
     expect(juneTripsHint).toBe(juneActiveHint);
+    expect(augustActiveHint).toBe(juneActiveHint);
     expect(augustTripsHint).toBe(juneActiveHint);
-    expect(augustActiveHint).toMatch(/^Arrondi/);
+    expect(julyActiveHint).toMatch(/^Arrondi/);
   });
 
   it('tells everything the company sees about a person', () => {
