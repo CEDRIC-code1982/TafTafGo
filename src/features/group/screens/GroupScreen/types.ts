@@ -63,6 +63,8 @@ export interface GroupViewModel {
   memberError: string | null;
   /** Why the user could not leave the group, null when there is nothing to say. */
   leaveError: string | null;
+  /** What to do when the phone has no mail app to report a problem with, or null. */
+  reportError: string | null;
   /** A new code is being created. */
   isRenewing: boolean;
   /** The user is choosing who becomes admin before leaving. */
@@ -83,4 +85,6 @@ export interface GroupViewModel {
   /** Leaves the group, naming its next admin when it needs one. */
   onLeave: (successorId: MemberId | null) => void;
   onRemoveMember: (memberId: MemberId) => void;
+  /** Opens a message to complete in the mail app of the phone. */
+  onReport: () => void;
 }

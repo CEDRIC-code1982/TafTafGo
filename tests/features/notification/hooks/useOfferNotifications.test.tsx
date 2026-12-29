@@ -1,3 +1,4 @@
+import { defaultScheduler, notifyManager } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { errAsync, ok, okAsync, ResultAsync } from 'neverthrow';
 
@@ -67,7 +68,10 @@ const expectNoInvitation = () => {
 describe('useOfferNotifications', () => {
   beforeEach(() => setDeviceTime(BEFORE_DEPARTURE));
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    notifyManager.setScheduler(defaultScheduler);
+    jest.restoreAllMocks();
+  });
 
   it('never shows the invitation when the app opens', async () => {
     const { notificationService } = await openApp();
@@ -189,6 +193,23 @@ describe('useOfferNotifications', () => {
 
     await expectInvitation(FR.notifications.invitePassenger);
     await fireEvent.press(screen.getByTestId('enable_notifications.later_button'));
+    await waitFor(expectNoInvitation);
+    expect(screen.getByTestId('balances.screen')).toBeTruthy();
+  });
+
+  it('does not come back on the balances when it is closed at once', async () => {
+    const { settlementService } = await openApp();
+    settlementService.listClosedMonths.mockReturnValue(
+      okAsync([aClosedMonth({ transfers: [aTransfer('transfer-1')] })]),
+    );
+    // The screens hear of a new answer a moment after the cache has it: « Plus tard » is pressed
+    // in between.
+    notifyManager.setScheduler((notify) => setTimeout(notify, 300));
+
+    await fireEvent.press(screen.getByTestId('tabs.balances_tab'));
+    await expectInvitation(FR.notifications.invitePassenger);
+    await fireEvent.press(screen.getByTestId('enable_notifications.later_button'));
+
     await waitFor(expectNoInvitation);
     expect(screen.getByTestId('balances.screen')).toBeTruthy();
   });

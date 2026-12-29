@@ -26,6 +26,17 @@ describe('useNotificationInvitation', () => {
     await waitFor(() => expect(result.current.isDue).toBe(false));
   });
 
+  it('is over at once for whoever asks, before the screens hear of it', async () => {
+    const { result } = await renderInvitation();
+    const { isStillDue, onShown } = result.current;
+    expect(isStillDue()).toBe(true);
+
+    await act(async () => {
+      onShown();
+      expect(isStillDue()).toBe(false);
+    });
+  });
+
   it('is over for now even when the phone cannot remember it', async () => {
     const { notificationService, result } = await renderInvitation();
     notificationService.postponeInvitation.mockReturnValue(

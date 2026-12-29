@@ -49,4 +49,20 @@ describe('useWebPage', () => {
 
     expect(result.current.hasFailed).toBe(false);
   });
+
+  it('forgets the failure once dismissed, without opening anything', async () => {
+    openURL.mockRejectedValueOnce(new Error('no browser'));
+    const { result } = await renderHook(() => useWebPage(PAGE_URL));
+    await act(async () => {
+      result.current.onOpen();
+    });
+    await waitFor(() => expect(result.current.hasFailed).toBe(true));
+
+    await act(async () => {
+      result.current.onDismiss();
+    });
+
+    expect(result.current.hasFailed).toBe(false);
+    expect(openURL).toHaveBeenCalledTimes(1);
+  });
 });

@@ -173,6 +173,48 @@ Une personne qui n'a plus l'app peut le demander par e-mail. La réponse est due
 3. Effacer de la boîte Gmail de l'app les codes envoyés à cette adresse (recherche `in:sent to:<adresse>`), puis vider la corbeille.
 4. Confirmer la suppression par e-mail.
 
+### Traiter un signalement
+
+« Signaler un problème », dans l'app, ouvre un e-mail vers la boîte de l'app. Les règles que chacun accepte sont dans `docs/conditions.html`. Lire la boîte au moins une fois par semaine ; les stores attendent une réponse rapide.
+
+1. Retrouver le groupe et ses membres dans le SQL Editor, en remplaçant `nom du groupe` par un seul mot simple de ce nom, sans apostrophe :
+
+   ```sql
+   select g.cpg_id, g.cpg_name, p.prf_user_id, p.prf_first_name, u.email, m.mbr_role, m.mbr_left_at
+     from public.carpool_group g
+     join public.member m on m.mbr_group_id = g.cpg_id
+     join public.profile p on p.prf_user_id = m.mbr_user_id
+     join auth.users u on u.id = p.prf_user_id
+     where g.cpg_name ilike '%nom du groupe%'
+     order by g.cpg_id, m.mbr_joined_at;
+   ```
+
+2. Vérifier que la personne qui écrit est bien membre du groupe : son adresse est dans la liste. Sinon, lui demander d'écrire depuis l'adresse de son compte, sans rien dire de ce groupe ni de ses membres. L'expéditeur affiché peut être falsifié : répondre à l'adresse du compte, jamais à une autre adresse de réponse.
+3. Si les règles ne sont pas respectées, choisir la mesure la plus légère qui suffit. L'app ne permet pas de changer un prénom ou un nom de groupe : un nom remplacé le reste.
+
+   ```sql
+   update public.profile set prf_first_name = 'Membre', prf_updated_at = now()
+     where prf_user_id = '<id du compte>';
+   update public.carpool_group set cpg_name = 'Groupe' where cpg_id = '<id du groupe>';
+   ```
+
+   Dans un cas grave ou répété, supprimer le compte. La suppression est définitive et efface l'adresse de la personne :
+   - noter d'abord son adresse, donnée par la requête de l'étape 1 ;
+   - sauf urgence, lui écrire la raison et attendre sa réponse quelques jours ;
+   - lancer `private.delete_account`, comme ci-dessus ;
+   - annuler le code d'invitation du groupe, pour qu'elle ne revienne pas avec un nouveau compte, puis demander à l'admin d'en créer un autre et de ne pas le lui donner :
+
+   ```sql
+   update public.invitation_code set icd_revoked_at = now()
+     where icd_group_id = '<id du groupe>' and icd_revoked_at is null;
+   ```
+
+4. Répondre à la personne qui a signalé. Écrire à la personne concernée ce qui a été fait et pourquoi, sans dire qui a signalé, et lui proposer de répondre.
+
+Ces échanges s'effacent avec ceux des membres, chaque année (voir « Durées de conservation »).
+
+Rien ne filtre les prénoms ni les noms de groupe au moment où ils sont écrits : seule leur longueur est vérifiée. Apple demande un filtre pour les contenus écrits par les membres (règle 1.2). À trancher avant d'envoyer l'app sur l'App Store : une courte liste de mots refusés par le serveur, ou une explication dans les notes de relecture.
+
 ### Durées de conservation
 
 Chaque nuit, la base efface seule :
@@ -218,7 +260,12 @@ Le reste s'entretient aussi à la main, rien ne le fait tout seul :
 
 ### Pages publiques
 
-Le dossier `docs/` est publié tel quel par GitHub Pages depuis `main` : tout ce qu'on y met est public. Il contient la politique de confidentialité et la page « Supprimer mon compte », que les stores demandent. L'app ouvre la politique à l'adresse donnée par `src/core/webPages`.
+Le dossier `docs/` est publié tel quel par GitHub Pages depuis `main` : tout ce qu'on y met est public. Il contient les conditions d'utilisation, la politique de confidentialité et la page « Supprimer mon compte », que les stores demandent. L'app ouvre les deux premières aux adresses données par `src/core/webPages`.
+
+Les membres sont prévenus des conditions par e-mail, en copie cachée pour que personne ne voie les adresses des autres :
+
+- **première version** : le jour de sa mise en ligne, envoyer le lien à tous ceux qui ont déjà un compte, car l'app ne la montre qu'au moment d'indiquer son prénom ;
+- **changement qui compte pour eux** : 15 jours avant sa mise en ligne.
 
 Pour activer la publication : « Settings » → « Pages » → « Deploy from a branch », branche `main`, dossier `/docs`. Ensuite, chaque livraison sur `main` met les pages à jour.
 
@@ -226,39 +273,101 @@ Pour activer la publication : « Settings » → « Pages » → « Deploy from 
 
 ### Restaurer une sauvegarde
 
-Une sauvegarde contient encore les comptes supprimés depuis sa création. La restaurer les fait revenir : **il faut rejouer ces suppressions** avant de rouvrir l'app. Cette procédure n'a pas encore été essayée en entier ; seul le déchiffrement l'a été.
+Une sauvegarde contient encore les comptes supprimés depuis sa création. La restaurer les fait revenir : **il faut rejouer ces suppressions** avant de rouvrir l'app.
 
-1. Si la base actuelle répond encore, garder la liste de ses comptes : c'est elle qui dira lesquels ont été supprimés.
+Ce qui a été essayé, le 29 décembre 2026, sur la base locale et avec la sauvegarde de la veille : le déchiffrement, le chargement, le nombre de lignes de chaque table, le total du journal, les protections du journal et la demande d'un code de connexion par un compte restauré. Cette sauvegarde était petite (deux comptes, une ligne de journal). **Pas encore essayé** : le chargement dans un nouveau projet Supabase, le rejeu des suppressions et une sauvegarde qui contient des téléphones.
+
+#### Préparer les fichiers
+
+Les fichiers déchiffrés contiennent de vraies données personnelles, et `.gitignore` ne les couvre pas : travailler dans un dossier privé, hors du dépôt.
+
+1. Télécharger la sauvegarde. GitHub la garde 30 jours.
 
    ```bash
-   psql "<URL de la base actuelle>" -At -c "select id from auth.users order by id" > comptes_actuels.txt
+   mkdir -m 700 ~/taftafgo-restauration
+   gh run list --workflow backup.yml --limit 5   # relever le numéro du run
+   gh run download <run> -n supabase-backup-<run> -D ~/taftafgo-restauration
+   cd ~/taftafgo-restauration
    ```
 
-2. Déchiffrer la sauvegarde.
+2. La déchiffrer. L'avertissement d'`age` sur les clés post-quantiques n'est pas une erreur.
 
    ```bash
    age -d -i ~/chemin/vers/cle.txt backup.tar.gz.age | tar -xz   # roles.sql, schema.sql, data.sql
    ```
 
-3. Vérifier que `data.sql` contient bien les comptes : `grep -c 'COPY "auth"."users"' data.sql` affiche `1`.
-4. Créer un projet Supabase vide et y rejouer les migrations, qui recréent les tables, les droits et les tâches programmées. Se placer sur le commit de `main` qui était en production le jour de la sauvegarde ; une fois les données chargées (étape 5), revenir sur `main` à jour et relancer `db push` pour les migrations suivantes.
+3. Vérifier que `data.sql` contient bien les comptes : `grep -c '^COPY "auth"."users"' data.sql` affiche `1`.
+4. Retirer les tables vides du fichier. Sans cela, le chargement s'arrête sur `permission denied for table buckets_vectors` : Supabase réserve cette table interne, vide chez nous, et refuse même un chargement de zéro ligne.
+
+   ```bash
+   awk '/^COPY / && !f {h=$0; f=1; next} f==1 && /^\\\.$/ {f=0; next} f==1 {print h; f=2} /^\\\.$/ {f=0} {print}' data.sql > data_sans_vides.sql
+   ```
+
+#### Restaurer dans un nouveau projet
+
+`psql` ne vient pas avec la CLI Supabase : il faut l'installer.
+
+1. Si la base actuelle répond encore, garder la liste de ses comptes : c'est elle qui dira lesquels ont été supprimés.
+
+   ```bash
+   psql "<URL de la base actuelle>" -At -c "select id from auth.users order by id" > ~/taftafgo-restauration/comptes_actuels.txt
+   ```
+
+2. Créer un projet Supabase vide et y rejouer les migrations, qui recréent les tables, les droits et les tâches programmées. Se placer dans le dépôt, sur le commit de `main` qui était en production le jour de la sauvegarde.
 
    ```bash
    npx supabase@3.6.0 link --project-ref <référence du nouveau projet>
    npx supabase@3.6.0 db push --remote
    ```
 
-5. Charger les données, en une seule transaction et sans déclencheurs.
+3. **Couper les tâches programmées avant de charger les données** : certaines tournent chaque minute et enverraient des notifications aux vrais téléphones.
+
+   ```bash
+   psql "<URL de la nouvelle base>" -c "select cron.alter_job(jobid, active := false) from cron.job"
+   ```
+
+4. Charger les données, en une seule transaction et sans déclencheurs. À la moindre erreur, rien n'est chargé.
 
    ```bash
    psql "<URL de la nouvelle base>" --single-transaction --variable ON_ERROR_STOP=1 \
-     --command "set session_replication_role = replica" --file data.sql
+     --command "set session_replication_role = replica" --file ~/taftafgo-restauration/data_sans_vides.sql
    ```
 
+5. Revenir sur `main` à jour et relancer `db push --remote` pour les migrations suivantes. Elles peuvent créer des tâches, qui démarrent actives : relancer aussitôt la commande de l'étape 3.
 6. Rejouer les suppressions : pour chaque compte de la sauvegarde absent de `comptes_actuels.txt`, lancer `select private.delete_account('<id du compte>');`. Si la base d'origine est perdue, les suppressions faites depuis la sauvegarde (une semaine au plus, si la dernière a réussi) ne peuvent pas être retrouvées : prévenir les membres, et supprimer à nouveau les comptes de ceux qui le demandent.
-7. Vérifier que les tâches sont programmées : `select jobname, schedule from cron.job order by jobname;` doit en lister huit, dont `close-due-months` (la clôture) et `delete-unfinished-accounts`.
-8. Refaire les réglages de l'authentification (SMTP, modèle d'e-mail) dans le nouveau projet, et mettre à jour les secrets ci-dessus. L'adresse et la clé du projet changent : il faut aussi un nouveau build de l'app.
-9. Supprimer les fichiers déchiffrés et `comptes_actuels.txt`.
+7. Comparer les comptes et les totaux avec la sauvegarde, puis réactiver les tâches : `select cron.alter_job(jobid, active := true) from cron.job;`. Ensuite, `select jobname, schedule, active from cron.job order by jobname;` doit en lister huit, toutes actives, dont `close-due-months` (la clôture) et `delete-unfinished-accounts`.
+8. Refaire les réglages de l'authentification (SMTP, modèle d'e-mail, journal des connexions coupé) dans le nouveau projet, et mettre à jour les secrets ci-dessus. L'adresse et la clé du projet changent : il faut aussi un nouveau build de l'app.
+9. Effacer les fichiers : `rm -rf ~/taftafgo-restauration`.
+
+#### Répéter la restauration en local
+
+À lancer depuis le dépôt, Docker ouvert ; la base locale est effacée. **Pendant l'essai, ne jamais lancer `link` ni `db push`, ni ajouter `--linked`, `--remote` ou `--db-url`** : ce sont eux qui atteignent la production.
+
+1. Recréer la base locale à la dernière migration en production le jour de la sauvegarde, puis couper ses tâches.
+
+   ```bash
+   npx supabase@3.6.0 start
+   npx supabase@3.6.0 db reset --version <version de la migration>
+   docker exec -i supabase_db_taftafgo psql -U postgres --no-psqlrc -v ON_ERROR_STOP=1 \
+     -c "select cron.alter_job(jobid, active := false) from cron.job" -c "select jobname, active from cron.job"
+   ```
+
+2. Charger les données.
+
+   ```bash
+   docker exec -i supabase_db_taftafgo psql -U postgres --no-psqlrc --single-transaction -v ON_ERROR_STOP=1 \
+     -f - < ~/taftafgo-restauration/data_sans_vides.sql
+   ```
+
+3. À partir de la version `20270106120000`, effacer aussitôt les téléphones de la copie avec `delete from private.phone;`, et ne jamais y réactiver une tâche.
+4. Comparer avec `data.sql` le nombre de lignes de chaque table et la somme de `lge_amount_cents` (journal) et de `trf_amount_cents` (virements). Vérifier que `begin; delete from public.ledger_entry; rollback;` est refusé avec `APPEND_ONLY`.
+5. Demander un code de connexion pour sa propre adresse : le mail arrive dans la boîte locale, `http://127.0.0.1:54324`, et ne part pas sur Internet.
+6. Tout effacer, la base locale comprise.
+
+   ```bash
+   rm -rf ~/taftafgo-restauration
+   npx supabase@3.6.0 stop --no-backup
+   ```
 
 ### Quotas et risques
 

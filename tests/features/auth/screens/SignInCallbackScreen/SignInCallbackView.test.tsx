@@ -21,7 +21,7 @@ describe('SignInCallbackView', () => {
     expect(screen.queryByTestId('sign_in_callback.failure')).toBeNull();
   });
 
-  it('offers to retry when the network is down, the link being still good', async () => {
+  it('only offers to retry when the network is down', async () => {
     const { onRetry } = await renderView(SignInCallbackStatus.OFFLINE);
 
     await fireEvent.press(screen.getByTestId('sign_in_callback.retry_button'));
@@ -37,7 +37,7 @@ describe('SignInCallbackView', () => {
   it.each([
     [SignInCallbackStatus.INVALID_LINK, FR.signInCallback.invalidLinkTitle],
     [SignInCallbackStatus.UNEXPECTED, FR.signInCallback.unexpectedTitle],
-  ])('sends back to the sign-in for a new link on %p', async (status, title) => {
+  ])('sends back to the sign-in to get a code on %p', async (status, title) => {
     const { onBackToSignIn } = await renderView(status);
 
     await fireEvent.press(screen.getByTestId('sign_in_callback.back_to_sign_in_button'));

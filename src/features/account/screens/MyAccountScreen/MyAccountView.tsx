@@ -18,8 +18,8 @@ type MyAccountViewProps = MyAccountViewModel & {
 };
 
 /**
- * « Mon compte »: the address used to sign in, the notifications of this phone, signing out, the
- * privacy policy, and the way to delete the account.
+ * « Mon compte »: the address used to sign in, the notifications of this phone, signing out,
+ * reporting a problem, the terms of use, the privacy policy, and the way to delete the account.
  */
 export const MyAccountView = (props: MyAccountViewProps) => {
   const theme = useTheme();
@@ -54,6 +54,18 @@ export const MyAccountView = (props: MyAccountViewProps) => {
           onPress={props.onSignOut}
           testID={`${SCOPE}.sign_out_button`}
           variant={ButtonVariant.OUTLINE}
+        />
+        <Button
+          label={FR.report.open}
+          onPress={props.onReport}
+          testID={`${SCOPE}.report_button`}
+          variant={ButtonVariant.TEXT}
+        />
+        <Button
+          label={FR.terms.open}
+          onPress={props.onOpenTerms}
+          testID={`${SCOPE}.terms_button`}
+          variant={ButtonVariant.TEXT}
         />
         <Button
           label={FR.privacy.open}

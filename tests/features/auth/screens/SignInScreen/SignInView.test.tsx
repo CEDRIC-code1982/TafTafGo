@@ -35,6 +35,12 @@ describe('SignInView', () => {
     expect(props.onSubmit).toHaveBeenCalled();
   });
 
+  it('says that the app is for adults only before any sign-in', async () => {
+    await render(<SignInView {...createProps()} />);
+
+    expect(screen.getByText('L’app est réservée aux personnes de 18 ans et plus.')).toBeTruthy();
+  });
+
   it('hands the typed address and the end of the input', async () => {
     const props = createProps();
     await render(<SignInView {...props} />);

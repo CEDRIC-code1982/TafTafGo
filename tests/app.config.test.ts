@@ -96,6 +96,57 @@ describe('app.config', () => {
     ]);
   });
 
+  it('keeps the data of the app out of the Android backups', () => {
+    expect(createAppConfig(createContext(STATIC_CONFIG)).android?.allowBackup).toBe(false);
+  });
+
+  it('removes the Android permissions that the libraries ask for and the app never uses', () => {
+    expect(createAppConfig(createContext(STATIC_CONFIG)).android?.blockedPermissions).toEqual([
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ]);
+  });
+
+  it('has no iPad version', () => {
+    expect(createAppConfig(createContext(STATIC_CONFIG)).ios?.supportsTablet).toBe(false);
+  });
+
+  it('tells Apple why the app reads the protected system interfaces', () => {
+    const { ios } = createAppConfig(createContext(STATIC_CONFIG));
+
+    expect(ios?.privacyManifests?.NSPrivacyAccessedAPITypes).toEqual([
+      {
+        NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp',
+        NSPrivacyAccessedAPITypeReasons: ['C617.1'],
+      },
+      {
+        NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime',
+        NSPrivacyAccessedAPITypeReasons: ['35F9.1'],
+      },
+      {
+        NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults',
+        NSPrivacyAccessedAPITypeReasons: ['CA92.1'],
+      },
+    ]);
+  });
+
+  it('tells Apple which data the app collects, to work and never to track', () => {
+    const manifest = createAppConfig(createContext(STATIC_CONFIG)).ios?.privacyManifests;
+
+    expect(manifest?.NSPrivacyTracking).toBe(false);
+    expect(manifest?.NSPrivacyCollectedDataTypes).toEqual(
+      ['Name', 'EmailAddress', 'OtherFinancialInfo', 'OtherUserContent', 'UserID', 'DeviceID'].map(
+        (type) => ({
+          NSPrivacyCollectedDataType: `NSPrivacyCollectedDataType${type}`,
+          NSPrivacyCollectedDataTypeLinked: true,
+          NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+        }),
+      ),
+    );
+  });
+
   it('leaves the settings it is given untouched', () => {
     createAppConfig(createContext(STATIC_CONFIG));
 

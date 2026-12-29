@@ -12,6 +12,11 @@ export const NOTIFICATION_INVITATION_QUERY_KEY = ['notificationInvitation'] as c
 interface NotificationInvitation {
   /** The app may offer the notifications by itself. False until the phone has answered. */
   isDue: boolean;
+  /**
+   * The same answer read at the time of the call: a screen hears a moment later than the cache
+   * that the invitation was shown, and would open it a second time in between.
+   */
+  isStillDue: () => boolean;
   /** The invitation was shown: it does not come back on this phone, whatever the answer. */
   onShown: () => void;
 }
@@ -36,5 +41,10 @@ export const useNotificationInvitation = (): NotificationInvitation => {
     queryClient.setQueryData(NOTIFICATION_INVITATION_QUERY_KEY, false);
   }, [notificationService, queryClient]);
 
-  return { isDue: invitation.data === true, onShown: handleShown };
+  const isStillDue = useCallback(
+    () => queryClient.getQueryData<boolean>(NOTIFICATION_INVITATION_QUERY_KEY) === true,
+    [queryClient],
+  );
+
+  return { isDue: invitation.data === true, isStillDue, onShown: handleShown };
 };

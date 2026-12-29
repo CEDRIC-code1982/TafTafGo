@@ -64,6 +64,7 @@ const aViewModel = (overrides: Partial<GroupViewProps> = {}): GroupViewProps => 
   actionError: null,
   memberError: null,
   leaveError: null,
+  reportError: null,
   isRenewing: false,
   isChoosingSuccessor: false,
   isLeaving: false,
@@ -71,6 +72,7 @@ const aViewModel = (overrides: Partial<GroupViewProps> = {}): GroupViewProps => 
   isRefreshing: false,
   onAskLeave: jest.fn(),
   onAskRemove: jest.fn(),
+  onReport: jest.fn(),
   onCancelLeave: jest.fn(),
   onChooseSuccessor: jest.fn(),
   onLeave: jest.fn(),
@@ -319,6 +321,24 @@ describe('GroupView', () => {
 
     expect(screen.getByTestId('group.leave_error_banner')).toHaveTextContent(
       'Ton solde n’est pas à zéro.',
+    );
+  });
+
+  it('reports a problem', async () => {
+    const viewModel = aViewModel();
+    await render(<GroupView {...viewModel} />);
+
+    await fireEvent.press(screen.getByTestId('group.report_button'));
+
+    expect(viewModel.onReport).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('group.report_error_banner')).toBeNull();
+  });
+
+  it('gives the address to write to when no message opened', async () => {
+    await render(<GroupView {...aViewModel({ reportError: 'Écris à l’adresse de l’app.' })} />);
+
+    expect(screen.getByTestId('group.report_error_banner')).toHaveTextContent(
+      'Écris à l’adresse de l’app.',
     );
   });
 
