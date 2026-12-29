@@ -1,4 +1,5 @@
-import type { ConfigContext } from 'expo/config';
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+import type { AndroidManifest, ExportedConfig, Mod } from 'expo/config-plugins';
 
 import createAppConfig from '../app.config';
 import appJson from '../app.json';
@@ -11,6 +12,36 @@ const createContext = (config: ConfigContext['config']): ConfigContext => ({
 });
 
 const STATIC_CONFIG = appJson.expo as ConfigContext['config'];
+
+/** The settings alone, without the changes to the native files attached to them. */
+const toSettings = (config: ExpoConfig) => ({ ...config, mods: undefined });
+
+const createManifest = (): AndroidManifest => ({
+  manifest: {
+    $: { 'xmlns:android': 'http://schemas.android.com/apk/res/android' },
+    queries: [],
+    application: [{ $: { 'android:name': '.MainApplication' } }],
+  },
+});
+
+/** Applies the change to the Android manifest, as the native build does. */
+const buildManifest = async (config: ExportedConfig) => {
+  const changeManifest = config.mods?.android?.manifest as Mod<AndroidManifest> | undefined;
+  const built = await changeManifest?.({
+    ...config,
+    modRequest: {
+      projectRoot: '/project',
+      platformProjectRoot: '/project/android',
+      platform: 'android',
+      modName: 'manifest',
+      introspect: false,
+    },
+    modResults: createManifest(),
+    modRawConfig: config,
+  });
+
+  return built?.modResults.manifest.application?.[0]?.['meta-data'];
+};
 
 describe('app.config', () => {
   const previousFile = process.env.GOOGLE_SERVICES_JSON;
@@ -25,26 +56,50 @@ describe('app.config', () => {
     }
   });
 
-  it('leaves app.json as it is on a machine without the Firebase file', () => {
-    expect(createAppConfig(createContext(STATIC_CONFIG))).toEqual(STATIC_CONFIG);
+  it('keeps the settings of app.json on a machine without the Firebase file', () => {
+    expect(toSettings(createAppConfig(createContext(STATIC_CONFIG)))).toEqual(STATIC_CONFIG);
   });
 
   it('ignores an empty variable', () => {
     process.env.GOOGLE_SERVICES_JSON = '';
 
-    expect(createAppConfig(createContext(STATIC_CONFIG))).toEqual(STATIC_CONFIG);
+    expect(toSettings(createAppConfig(createContext(STATIC_CONFIG)))).toEqual(STATIC_CONFIG);
   });
 
   it('adds the Firebase file to the Android settings, and keeps the rest', () => {
     process.env.GOOGLE_SERVICES_JSON = '/secrets/google-services.json';
 
-    expect(createAppConfig(createContext(STATIC_CONFIG))).toEqual({
+    expect(toSettings(createAppConfig(createContext(STATIC_CONFIG)))).toEqual({
       ...STATIC_CONFIG,
       android: {
         ...STATIC_CONFIG.android,
         googleServicesFile: '/secrets/google-services.json',
       },
     });
+  });
+
+  it.each([
+    ['without the Firebase file', ''],
+    ['with the Firebase file', '/secrets/google-services.json'],
+  ])('keeps Firebase from registering the phone by itself, %s', async (_case, file) => {
+    process.env.GOOGLE_SERVICES_JSON = file;
+
+    const metaData = await buildManifest(createAppConfig(createContext(STATIC_CONFIG)));
+
+    expect(metaData).toEqual([
+      {
+        $: {
+          'android:name': 'firebase_messaging_auto_init_enabled',
+          'android:value': 'false',
+        },
+      },
+    ]);
+  });
+
+  it('leaves the settings it is given untouched', () => {
+    createAppConfig(createContext(STATIC_CONFIG));
+
+    expect(STATIC_CONFIG).not.toHaveProperty('mods');
   });
 
   it('refuses an app.json without a name', () => {
