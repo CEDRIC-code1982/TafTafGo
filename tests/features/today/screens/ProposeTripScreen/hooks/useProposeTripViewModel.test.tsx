@@ -382,12 +382,12 @@ describe('useProposeTripViewModel, on a day the user already drives', () => {
     ]);
     expect(result.current.isPriceLocked).toBe(true);
     expect(result.current.timesNotice).toBeNull();
-    expect(result.current.cancelWarning).toContain('Préviens Claire et Paul');
+    expect(result.current.cancelWarning).toContain('préviens aussi Claire et Paul');
 
     await act(() => result.current.onChangeReturnTime('18:30'));
     await act(() => result.current.onFewerSeats());
 
-    expect(result.current.timesNotice).toContain('Préviens Claire et Paul');
+    expect(result.current.timesNotice).toContain('préviens aussi Claire et Paul');
     expect(result.current.seats).toBe(2);
     expect(result.current.isFewerSeatsDisabled).toBe(true);
   });
@@ -446,7 +446,7 @@ describe('useProposeTripViewModel, on a day the user already drives', () => {
     await waitFor(() =>
       expect(result.current.submitError).toContain('Quelqu’un vient de monter dans ta voiture.'),
     );
-    expect(result.current.cancelWarning).toContain('Préviens Claire et Paul');
+    expect(result.current.cancelWarning).toContain('préviens aussi Claire et Paul');
     expect(onDone).not.toHaveBeenCalled();
 
     await act(() => result.current.onCancelTrip());

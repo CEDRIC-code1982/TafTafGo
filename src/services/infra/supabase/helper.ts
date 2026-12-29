@@ -18,6 +18,28 @@ export const toNetworkError = (cause: unknown): SupabaseError => ({
   message: String(cause),
 });
 
+/**
+ * Starts a request and rejects when it has no answer in time. The signal alone is not enough: the
+ * client may first renew the session, which the signal does not interrupt. Once aborted, a request
+ * that had not left yet never leaves.
+ */
+export const settleWithin = async <T>(
+  start: (signal: AbortSignal) => PromiseLike<T>,
+  maxDurationMs: number,
+): Promise<T> => {
+  const controller = new AbortController();
+  const answer = start(controller.signal);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`No answer after ${maxDurationMs} ms`));
+      controller.abort();
+    }, maxDurationMs);
+  });
+
+  return Promise.race([answer, deadline]).finally(() => clearTimeout(timer));
+};
+
 /** An error of the auth server; a failed fetch or a 502 to 504 is retryable, so a network one. */
 export const toAuthFailure = (error: AuthError): SupabaseError => {
   const kind = isAuthRetryableFetchError(error)

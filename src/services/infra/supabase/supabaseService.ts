@@ -2,9 +2,16 @@ import { createClient, type AuthError, type Subscription, type User } from '@sup
 import { ResultAsync, errAsync, okAsync } from 'neverthrow';
 import { AppState } from 'react-native';
 
-import { toAuthFailure, toAuthStorage, toNetworkError, toSupabaseUser } from './helper';
+import {
+  settleWithin,
+  toAuthFailure,
+  toAuthStorage,
+  toNetworkError,
+  toSupabaseUser,
+} from './helper';
 import {
   SupabaseErrorKind,
+  type RpcOptions,
   type SupabaseError,
   type SupabaseService,
   type SupabaseServiceParams,
@@ -47,25 +54,32 @@ export const createSupabaseService = (params: SupabaseServiceParams): SupabaseSe
   syncAutoRefresh(AppState.currentState);
   AppState.addEventListener('change', syncAutoRefresh);
 
-  const callRpc: SupabaseService['callRpc'] = (name, args) =>
-    ResultAsync.fromPromise(Promise.resolve(client.rpc(name, args)), toNetworkError).andThen(
-      (response) => {
-        if (response.error !== null) {
-          const kind =
-            response.status === NO_RESPONSE_STATUS
-              ? SupabaseErrorKind.NETWORK
-              : SupabaseErrorKind.DATABASE;
+  const sendRpc = async (name: string, args: Record<string, unknown>, options?: RpcOptions) => {
+    const maxDurationMs = options?.maxDurationMs;
+    if (maxDurationMs === undefined) {
+      return client.rpc(name, args);
+    }
 
-          return errAsync<unknown, SupabaseError>({
-            kind,
-            code: response.error.code,
-            message: response.error.message,
-          });
-        }
+    return settleWithin((signal) => client.rpc(name, args).abortSignal(signal), maxDurationMs);
+  };
 
-        return okAsync<unknown, SupabaseError>(response.data);
-      },
-    );
+  const callRpc: SupabaseService['callRpc'] = (name, args, options) =>
+    ResultAsync.fromPromise(sendRpc(name, args, options), toNetworkError).andThen((response) => {
+      if (response.error !== null) {
+        const kind =
+          response.status === NO_RESPONSE_STATUS
+            ? SupabaseErrorKind.NETWORK
+            : SupabaseErrorKind.DATABASE;
+
+        return errAsync<unknown, SupabaseError>({
+          kind,
+          code: response.error.code,
+          message: response.error.message,
+        });
+      }
+
+      return okAsync<unknown, SupabaseError>(response.data);
+    });
 
   const sendEmailLink: SupabaseService['sendEmailLink'] = (email, redirectTo) =>
     ResultAsync.fromPromise(

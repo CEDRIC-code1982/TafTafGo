@@ -44,7 +44,13 @@ const renderToday = (
   tripChange?: TripChange,
 ) =>
   renderHook(
-    () => useTodayViewModel({ tripChange, onEditTrip: jest.fn(), onValidateTrip: jest.fn() }),
+    () =>
+      useTodayViewModel({
+        tripChange,
+        onEditTrip: jest.fn(),
+        onSeatTaken: jest.fn(),
+        onValidateTrip: jest.fn(),
+      }),
     { wrapper },
   );
 
@@ -55,13 +61,15 @@ const renderWithOneTrip = async (trip = aTripOverview(), recentTrips: TripOvervi
     okAsync(from === '2026-12-18' ? [trip] : recentTrips),
   );
   const onEditTrip = jest.fn();
+  const onSeatTaken = jest.fn();
   const onValidateTrip = jest.fn();
-  const rendered = await renderHook(() => useTodayViewModel({ onEditTrip, onValidateTrip }), {
-    wrapper: accountWrapper.wrapper,
-  });
-  await waitFor(() => expect(rendered.result.current.state.status).toBe(ScreenStatus.READY));
+  const { result } = await renderHook(
+    () => useTodayViewModel({ onEditTrip, onSeatTaken, onValidateTrip }),
+    { wrapper: accountWrapper.wrapper },
+  );
+  await waitFor(() => expect(result.current.state.status).toBe(ScreenStatus.READY));
 
-  return { ...accountWrapper, onEditTrip, onValidateTrip, result: rendered.result };
+  return { ...accountWrapper, onEditTrip, onSeatTaken, onValidateTrip, result };
 };
 
 describe('useTodayViewModel', () => {
@@ -157,7 +165,7 @@ describe('useTodayViewModel', () => {
   });
 
   it('takes a seat, and spins that card while it lasts', async () => {
-    const { result, tripService } = await renderWithOneTrip();
+    const { onSeatTaken, result, tripService } = await renderWithOneTrip();
     tripService.joinTrip.mockReturnValue(aPendingResult());
 
     await act(async () => {
@@ -166,6 +174,30 @@ describe('useTodayViewModel', () => {
 
     await waitFor(() => expect(result.current.pendingTripId).toBe('trip-1'));
     expect(tripService.joinTrip).toHaveBeenCalledWith('trip-1', 800);
+    expect(onSeatTaken).not.toHaveBeenCalled();
+  });
+
+  it('says that a seat was taken, once the server accepted it', async () => {
+    const { onSeatTaken, result, tripService } = await renderWithOneTrip();
+    tripService.joinTrip.mockReturnValue(okAsync(undefined));
+
+    await act(async () => {
+      result.current.onJoin('trip-1');
+    });
+
+    await waitFor(() => expect(onSeatTaken).toHaveBeenCalledTimes(1));
+  });
+
+  it('says nothing of a seat taken when the server refused it', async () => {
+    const { onSeatTaken, result, tripService } = await renderWithOneTrip();
+    tripService.joinTrip.mockReturnValue(errAsync({ code: DomainErrorCode.TRIP_FULL }));
+
+    await act(async () => {
+      result.current.onJoin('trip-1');
+    });
+
+    await waitFor(() => expect(result.current.pendingTripId).toBeNull());
+    expect(onSeatTaken).not.toHaveBeenCalled();
   });
 
   it('tells why a seat could not be taken', async () => {

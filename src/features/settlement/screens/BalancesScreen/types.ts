@@ -100,6 +100,8 @@ export interface BalancesViewModel {
   state: ScreenState<BalancesContent, SettlementError>;
   /** True only while a pull-to-refresh loads the balances again. */
   isRefreshing: boolean;
+  /** The group shown has a transfer the user still has to pay. */
+  isPaymentDue: boolean;
   onRefresh: () => void;
   onUpdatePayment: (transferId: TransferId, action: PaymentAction) => void;
 }

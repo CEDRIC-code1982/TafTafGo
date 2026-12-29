@@ -12,7 +12,18 @@ export interface RpcCall<S extends z.ZodType, C extends string> {
   schema: S;
   /** Codes the function raises, as domain codes, on top of the common ones. */
   serverErrors?: ReadonlyMap<string, C>;
+  /** Past this time the call fails as offline; without it, the call waits for its answer. */
+  maxDurationMs?: number;
 }
+
+const sendCall = <S extends z.ZodType, C extends string>(call: RpcCall<S, C>) => {
+  const args = call.args ?? {};
+  if (call.maxDurationMs === undefined) {
+    return call.supabaseService.callRpc(call.name, args);
+  }
+
+  return call.supabaseService.callRpc(call.name, args, { maxDurationMs: call.maxDurationMs });
+};
 
 /**
  * Calls a server function, translates its error and checks the shape of its
@@ -21,8 +32,7 @@ export interface RpcCall<S extends z.ZodType, C extends string> {
 export const callRpc = <S extends z.ZodType, C extends string>(
   call: RpcCall<S, C>,
 ): ResultAsync<z.infer<S>, { code: C | DomainErrorCode }> =>
-  call.supabaseService
-    .callRpc(call.name, call.args ?? {})
+  sendCall(call)
     .mapErr((error) => translateError(error, call.serverErrors))
     .andThen((data): Result<z.infer<S>, { code: C | DomainErrorCode }> => {
       const parsed = call.schema.safeParse(data);

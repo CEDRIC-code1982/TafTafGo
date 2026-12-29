@@ -6,6 +6,7 @@ import { aMonthTrips } from './settlementFixtures';
 import type { ServiceContainer, StorageService } from '@/services/serviceContainer';
 import { StateProvider } from '@/state';
 import {
+  NotificationStatus,
   toLocalDate,
   toUserId,
   type AccountService,
@@ -14,6 +15,7 @@ import {
   type Clock,
   type GroupService,
   type LocalDate,
+  type NotificationService,
   type ProfileService,
   type SettlementService,
   type TripService,
@@ -112,6 +114,45 @@ export const createFakeGroupService = (): jest.Mocked<GroupService> => ({
     ReturnType<GroupService['removeMember']>,
     Parameters<GroupService['removeMember']>
   >(),
+});
+
+/**
+ * A notification service on a phone that receives nothing, like an iPhone, unless a test says
+ * otherwise: no invitation, no tap, and leaving the phone always works.
+ */
+export const createFakeNotificationService = (): jest.Mocked<NotificationService> => ({
+  getStatus: jest.fn<
+    ReturnType<NotificationService['getStatus']>,
+    Parameters<NotificationService['getStatus']>
+  >(() => okAsync(NotificationStatus.UNSUPPORTED)),
+  enable: jest.fn<
+    ReturnType<NotificationService['enable']>,
+    Parameters<NotificationService['enable']>
+  >(() => okAsync(NotificationStatus.UNSUPPORTED)),
+  isInvitationDue: jest.fn<
+    ReturnType<NotificationService['isInvitationDue']>,
+    Parameters<NotificationService['isInvitationDue']>
+  >(() => okAsync(false)),
+  postponeInvitation: jest.fn<
+    ReturnType<NotificationService['postponeInvitation']>,
+    Parameters<NotificationService['postponeInvitation']>
+  >(() => ok(undefined)),
+  refreshRegistration: jest.fn<
+    ReturnType<NotificationService['refreshRegistration']>,
+    Parameters<NotificationService['refreshRegistration']>
+  >(() => okAsync(undefined)),
+  forgetPhone: jest.fn<
+    ReturnType<NotificationService['forgetPhone']>,
+    Parameters<NotificationService['forgetPhone']>
+  >(() => okAsync(undefined)),
+  retryPendingRemoval: jest.fn<
+    ReturnType<NotificationService['retryPendingRemoval']>,
+    Parameters<NotificationService['retryPendingRemoval']>
+  >(() => okAsync(undefined)),
+  watchTaps: jest.fn<
+    ReturnType<NotificationService['watchTaps']>,
+    Parameters<NotificationService['watchTaps']>
+  >(() => ok(() => undefined)),
 });
 
 /** A profile service whose every method is a mock without implementation. */
@@ -228,6 +269,7 @@ export const createFakeServices = (
   clock,
   entitlements: { canUse: jest.fn() },
   groupService: createFakeGroupService(),
+  notificationService: createFakeNotificationService(),
   profileService: createFakeProfileService(),
   settlementService: createFakeSettlementService(),
   tripService: createFakeTripService(),
@@ -271,10 +313,11 @@ export const createAuthStateWrapper = () => {
 };
 
 /**
- * The state layer over fake services, with the account, auth, profile, group, settlement, trip and
- * week services the test sets up, and the store of the query cache: by default someone is signed
- * in, can delete their account, has a first name, belongs to no group, has no month to settle,
- * sees no trip, has no typical week and no colleague at the office.
+ * The state layer over fake services, with the account, auth, profile, group, notification,
+ * settlement, trip and week services the test sets up, and the store of the query cache: by
+ * default someone is signed in, can delete their account, has a first name, belongs to no group,
+ * has a phone without notifications, has no month to settle, sees no trip, has no typical week
+ * and no colleague at the office.
  * Today is Friday 18 December, the last working day of its week, unless a day is given.
  */
 export const createAccountStateWrapper = (today = '2026-12-18') => {
@@ -288,6 +331,7 @@ export const createAccountStateWrapper = (today = '2026-12-18') => {
   profileService.getMyProfile.mockReturnValue(okAsync({ firstName: 'Léa' }));
   const groupService = createFakeGroupService();
   groupService.listMyGroups.mockReturnValue(okAsync([]));
+  const notificationService = createFakeNotificationService();
   const settlementService = createFakeSettlementService();
   settlementService.listOpenMonths.mockReturnValue(okAsync([]));
   settlementService.listClosedMonths.mockReturnValue(okAsync([]));
@@ -305,6 +349,7 @@ export const createAccountStateWrapper = (today = '2026-12-18') => {
     ...createFakeServices(clock, queryCacheStorage, authService),
     accountService,
     groupService,
+    notificationService,
     profileService,
     settlementService,
     tripService,
@@ -315,6 +360,7 @@ export const createAccountStateWrapper = (today = '2026-12-18') => {
     accountService,
     authService,
     groupService,
+    notificationService,
     profileService,
     queryCacheStorage,
     settlementService,

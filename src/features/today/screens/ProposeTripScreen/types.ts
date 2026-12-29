@@ -41,7 +41,7 @@ export interface ProposeTripViewModel {
   groups: GroupOption[];
   departureTime: string;
   returnTime: string;
-  /** « Préviens Claire et Paul… » once the times of a trip with passengers change, else null. */
+  /** Who gets a message, once the times of a trip with passengers change, else null. */
   timesNotice: string | null;
   seats: number;
   isFewerSeatsDisabled: boolean;
