@@ -64,18 +64,23 @@
 
   /**
    * What the company may read about a closed month. `null` means "non affiché": the reason is
-   * dropped here on purpose, so that no screen can give it.
+   * dropped here on purpose, so that no screen can give it. Both figures are shown or hidden
+   * together: trips hidden alone would tell that few groups, or few trips, are behind them.
+   * Trips that round down to 0 are hidden too, as a 0 would read as "no trip at all".
    */
   const toPublishedMonth = ({ month, registered, active, trips, groupCount }) => {
     const threshold = getThreshold(registered);
-    const isActiveShown = active >= threshold && registered - active >= threshold;
-    const areTripsShown = isActiveShown && groupCount >= MIN_GROUP_COUNT;
+    const areFiguresShown =
+      active >= threshold &&
+      registered - active >= threshold &&
+      groupCount >= MIN_GROUP_COUNT &&
+      roundDown(trips) > 0;
 
     return {
       month,
       registered,
-      active: isActiveShown ? roundDown(active) : null,
-      trips: areTripsShown ? roundDown(trips) : null,
+      active: areFiguresShown ? roundDown(active) : null,
+      trips: areFiguresShown ? roundDown(trips) : null,
     };
   };
 
