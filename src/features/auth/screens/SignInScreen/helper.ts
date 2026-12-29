@@ -19,13 +19,17 @@ export const toEmailErrorMessage = (error: AuthError | null): string | undefined
   return undefined;
 };
 
-/** The message under the code field for any reason the code did not sign in. */
-export const toCodeErrorMessage = (error: AuthError | null): string | undefined => {
+/** Why a code or a password did not sign in; only the refusal itself has its own message. */
+const toSignInErrorMessage = (
+  error: AuthError | null,
+  refusalCode: AuthErrorCode,
+  refusalMessage: string,
+): string | undefined => {
   if (error === null) {
     return undefined;
   }
-  if (error.code === AuthErrorCode.INVALID_CODE) {
-    return FR.signIn.codeInvalid;
+  if (error.code === refusalCode) {
+    return refusalMessage;
   }
   if (error.code === AuthErrorCode.TOO_MANY_REQUESTS) {
     return FR.signIn.tooManyRequests;
@@ -36,6 +40,14 @@ export const toCodeErrorMessage = (error: AuthError | null): string | undefined 
 
   return FR.signIn.signInFailed;
 };
+
+/** The message under the code field for any reason the code did not sign in. */
+export const toCodeErrorMessage = (error: AuthError | null): string | undefined =>
+  toSignInErrorMessage(error, AuthErrorCode.INVALID_CODE, FR.signIn.codeInvalid);
+
+/** The message under the password field for any reason the password did not sign in. */
+export const toPasswordErrorMessage = (error: AuthError | null): string | undefined =>
+  toSignInErrorMessage(error, AuthErrorCode.INVALID_PASSWORD, FR.signIn.passwordInvalid);
 
 /** The message under the button for any other reason the code was not sent. */
 export const toSendErrorMessage = (error: AuthError | null): string | undefined => {

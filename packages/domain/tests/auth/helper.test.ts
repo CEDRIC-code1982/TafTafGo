@@ -1,4 +1,10 @@
-import { checkEmailCode, checkSignInCode, normalizeEmail } from '../../src/auth/helper';
+import {
+  checkEmailCode,
+  checkPassword,
+  checkSignInCode,
+  isDemonstrationEmail,
+  normalizeEmail,
+} from '../../src/auth/helper';
 import { AuthErrorCode, MAX_EMAIL_LENGTH } from '../../src/auth/types';
 
 describe('normalizeEmail', () => {
@@ -30,6 +36,38 @@ describe('normalizeEmail', () => {
   ])('refuses %p', (email) => {
     expect(normalizeEmail(email)._unsafeUnwrapErr()).toEqual({
       code: AuthErrorCode.INVALID_EMAIL,
+    });
+  });
+});
+
+describe('isDemonstrationEmail', () => {
+  it.each([
+    'taftafgo.app+alix@gmail.com',
+    'taftafgo.app+charlie@gmail.com',
+    '  TafTafGo.App+Alix@Gmail.com ',
+  ])('recognizes %p', (email) => {
+    expect(isDemonstrationEmail(email)).toBe(true);
+  });
+
+  it.each([
+    '',
+    'taftafgo.app+alix@gmail',
+    'taftafgo.app@gmail.com',
+    'taftafgo.app+lea@gmail.com',
+    'lea@example.com',
+  ])('leaves %p to the code of the e-mail', (email) => {
+    expect(isDemonstrationEmail(email)).toBe(false);
+  });
+});
+
+describe('checkPassword', () => {
+  it('removes the spaces a copy and paste brings', () => {
+    expect(checkPassword(' secret\n')._unsafeUnwrap()).toBe('secret');
+  });
+
+  it.each(['', '   '])('refuses %p', (password) => {
+    expect(checkPassword(password)._unsafeUnwrapErr()).toEqual({
+      code: AuthErrorCode.INVALID_PASSWORD,
     });
   });
 });

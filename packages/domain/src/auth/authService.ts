@@ -1,6 +1,6 @@
 import { Result } from 'neverthrow';
 
-import { checkEmailCode, checkSignInCode, normalizeEmail } from './helper';
+import { checkEmailCode, checkPassword, checkSignInCode, normalizeEmail } from './helper';
 import type { AuthService, AuthServiceParams } from './types';
 
 export const createAuthService = (params: AuthServiceParams): AuthService => {
@@ -19,9 +19,22 @@ export const createAuthService = (params: AuthServiceParams): AuthService => {
       ([address, emailCode]) => params.authRepository.verifyEmailCode(address, emailCode),
     );
 
+  const signInWithPassword: AuthService['signInWithPassword'] = (email, password) =>
+    Result.combine([normalizeEmail(email), checkPassword(password)]).asyncAndThen(
+      ([address, checkedPassword]) =>
+        params.authRepository.verifyPassword(address, checkedPassword),
+    );
+
   const getSession: AuthService['getSession'] = () => params.authRepository.getSession();
 
   const signOut: AuthService['signOut'] = () => params.authRepository.signOut();
 
-  return { requestSignInLink, completeSignIn, signInWithEmailCode, getSession, signOut };
+  return {
+    requestSignInLink,
+    completeSignIn,
+    signInWithEmailCode,
+    signInWithPassword,
+    getSession,
+    signOut,
+  };
 };

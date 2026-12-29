@@ -30,6 +30,7 @@ const mockAuth = {
   signInWithOtp: jest.fn(),
   exchangeCodeForSession: jest.fn(),
   verifyOtp: jest.fn(),
+  signInWithPassword: jest.fn(),
   getSession: jest.fn(),
   signOut: jest.fn(),
   startAutoRefresh: jest.fn(),
@@ -288,6 +289,45 @@ describe('supabaseService', () => {
       const supabaseService = createSupabaseService(PARAMS);
 
       const result = await supabaseService.verifyEmailOtp('lea@example.com', '012345');
+
+      expect(result._unsafeUnwrapErr().kind).toBe(SupabaseErrorKind.NETWORK);
+    });
+  });
+
+  describe('signInWithPassword', () => {
+    it('returns the account the password signed in', async () => {
+      mockAuth.signInWithPassword.mockResolvedValue({
+        data: { user: USER, session: {} },
+        error: null,
+      });
+      const supabaseService = createSupabaseService(PARAMS);
+
+      const result = await supabaseService.signInWithPassword('lea@example.com', 'secret');
+
+      expect(mockAuth.signInWithPassword).toHaveBeenCalledWith({
+        email: 'lea@example.com',
+        password: 'secret',
+      });
+      expect(result._unsafeUnwrap()).toEqual(USER);
+    });
+
+    it('reports a wrong password', async () => {
+      mockAuth.signInWithPassword.mockResolvedValue({
+        data: { user: null, session: null },
+        error: new AuthApiError('Invalid login credentials', 400, 'invalid_credentials'),
+      });
+      const supabaseService = createSupabaseService(PARAMS);
+
+      const result = await supabaseService.signInWithPassword('lea@example.com', 'secret');
+
+      expect(result._unsafeUnwrapErr().code).toBe('invalid_credentials');
+    });
+
+    it('reports a rejected call as a network error instead of throwing', async () => {
+      mockAuth.signInWithPassword.mockRejectedValue(new Error('aborted'));
+      const supabaseService = createSupabaseService(PARAMS);
+
+      const result = await supabaseService.signInWithPassword('lea@example.com', 'secret');
 
       expect(result._unsafeUnwrapErr().kind).toBe(SupabaseErrorKind.NETWORK);
     });

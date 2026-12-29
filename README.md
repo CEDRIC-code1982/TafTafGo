@@ -34,6 +34,7 @@ Base de données (Docker requis) :
 npx supabase@3.6.0 start
 npx supabase@3.6.0 db reset    # rejoue les migrations et le seed
 npx supabase@3.6.0 test db     # tests pgTAP (RLS sur toutes les tables publiques)
+bash supabase/tests/demo/load_demo_data.sh    # scripts de démonstration, base locale seulement ; demande psql
 ```
 
 ### Parcours de bout en bout
@@ -122,13 +123,13 @@ git push -u origin HEAD
 
 ### Intégration continue
 
-| Workflow       | Déclencheur                         | Jobs                                                                                                                                                                                                                                                                                                                                      |
-| -------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ci.yml`       | PR et push vers `develop` ou `main` | `typecheck`, `lint`, `architecture`, `test`, `harness`, `secrets` (gitleaks sur tout l'historique), `bundle-secrets` (gitleaks et recherche de clés serveur dans le bundle exporté), `edge-functions` (`deno lint` et `deno check`, sans effet tant qu'il n'y a pas de fonction), `supabase` (migrations rejouées, lint SQL, tests pgTAP) |
-| `pr-title.yml` | ouverture ou modification d'une PR  | `pr-title` : commitlint sur le titre, qui deviendra le message du squash ; aucune attribution d'outil dans le corps ni dans les commits                                                                                                                                                                                                   |
-| `release.yml`  | tag `vX.Y.Z` ou lancement manuel    | `supabase-deploy` (migrations et Edge Functions en production, sur tag ou profil `production`), puis `eas-build` : déclenche le build EAS dans le cloud, sans attendre (aucun runner macOS)                                                                                                                                               |
-| `audit.yml`    | chaque lundi ou lancement manuel    | `audit` : vulnérabilités connues des dépendances livrées (`audit-ci`, seuil haut), informatif                                                                                                                                                                                                                                             |
-| `backup.yml`   | chaque lundi ou lancement manuel    | `db-backup` : dump des rôles, du schéma et des données, chiffré avec `age`, gardé 30 jours en artifact                                                                                                                                                                                                                                    |
+| Workflow       | Déclencheur                         | Jobs                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`       | PR et push vers `develop` ou `main` | `typecheck`, `lint`, `architecture`, `test`, `harness`, `secrets` (gitleaks sur tout l'historique), `bundle-secrets` (gitleaks et recherche de clés serveur dans le bundle exporté), `edge-functions` (`deno lint` et `deno check`, sans effet tant qu'il n'y a pas de fonction), `supabase` (migrations rejouées, lint SQL, tests pgTAP, essai des scripts de démonstration) |
+| `pr-title.yml` | ouverture ou modification d'une PR  | `pr-title` : commitlint sur le titre, qui deviendra le message du squash ; aucune attribution d'outil dans le corps ni dans les commits                                                                                                                                                                                                                                       |
+| `release.yml`  | tag `vX.Y.Z` ou lancement manuel    | `supabase-deploy` (migrations et Edge Functions en production, sur tag ou profil `production`), puis `eas-build` : déclenche le build EAS dans le cloud, sans attendre (aucun runner macOS)                                                                                                                                                                                   |
+| `audit.yml`    | chaque lundi ou lancement manuel    | `audit` : vulnérabilités connues des dépendances livrées (`audit-ci`, seuil haut), informatif                                                                                                                                                                                                                                                                                 |
+| `backup.yml`   | chaque lundi ou lancement manuel    | `db-backup` : dump des rôles, du schéma et des données, chiffré avec `age`, gardé 30 jours en artifact                                                                                                                                                                                                                                                                        |
 
 Ces dix jobs (`typecheck`, `lint`, `architecture`, `test`, `harness`, `secrets`, `bundle-secrets`, `edge-functions`, `supabase`, `pr-title`) sont les checks requis par les rulesets de `develop` et `main`. Les actions tierces sont épinglées par SHA, et Dependabot les met à jour chaque semaine, comme les dépendances npm, par des PR vers `develop`. Gitleaks est installé depuis son binaire open source, dont le checksum est vérifié, plutôt que par son action GitHub, qui est sous licence commerciale et contacte un service tiers.
 
@@ -270,6 +271,59 @@ Les membres sont prévenus des conditions par e-mail, en copie cachée pour que 
 Pour activer la publication : « Settings » → « Pages » → « Deploy from a branch », branche `main`, dossier `/docs`. Ensuite, chaque livraison sur `main` met les pages à jour.
 
 **Une PR qui change les données enregistrées, leur durée, qui les voit ou un service externe met à jour `docs/confidentialite.html`** et sa date.
+
+### Compte de démonstration
+
+Les personnes qui valident l'app pour les stores ne reçoivent pas le code de connexion. Deux comptes se connectent donc avec un mot de passe, le même pour les deux :
+
+- `taftafgo.app+alix@gmail.com`, le compte principal : un remboursement à payer, un à confirmer, un trajet à valider ;
+- `taftafgo.app+charlie@gmail.com`, pour essayer la suppression du compte.
+
+Ils sont dans le groupe « Équipe Démo », avec quatre membres fictifs, sans lien avec les vrais groupes.
+
+| Quand                                                                                             | Script                              |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Juste avant chaque envoi à un store, et au plus toutes les 4 semaines                             | `supabase/demo/load_demo_data.sql`  |
+| Pendant une validation, si Charlie a été supprimé, a quitté le groupe ou a changé de mot de passe | `supabase/demo/restore_charlie.sql` |
+| Pendant une validation, si Alix a été supprimé, a quitté le groupe ou a changé de mot de passe    | `supabase/demo/load_demo_data.sql`  |
+
+**En dehors de ce dernier cas, ne jamais lancer `load_demo_data.sql` pendant une validation** : il efface ce que la personne est en train de regarder. `restore_charlie.sql` ne touche ni à Alix, ni au groupe, ni aux trajets des autres, ni au mot de passe commun. Si le compte de Charlie existe encore, il est supprimé puis recréé : les trajets à venir que Charlie proposait sont annulés, comme pour toute suppression de compte. Les 4 semaines viennent du trajet à valider, qui disparaît au bout de 31 jours.
+
+Copier le script, le coller dans Supabase, « SQL Editor », puis « Run ». Supabase peut demander de confirmer, car les scripts effacent des comptes de démonstration.
+
+```bash
+pbcopy < supabase/demo/load_demo_data.sql
+pbcopy < supabase/demo/restore_charlie.sql
+```
+
+Résultat de `load_demo_data.sql` :
+
+- **un mot de passe** : il est nouveau, montré une seule fois et valable pour les deux comptes. Le ranger dans le gestionnaire de mots de passe, puis le saisir dans App Store Connect et dans la Play Console. Il ne va jamais dans le dépôt ;
+- **« inchangé »** : le mot de passe donné aux stores marche toujours ;
+- **« Groupes gardés »** : 0 en temps normal. Sinon, une autre personne est dans un groupe où était un compte de démonstration : ce groupe n'a pas été effacé.
+
+Résultat de `restore_charlie.sql` :
+
+- **« Charlie recréé »** : le compte est de retour, avec le même mot de passe ;
+- **« Charlie était déjà là, rien n'a changé »** : il n'y avait rien à faire ;
+- **erreur `DEMO_NOT_FOUND`** : il manque Alix, le groupe ou le mot de passe commun. Lancer `load_demo_data.sql`.
+
+Après une erreur, quel que soit le script, rien n'a changé.
+
+**Couper l'accès ou changer le mot de passe** : lancer ceci dans le SQL Editor. Une session déjà ouverte tient encore une heure au plus, avec le réglage par défaut. Le prochain lancement de `load_demo_data.sql` donne un nouveau mot de passe, à saisir dans les deux stores.
+
+```sql
+begin;
+update auth.users set encrypted_password = ''
+  where email in ('taftafgo.app+alix@gmail.com', 'taftafgo.app+charlie@gmail.com');
+delete from auth.sessions where user_id in (
+  select id from auth.users
+    where email in ('taftafgo.app+alix@gmail.com', 'taftafgo.app+charlie@gmail.com')
+);
+commit;
+```
+
+Dans Supabase, laisser activés la connexion par e-mail, « Confirm email » et « Secure email change » : sans ce dernier, quelqu'un qui a le mot de passe pourrait changer l'adresse du compte.
 
 ### Restaurer une sauvegarde
 

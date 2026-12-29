@@ -243,4 +243,114 @@ describe('useSignInViewModel', () => {
       expect(result.current.code).toBe('');
     });
   });
+
+  describe('password of a demonstration account', () => {
+    const DEMONSTRATION_EMAIL = 'taftafgo.app+alix@gmail.com';
+
+    const typePassword = async (result: { current: SignInViewModel }) => {
+      await act(async () => {
+        result.current.onChangeEmail(DEMONSTRATION_EMAIL);
+      });
+      await act(async () => {
+        result.current.onChangePassword('secret');
+      });
+    };
+
+    it('is asked for a demonstration address alone, and no code is sent', async () => {
+      const { authService, result } = await renderViewModel();
+      await act(async () => {
+        result.current.onChangeEmail('lea@example.com');
+      });
+      expect(result.current.isPasswordRequired).toBe(false);
+
+      await act(async () => {
+        result.current.onChangeEmail(DEMONSTRATION_EMAIL);
+      });
+      await act(async () => {
+        result.current.onSubmit();
+      });
+
+      expect(result.current.isPasswordRequired).toBe(true);
+      expect(result.current.status).toBe(SignInStatus.EDITING);
+      expect(authService.requestSignInLink).not.toHaveBeenCalled();
+    });
+
+    it('signs in with the address and the password', async () => {
+      const { authService, result } = await renderViewModel();
+      authService.signInWithPassword.mockReturnValue(okAsync(aSession()));
+      await typePassword(result);
+      expect(authService.signInWithPassword).not.toHaveBeenCalled();
+
+      await act(async () => {
+        result.current.onVerifyPassword();
+      });
+
+      expect(authService.signInWithPassword).toHaveBeenCalledWith(DEMONSTRATION_EMAIL, 'secret');
+      await waitFor(() => expect(result.current.status).toBe(SignInStatus.VERIFYING));
+    });
+
+    it('checks the password once, however often the button is pressed', async () => {
+      const { authService, result } = await renderViewModel();
+      authService.signInWithPassword.mockReturnValue(
+        new ResultAsync<AuthSession, AuthError>(new Promise(() => undefined)),
+      );
+      await typePassword(result);
+
+      await act(async () => {
+        result.current.onVerifyPassword();
+      });
+      await waitFor(() => expect(result.current.status).toBe(SignInStatus.VERIFYING));
+      await act(async () => {
+        result.current.onVerifyPassword();
+      });
+
+      expect(authService.signInWithPassword).toHaveBeenCalledTimes(1);
+    });
+
+    it('explains a refused password, and forgets it once the password changes', async () => {
+      const { authService, result } = await renderViewModel();
+      authService.signInWithPassword.mockReturnValue(
+        errAsync({ code: AuthErrorCode.INVALID_PASSWORD }),
+      );
+      await typePassword(result);
+      await act(async () => {
+        result.current.onVerifyPassword();
+      });
+      await waitFor(() => expect(result.current.passwordError).toBe(FR.signIn.passwordInvalid));
+      expect(result.current.status).toBe(SignInStatus.EDITING);
+
+      await act(async () => {
+        result.current.onChangePassword('secret2');
+      });
+
+      await waitFor(() => expect(result.current.passwordError).toBeUndefined());
+      expect(result.current.password).toBe('secret2');
+    });
+
+    it('leaves nothing behind for an ordinary address, which still gets its code', async () => {
+      const { authService, result } = await renderViewModel();
+      authService.signInWithPassword.mockReturnValue(
+        errAsync({ code: AuthErrorCode.INVALID_PASSWORD }),
+      );
+      await typePassword(result);
+      await act(async () => {
+        result.current.onVerifyPassword();
+      });
+      await waitFor(() => expect(result.current.passwordError).toBeDefined());
+
+      await act(async () => {
+        result.current.onChangeEmail('lea@example.com');
+      });
+      await waitFor(() => expect(result.current.passwordError).toBeUndefined());
+      expect(result.current.password).toBe('');
+      expect(result.current.isPasswordRequired).toBe(false);
+      await act(async () => {
+        result.current.onSubmit();
+      });
+
+      await waitFor(() => expect(result.current.status).toBe(SignInStatus.SENT));
+      expect(authService.requestSignInLink).toHaveBeenCalledWith('lea@example.com');
+      expect(authService.signInWithPassword).toHaveBeenCalledTimes(1);
+    });
+  });
 });

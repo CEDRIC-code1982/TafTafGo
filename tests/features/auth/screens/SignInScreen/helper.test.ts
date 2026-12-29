@@ -2,6 +2,7 @@ import {
   SIGN_IN_FORM_SCHEMA,
   toCodeErrorMessage,
   toEmailErrorMessage,
+  toPasswordErrorMessage,
   toSendErrorMessage,
 } from '@/features/auth/screens/SignInScreen/helper';
 import { FR } from '@/locales';
@@ -62,5 +63,20 @@ describe('toCodeErrorMessage', () => {
 
   it('says nothing before any attempt', () => {
     expect(toCodeErrorMessage(null)).toBeUndefined();
+  });
+});
+
+describe('toPasswordErrorMessage', () => {
+  it.each([
+    [AuthErrorCode.INVALID_PASSWORD, FR.signIn.passwordInvalid],
+    [AuthErrorCode.TOO_MANY_REQUESTS, FR.signIn.tooManyRequests],
+    [DomainErrorCode.OFFLINE, FR.signIn.offline],
+    [DomainErrorCode.UNEXPECTED, FR.signIn.signInFailed],
+  ])('explains %p', (code, message) => {
+    expect(toPasswordErrorMessage({ code })).toBe(message);
+  });
+
+  it('says nothing before any attempt', () => {
+    expect(toPasswordErrorMessage(null)).toBeUndefined();
   });
 });

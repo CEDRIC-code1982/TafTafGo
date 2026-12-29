@@ -11,8 +11,10 @@ export {
   useRequestSignInLink,
   useSession,
   useSignInWithEmailCode,
+  useSignInWithPassword,
   useSignOut,
   type EmailCodeSignIn,
+  type PasswordSignIn,
 } from './auth';
 export { useToday } from './clock/useToday';
 export {
