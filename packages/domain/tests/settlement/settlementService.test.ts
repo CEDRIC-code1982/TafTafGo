@@ -8,6 +8,7 @@ import {
   type ClosedMonth,
   type MonthTrips,
   type OpenMonth,
+  type PastMonth,
   type SettlementRepository,
   type Transfer,
 } from '../../src/settlement/types';
@@ -42,6 +43,13 @@ const CLOSED_MONTH: ClosedMonth = {
   transfers: [aTransfer('theirs', false), aTransfer('mine', true)],
 };
 
+const PAST_MONTH: PastMonth = {
+  month: CLOSED_MONTH.month,
+  balance: { direction: BalanceDirection.OWES, amountCents: money(800) },
+  tripCount: 3,
+  transfers: CLOSED_MONTH.transfers,
+};
+
 const MONTH_TRIPS: MonthTrips = {
   balance: { direction: BalanceDirection.EVEN, amountCents: money(0) },
   passengerCents: money(0),
@@ -60,6 +68,10 @@ const createFakeRepository = (): jest.Mocked<SettlementRepository> => ({
     ReturnType<SettlementRepository['listClosedMonths']>,
     Parameters<SettlementRepository['listClosedMonths']>
   >(() => okAsync([CLOSED_MONTH])),
+  listPastMonths: jest.fn<
+    ReturnType<SettlementRepository['listPastMonths']>,
+    Parameters<SettlementRepository['listPastMonths']>
+  >(() => okAsync([PAST_MONTH])),
   getMonthTrips: jest.fn<
     ReturnType<SettlementRepository['getMonthTrips']>,
     Parameters<SettlementRepository['getMonthTrips']>
@@ -136,6 +148,30 @@ describe('settlementService', () => {
     const result = await service.listClosedMonths();
 
     expect(result._unsafeUnwrapErr()).toEqual({ code: DomainErrorCode.OFFLINE });
+  });
+
+  it('lists the past months of a group with my transfers first', async () => {
+    const settlementRepository = createFakeRepository();
+    const service = createSettlementService({ settlementRepository });
+
+    const result = await service.listPastMonths(CLOSED_MONTH.groupId);
+
+    expect(settlementRepository.listPastMonths).toHaveBeenCalledWith(CLOSED_MONTH.groupId);
+    expect(result._unsafeUnwrap()).toEqual([
+      { ...PAST_MONTH, transfers: [aTransfer('mine', true), aTransfer('theirs', false)] },
+    ]);
+  });
+
+  it('passes on the error met while reading the past months', async () => {
+    const settlementRepository = createFakeRepository();
+    settlementRepository.listPastMonths.mockReturnValue(
+      errAsync({ code: DomainErrorCode.FORBIDDEN }),
+    );
+    const service = createSettlementService({ settlementRepository });
+
+    const result = await service.listPastMonths(CLOSED_MONTH.groupId);
+
+    expect(result._unsafeUnwrapErr()).toEqual({ code: DomainErrorCode.FORBIDDEN });
   });
 
   it.each(['declarePayment', 'cancelPayment', 'confirmPayment', 'refusePayment'] as const)(

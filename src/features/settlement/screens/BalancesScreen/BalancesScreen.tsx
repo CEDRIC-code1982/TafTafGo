@@ -6,12 +6,12 @@ import { Alert } from 'react-native';
 
 import { BalancesView } from './BalancesView';
 import { useBalancesViewModel } from './hooks/useBalancesViewModel';
-import type { TransferItem } from './types';
 import { FR } from '../../../../locales';
 import type { RootStackParamList, TabParamList } from '../../../../navigation/types';
 import { PaymentAction } from '../../../../state';
 import { NotificationAudience } from '../../../../types/notificationAudience';
 import { useOfferNotifications } from '../../../notification';
+import type { TransferItem } from '../../types';
 
 type BalancesScreenProps = CompositeScreenProps<
   BottomTabScreenProps<TabParamList, 'Balances'>,
@@ -71,9 +71,11 @@ export const BalancesScreen = (props: BalancesScreenProps) => {
       groups={viewModel.groups}
       isRefreshing={viewModel.isRefreshing}
       onAnswer={handleAnswer}
+      onOpenPastMonths={(groupId) => props.navigation.navigate('PastMonths', { groupId })}
       onOpenTrips={(groupId, month) => props.navigation.navigate('MonthTrips', { groupId, month })}
       onRefresh={viewModel.onRefresh}
       onSelectGroup={(groupId) => props.navigation.setParams({ groupId })}
+      pastMonthsGroupId={viewModel.pastMonthsGroupId}
       state={viewModel.state}
     />
   );

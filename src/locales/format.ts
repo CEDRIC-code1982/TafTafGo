@@ -29,6 +29,9 @@ const MONTH_FORMAT = new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone:
 // The year and the month of a local date: « 2026-12 ».
 const MONTH_LENGTH = 7;
 
+// The year of a local date or month: « 2026 ».
+const YEAR_LENGTH = 4;
+
 const TIME_FORMAT = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
 const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
@@ -87,16 +90,30 @@ export const formatDayRange = (from: LocalDate, to: LocalDate): string => {
   return `Du ${start} au ${formatDayAndMonth(to)}`;
 };
 
-/** « décembre »: the name of a month inside a sentence. */
-export const formatMonth = (month: LocalMonth): string =>
-  MONTH_FORMAT.format(new Date(`${month}-01T00:00:00Z`));
+/**
+ * « décembre »: the name of a month inside a sentence. Given today, « novembre 2025 » for a month
+ * of another year: two months of November would look the same without it.
+ */
+export const formatMonth = (month: LocalMonth, today?: LocalDate): string => {
+  const name = MONTH_FORMAT.format(new Date(`${month}-01T00:00:00Z`));
+  const year = month.slice(0, YEAR_LENGTH);
+  if (today === undefined || today.slice(0, YEAR_LENGTH) === year) {
+    return name;
+  }
 
-/** « Décembre »: the name of a month at the start of a line. */
-export const formatMonthLabel = (month: LocalMonth): string => capitalize(formatMonth(month));
+  return `${name} ${year}`;
+};
 
-/** « de novembre », « d’avril »: a month as the complement of a noun, elided before a vowel. */
-export const formatOfMonth = (month: LocalMonth): string => {
-  const name = formatMonth(month);
+/** « Décembre »: the name of a month at the start of a line, with its year as in formatMonth. */
+export const formatMonthLabel = (month: LocalMonth, today?: LocalDate): string =>
+  capitalize(formatMonth(month, today));
+
+/**
+ * « de novembre », « d’avril »: a month as the complement of a noun, elided before a vowel, with
+ * its year as in formatMonth.
+ */
+export const formatOfMonth = (month: LocalMonth, today?: LocalDate): string => {
+  const name = formatMonth(month, today);
 
   return STARTS_WITH_VOWEL.test(name) ? `d’${name}` : `de ${name}`;
 };

@@ -55,6 +55,8 @@ export type RootStackParamList = {
   TypicalWeek: undefined;
   /** My validated trips of a month of a group, shown as a modal over « Soldes ». */
   MonthTrips: { groupId: GroupId; month: LocalMonth };
+  /** Every closed month of a group since the user joined it, shown as a modal over « Soldes ». */
+  PastMonths: { groupId: GroupId };
   /**
    * « Je conduis », shown as a modal over the tabs: a trip to offer, or the one the user already
    * drives on `date`, to change or cancel. Once done it goes back to « Jour J », or to the tab

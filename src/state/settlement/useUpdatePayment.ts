@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
 import type { ResultAsync } from 'neverthrow';
 
-import { CLOSED_MONTHS_QUERY_KEY } from './useClosedMonths';
+import { invalidateClosedMonths } from './invalidateClosedMonths';
 import { toQueryPromise } from '../screenState';
 import { useServices } from '../StateProvider';
 import type { SettlementError, SettlementService, TransferId } from '@taftafgo/domain/types';
@@ -51,6 +51,6 @@ export const useUpdatePayment = (): UseMutationResult<void, SettlementError, Pay
 
   return useMutation<void, SettlementError, PaymentUpdate>({
     mutationFn: (update) => toQueryPromise(runPaymentUpdate(services.settlementService, update)),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: CLOSED_MONTHS_QUERY_KEY }),
+    onSettled: () => invalidateClosedMonths(queryClient),
   });
 };

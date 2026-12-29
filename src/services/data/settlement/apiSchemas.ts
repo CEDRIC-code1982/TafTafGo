@@ -41,6 +41,17 @@ export const closedMonthsSchema = z.array(
 );
 export type ClosedMonthDto = z.infer<typeof closedMonthsSchema>[number];
 
+/** Answer of list_closed_month_history. net_cents is negative when I owed money. */
+export const pastMonthsSchema = z.array(
+  z.object({
+    month: z.string(),
+    net_cents: z.number(),
+    trip_count: z.number(),
+    transfers: z.array(transferSchema),
+  }),
+);
+export type PastMonthDto = z.infer<typeof pastMonthsSchema>[number];
+
 const monthTripSchema = z.object({
   trip_id: z.string(),
   date: z.string(),

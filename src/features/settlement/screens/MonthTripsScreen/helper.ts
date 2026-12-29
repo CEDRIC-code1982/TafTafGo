@@ -10,6 +10,7 @@ import {
 } from '../../../../locales';
 import {
   BalanceDirection,
+  type LocalDate,
   type MonthBalance,
   type MonthTrip,
   type MonthTrips,
@@ -52,12 +53,14 @@ const getSpokenAmount = (balance: MonthBalance): string => {
   }
 };
 
-const toMonthTripItem = (trip: MonthTrip): MonthTripItem => {
+const toMonthTripItem = (trip: MonthTrip, today: LocalDate | undefined): MonthTripItem => {
   const { balance, concernedMonth, date } = trip;
   const title = getTitle(trip);
   const details = getDetails(trip);
   const lateNote =
-    concernedMonth === null ? null : FR.monthTrips.validatedLate(formatOfMonth(concernedMonth));
+    concernedMonth === null
+      ? null
+      : FR.monthTrips.validatedLate(formatOfMonth(concernedMonth, today));
   const spokenParts = [formatDayInSentence(date), title, details, lateNote];
 
   return {
@@ -75,8 +78,14 @@ const toMonthTripItem = (trip: MonthTrip): MonthTripItem => {
   };
 };
 
-/** My trips of a month as their screen shows them. Every amount comes from the server. */
-export const toMonthTripsContent = (monthTrips: MonthTrips): MonthTripsContent => {
+/**
+ * My trips of a month as their screen shows them. Every amount comes from the server. A month of
+ * another year than `today` has its year.
+ */
+export const toMonthTripsContent = (
+  monthTrips: MonthTrips,
+  today: LocalDate | undefined,
+): MonthTripsContent => {
   const { balance, driverCents, driverTripCount, passengerCents, passengerTripCount } = monthTrips;
 
   return {
@@ -87,7 +96,7 @@ export const toMonthTripsContent = (monthTrips: MonthTrips): MonthTripsContent =
       driverAmount: formatSignedMoney(driverCents, BalanceDirection.IS_OWED),
       balanceAmount: formatSignedMoney(balance.amountCents, balance.direction),
     },
-    trips: monthTrips.trips.map(toMonthTripItem),
+    trips: monthTrips.trips.map((trip) => toMonthTripItem(trip, today)),
     hasDriven: driverTripCount > 0,
   };
 };

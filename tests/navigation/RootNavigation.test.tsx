@@ -9,7 +9,7 @@ import {
   createAuthStateWrapper,
 } from '../utils/fakeServices';
 import { aGroupDetails } from '../utils/groupFixtures';
-import { aClosedMonth, anOpenMonth, aTransfer } from '../utils/settlementFixtures';
+import { aClosedMonth, anOpenMonth, aPastMonth, aTransfer } from '../utils/settlementFixtures';
 import { aMoney } from '../utils/tripFixtures';
 import { FR } from '@/locales';
 import { RootNavigation } from '@/navigation';
@@ -374,6 +374,34 @@ describe('RootNavigation', () => {
     await fireEvent.press(screen.getByTestId('month_trips.close_button'));
 
     await waitFor(() => expect(screen.queryByTestId('month_trips.screen')).toBeNull());
+    expect(screen.getByTestId('balances.screen')).toBeTruthy();
+  });
+
+  it('opens the past months, then the trips of one of them, and comes back step by step', async () => {
+    const { groupService, settlementService, wrapper } = createAccountStateWrapper();
+    groupService.listMyGroups.mockReturnValue(okAsync(MY_GROUPS));
+    settlementService.listOpenMonths.mockReturnValue(okAsync([anOpenMonth()]));
+    settlementService.listPastMonths.mockReturnValue(okAsync([aPastMonth()]));
+    await render(<RootNavigation />, { wrapper });
+    await fireEvent.press(await screen.findByTestId('tabs.balances_tab'));
+
+    await fireEvent.press(await screen.findByTestId('balances.past_months_button'));
+    await fireEvent.press(await screen.findByTestId('past_months.month_2026-11_item'));
+    await fireEvent.press(screen.getByTestId('past_months.month_2026-11.trips_button'));
+
+    expect(await screen.findByTestId('month_trips.trip_trip-1')).toBeTruthy();
+    expect(settlementService.getMonthTrips).toHaveBeenCalledWith(
+      anOpenMonth().groupId,
+      aPastMonth().month,
+    );
+
+    await fireEvent.press(screen.getByTestId('month_trips.close_button'));
+    await waitFor(() => expect(screen.queryByTestId('month_trips.screen')).toBeNull());
+    // The month is still unfolded: the user goes on where they were.
+    expect(screen.getByTestId('past_months.month_2026-11.details')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('past_months.close_button'));
+    await waitFor(() => expect(screen.queryByTestId('past_months.screen')).toBeNull());
     expect(screen.getByTestId('balances.screen')).toBeTruthy();
   });
 

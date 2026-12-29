@@ -74,6 +74,17 @@ export interface ClosedMonth {
   transfers: Transfer[];
 }
 
+/** A closed month of a group in its history: what it was for me, and the transfers of the group. */
+export interface PastMonth {
+  month: LocalMonth;
+  /** Mine, as booked at the closing. */
+  balance: MonthBalance;
+  /** My validated trips of the month. */
+  tripCount: number;
+  /** Empty when nobody owed anything. */
+  transfers: Transfer[];
+}
+
 /** A validated trip I took part in, and what it changes in my balance. */
 export interface MonthTrip {
   tripId: TripId;
@@ -120,6 +131,7 @@ export interface SettlementError {
 export interface SettlementRepository {
   listOpenMonths: () => ResultAsync<OpenMonth[], SettlementError>;
   listClosedMonths: () => ResultAsync<ClosedMonth[], SettlementError>;
+  listPastMonths: (groupId: GroupId) => ResultAsync<PastMonth[], SettlementError>;
   getMonthTrips: (groupId: GroupId, month: LocalMonth) => ResultAsync<MonthTrips, SettlementError>;
   declarePayment: (transferId: TransferId) => ResultAsync<void, SettlementError>;
   cancelPayment: (transferId: TransferId) => ResultAsync<void, SettlementError>;
@@ -139,6 +151,11 @@ export interface SettlementService {
    * In each month, my transfers come first.
    */
   listClosedMonths: () => ResultAsync<ClosedMonth[], SettlementError>;
+  /**
+   * Every closed month of a group since I first joined it, newest first, settled or not.
+   * In each month, my transfers come first.
+   */
+  listPastMonths: (groupId: GroupId) => ResultAsync<PastMonth[], SettlementError>;
   /** My own validated trips of a month, open or closed, with the amounts the server booked. */
   getMonthTrips: (groupId: GroupId, month: LocalMonth) => ResultAsync<MonthTrips, SettlementError>;
   /** As the debtor: I paid. */

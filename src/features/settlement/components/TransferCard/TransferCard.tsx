@@ -2,8 +2,8 @@ import { Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { getStyles } from './styles';
-import { Button } from '../../../../../../components/Button';
-import { useTheme } from '../../../../../../core/theme';
+import { Button } from '../../../../components/Button';
+import { useTheme } from '../../../../core/theme';
 import { TransferTone, type TransferActionItem, type TransferItem } from '../../types';
 
 const CHECK_SIZE = 16;
@@ -13,7 +13,8 @@ interface TransferCardProps {
   transfer: TransferItem;
   /** Scope of the screen: the card is `<scope>.transfer_<id>`. */
   scope: string;
-  onAnswer: (action: TransferActionItem['action']) => void;
+  /** Left out where transfers are only read: they come without any action. */
+  onAnswer?: (action: TransferActionItem['action']) => void;
 }
 
 /** Who pays whom, how far the payment is, and what the user can answer about it. */
@@ -85,7 +86,7 @@ export const TransferCard = (props: TransferCardProps) => {
           isLoading={item.isLoading}
           key={item.action}
           label={item.label}
-          onPress={() => props.onAnswer(item.action)}
+          onPress={() => props.onAnswer?.(item.action)}
           testID={`${testID}.${item.action}_button`}
           variant={item.variant}
         />
