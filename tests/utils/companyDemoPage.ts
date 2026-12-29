@@ -17,7 +17,7 @@ export interface DemoPage {
   document: FakeDocument;
   /** Questions asked through window.confirm(). */
   confirmQuestions: string[];
-  /** Lets time pass, for the pause that follows an answer. */
+  /** Lets time pass and runs the timers that are due. A click or a filled field runs them too. */
   waitMs: (duration: number) => void;
   find: (selector: string) => FakeElement;
   findAll: (selector: string) => FakeElement[];
@@ -82,6 +82,17 @@ export const openDemoPage = ({
   const confirmQuestions: string[] = [];
   const navigationListeners: (() => void)[] = [];
   let now = 0;
+  let timerCount = 0;
+  const timers = new Map<number, { time: number; callback: () => void }>();
+  /** Those that a timer starts and that are due already run in the same call. */
+  const runDueTimers = (): void => {
+    for (const [id, { time, callback }] of timers) {
+      if (time <= now) {
+        timers.delete(id);
+        callback();
+      }
+    }
+  };
   if (hasDialog) {
     addDialogMethods(document.getFirst('dialog'));
   }
@@ -89,6 +100,15 @@ export const openDemoPage = ({
   const window = {
     location: { hash: '' },
     performance: { now: () => now },
+    setTimeout: (callback: () => void, delay: number) => {
+      timerCount += 1;
+      timers.set(timerCount, { time: now + delay, callback });
+
+      return timerCount;
+    },
+    clearTimeout: (id: number) => {
+      timers.delete(id);
+    },
     FileReader: imageApis.FileReader,
     Image: imageApis.Image,
     get sessionStorage() {
@@ -128,15 +148,20 @@ export const openDemoPage = ({
     confirmQuestions,
     waitMs: (duration) => {
       now += duration;
+      runDueTimers();
     },
     find: (selector) => document.getFirst(selector),
     findAll: (selector) => document.querySelectorAll(selector),
     getText: (selector) => document.getFirst(selector).textContent,
-    click: (selector) => document.getFirst(selector).click(),
+    click: (selector) => {
+      document.getFirst(selector).click();
+      runDueTimers();
+    },
     fill: (selector, value, eventName) => {
       const field = document.getFirst(selector);
       field.value = value;
       field.dispatch(eventName);
+      runDueTimers();
     },
     goTo: (hash) => {
       window.location.hash = hash;

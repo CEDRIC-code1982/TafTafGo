@@ -1,6 +1,6 @@
 import { runDemoScripts, type DemoState, type MonthFacts } from '../../utils/companyDemo';
 
-const { data, logic } = runDemoScripts(['data.js', 'logic.js']);
+const { data, logic } = runDemoScripts(['data.js', 'colours.js', 'logic.js']);
 
 const publish = (facts: Partial<MonthFacts>) =>
   logic.toPublishedMonth({
@@ -242,12 +242,44 @@ describe('company logo', () => {
   });
 });
 
+describe('colours of the charter', () => {
+  const initialState = logic.createInitialState();
+  const forestState = logic.selectAccent(initialState, 'FOREST');
+
+  it('start from the selected accent, without a secondary one', () => {
+    const state = logic.selectAccent(forestState, 'CUSTOM');
+
+    expect(state.accent).toBe('CUSTOM');
+    expect(state.brand).toEqual({ main: '#1e6b52', secondary: null });
+  });
+
+  it('wait under another accent until they are chosen again', () => {
+    const state = logic.setBrandColour(
+      logic.selectAccent(initialState, 'CUSTOM'),
+      'main',
+      '#e4002b',
+    );
+    const returnedState = logic.selectAccent(logic.selectAccent(state, 'OCEAN'), 'CUSTOM');
+
+    expect(returnedState).toEqual(state);
+  });
+
+  it('refuse what is not a colour, and a missing main colour', () => {
+    const state = logic.selectAccent(initialState, 'CUSTOM');
+
+    expect(logic.setBrandColour(state, 'main', null)).toBe(state);
+    expect(logic.setBrandColour(state, 'main', '#E4002B')).toBe(state);
+    expect(logic.setBrandColour(state, 'secondary', 'red')).toBe(state);
+  });
+});
+
 describe('stored state', () => {
   const initialState = logic.createInitialState();
   const usedState: DemoState = {
-    version: 1,
+    version: 2,
     month: '2026-08',
-    accent: 'OCEAN',
+    accent: 'CUSTOM',
+    brand: { main: '#e4002b', secondary: '#ffe600' },
     codeNumber: 3,
     acceptedIds: ['request-1'],
     refusedIds: ['request-2'],
@@ -258,15 +290,39 @@ describe('stored state', () => {
     expect(logic.parseStoredState(JSON.stringify(usedState))).toEqual(usedState);
   });
 
+  it.each([
+    { brand: { main: '#e4002b', secondary: null } },
+    { accent: 'OCEAN' },
+    { accent: 'OCEAN', brand: null },
+  ])('is read back with %j', (change) => {
+    const state = { ...usedState, ...change };
+
+    expect(logic.parseStoredState(JSON.stringify(state))).toEqual(state);
+  });
+
   it.each([null, '', '{', 'null', '[]', '12', '"text"', '{}'])('ignores %j', (text) => {
     expect(logic.parseStoredState(text)).toEqual(initialState);
   });
 
   it.each([
-    { version: 2 },
+    { version: 1 },
     { month: '2026-12' },
     { month: null },
     { accent: 'PINK' },
+    { brand: null },
+    { brand: undefined },
+    { brand: [] },
+    { brand: '#e4002b' },
+    { brand: { main: '#e4002b' } },
+    { brand: { main: null, secondary: '#e4002b' } },
+    { brand: { main: '#E4002B', secondary: null } },
+    { brand: { main: '#fa0', secondary: null } },
+    { brand: { main: '#e4002b;color:red', secondary: null } },
+    { brand: { main: '#e4002b\n', secondary: null } },
+    { brand: { main: ['#e4002b'], secondary: null } },
+    { brand: { main: '#e4002b', secondary: 'red' } },
+    { accent: 'OCEAN', brand: { main: 'red', secondary: null } },
+    { accent: 'OCEAN', brand: undefined },
     { codeNumber: -1 },
     { codeNumber: 1.5 },
     { codeNumber: 1000 },

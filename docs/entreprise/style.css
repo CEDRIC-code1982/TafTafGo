@@ -28,6 +28,8 @@
   --primary-soft: #ecebff;
   --on-primary-soft: #3b37d6;
   --paper-accent: #3b37d6;
+  /* Follows the accent of <html>. Only a decoration may use it: it can be too pale to be read. */
+  --paper-band: var(--paper-accent);
 }
 
 [data-accent='FOREST'] {
@@ -52,6 +54,16 @@
   --primary-soft: #fbe9ee;
   --on-primary-soft: #9b2c4a;
   --paper-accent: #9b2c4a;
+}
+
+/* The colours of the charter: colours.js computes the --brand-* values, app.js puts them on <html>. */
+[data-accent='CUSTOM'] {
+  --primary: var(--brand-light-primary);
+  --on-primary: #ffffff;
+  --primary-soft: var(--brand-light-primary-soft);
+  --on-primary-soft: var(--brand-light-on-primary-soft);
+  --paper-accent: var(--brand-paper-accent);
+  --paper-band: var(--brand-paper-band);
 }
 
 @media screen and (prefers-color-scheme: dark) {
@@ -94,6 +106,13 @@
     --on-primary: #0f0f24;
     --primary-soft: #47202d;
     --on-primary-soft: #fbc0cf;
+  }
+
+  [data-accent='CUSTOM'] {
+    --primary: var(--brand-dark-primary);
+    --on-primary: #0f0f24;
+    --primary-soft: var(--brand-dark-primary-soft);
+    --on-primary-soft: var(--brand-dark-on-primary-soft);
   }
 }
 
@@ -707,7 +726,7 @@ tbody th {
   gap: 2.5cqi;
   min-height: 141cqi;
   padding: 5cqi;
-  border-top: 3cqi solid var(--paper-accent);
+  border-top: 3cqi solid var(--paper-band);
   font-size: max(0.75rem, 2.8cqi);
   line-height: 1.4;
 }
@@ -819,8 +838,77 @@ fieldset {
 .swatch {
   width: 1.75rem;
   height: 1.75rem;
+  flex-shrink: 0;
   border-radius: 50%;
   background: var(--primary);
+}
+
+.brand-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+}
+
+.brand-colour {
+  gap: 0.75rem;
+}
+
+.brand-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* With the picker, 8rem still fits the narrowest card (15rem inside). */
+.brand-fields .field-group:last-child {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.field-picker {
+  width: 4.5rem;
+  height: 2.75rem;
+  padding: 0.25rem;
+  cursor: pointer;
+}
+
+.brand-colour .button {
+  align-self: flex-start;
+}
+
+.adjustments {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.adjustments:empty {
+  display: none;
+}
+
+.adjustment-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.shades {
+  list-style: none;
+}
+
+.shade {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  font-size: 0.875rem;
+}
+
+/* Outlined: it shows the exact colour, which can be that of the card. */
+.shade .swatch {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid var(--border-control);
 }
 
 /* Outlined, unlike the others: a logo that is too pale for the white shows as an empty frame. */

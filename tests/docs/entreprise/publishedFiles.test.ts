@@ -26,6 +26,7 @@ describe('files of the company space demo', () => {
   it('holds only the expected files', () => {
     expect([...FILES].sort()).toEqual([
       'app.js',
+      'colours.js',
       'data.js',
       'icon.svg',
       'index.html',
@@ -47,6 +48,7 @@ describe('files of the company space demo', () => {
 
     expect(tags).toEqual([
       'src="data.js" defer',
+      'src="colours.js" defer',
       'src="logic.js" defer',
       'src="views.js" defer',
       'src="app.js" defer',

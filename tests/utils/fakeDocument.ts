@@ -44,7 +44,13 @@ export class FakeElement {
   /** Set by the page on its dialog, unless it plays an older browser. */
   showModal: (() => void) | undefined;
   close: ((returnValue?: string) => void) | undefined;
-  readonly style = { setProperty: () => undefined };
+  /** What the scripts wrote in the style attribute, by property name. */
+  readonly styleValues = new Map<string, string>();
+  readonly style = {
+    setProperty: (name: string, value: string) => {
+      this.styleValues.set(name, value);
+    },
+  };
   private readonly attributes = new Map<string, string>();
   private readonly listeners: { type: string; listener: Listener }[] = [];
   private typedValue: string | null = null;

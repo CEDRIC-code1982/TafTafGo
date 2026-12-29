@@ -88,13 +88,19 @@
     { id: 'request-3', name: 'Solène Quatreventaux', requestedOn: '2026-12-11' },
   ];
 
-  /** The closed list of accents. Their colours are in style.css, for both themes. */
+  /**
+   * The ready-made accents. Their colours are in style.css, for both themes. `lightPrimary` repeats
+   * one of them (compared by a test): the colours of the charter start from it.
+   */
   const accents = [
-    { id: 'INDIGO', name: 'Indigo' },
-    { id: 'FOREST', name: 'Vert sapin' },
-    { id: 'OCEAN', name: 'Bleu océan' },
-    { id: 'BURGUNDY', name: 'Bordeaux' },
+    { id: 'INDIGO', name: 'Indigo', lightPrimary: '#3b37d6' },
+    { id: 'FOREST', name: 'Vert sapin', lightPrimary: '#1e6b52' },
+    { id: 'OCEAN', name: 'Bleu océan', lightPrimary: '#1f5fa8' },
+    { id: 'BURGUNDY', name: 'Bordeaux', lightPrimary: '#9b2c4a' },
   ];
+
+  /** The accent whose colours the company enters. They are in the state, and applied by app.js. */
+  const brandAccent = { id: 'CUSTOM', name: 'Couleurs de votre charte' };
 
   demo.data = {
     companyName: 'Société Exemple',
@@ -105,6 +111,7 @@
     domains: ['societe-exemple.example', 'exemple-energie.example'],
     Admission,
     accents,
+    brandAccent,
     closedMonths,
     members,
     requests,

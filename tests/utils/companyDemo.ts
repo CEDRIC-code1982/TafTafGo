@@ -35,10 +35,17 @@ export interface DemoRequest {
   requestedOn: string;
 }
 
+/** Colours of the graphic charter, as #rrggbb in lower case. */
+export interface BrandColours {
+  main: string;
+  secondary: string | null;
+}
+
 export interface DemoState {
   version: number;
   month: string;
   accent: string;
+  brand: BrandColours | null;
   codeNumber: number;
   acceptedIds: string[];
   refusedIds: string[];
@@ -50,7 +57,8 @@ export interface DemoData {
   today: string;
   invitationBaseUrl: string;
   domains: string[];
-  accents: { id: string; name: string }[];
+  accents: { id: string; name: string; lightPrimary: string }[];
+  brandAccent: { id: string; name: string };
   closedMonths: MonthFacts[];
   members: DemoMember[];
   requests: DemoRequest[];
@@ -59,6 +67,34 @@ export interface DemoData {
 export interface ImageDimensions {
   width: number;
   height: number;
+}
+
+export interface ThemeShades {
+  primary: string;
+  primarySoft: string;
+  onPrimarySoft: string;
+}
+
+export interface BrandShades {
+  light: ThemeShades;
+  dark: ThemeShades;
+  paper: { accent: string; band: string };
+}
+
+export interface ColourAdjustment {
+  role: 'main' | 'secondary';
+  place: 'light' | 'lightSoftText' | 'dark' | 'darkSoftText' | 'paper';
+  entered: string;
+  applied: string;
+}
+
+export interface DemoColours {
+  buildShades: (brand: BrandColours) => BrandShades;
+  formatCode: (colour: string) => string;
+  isColour: (value: unknown) => boolean;
+  listAdjustments: (brand: BrandColours) => ColourAdjustment[];
+  listVariables: (brand: BrandColours) => [string, string][];
+  parseCode: (text: string) => string | null;
 }
 
 export interface DemoLogic {
@@ -73,6 +109,7 @@ export interface DemoLogic {
   formatDate: (isoDate: string) => string;
   formatFigure: (value: number | null) => string;
   formatMonth: (isoMonth: string) => string;
+  getBrand: (state: DemoState) => BrandColours;
   getCompanyCode: (state: DemoState) => string;
   getInvitationLink: (state: DemoState) => string;
   listMembers: (state: DemoState) => DemoMember[];
@@ -83,10 +120,13 @@ export interface DemoLogic {
   refuseRequest: (state: DemoState, id: string) => DemoState;
   removeMember: (state: DemoState, id: string) => DemoState;
   renewCode: (state: DemoState) => DemoState;
+  selectAccent: (state: DemoState, accent: string) => DemoState;
+  setBrandColour: (state: DemoState, role: string, colour: string | null) => DemoState;
   toPublishedMonth: (facts: MonthFacts) => PublishedMonth;
 }
 
 export interface CompanyDemo {
+  colours: DemoColours;
   data: DemoData;
   logic: DemoLogic;
 }

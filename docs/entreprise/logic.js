@@ -1,12 +1,13 @@
 /**
  * Rules of the company space demo: pure functions over data.js, without DOM, storage or clock.
+ * Those on colours are in colours.js.
  */
 (() => {
   'use strict';
 
   const demo = (globalThis.CompanyDemo ??= {});
 
-  const STATE_VERSION = 1;
+  const STATE_VERSION = 2;
   const ROUNDING_STEP = 5;
   /** Below this number of registered people, the stricter threshold applies. */
   const SMALL_COMPANY_LIMIT = 50;
@@ -111,6 +112,8 @@
     version: STATE_VERSION,
     month: demo.data.closedMonths[demo.data.closedMonths.length - 1].month,
     accent: demo.data.accents[0].id,
+    /** Colours of the charter, { main, secondary }, once that option has been chosen. */
+    brand: null,
     codeNumber: 0,
     acceptedIds: [],
     refusedIds: [],
@@ -171,8 +174,33 @@
   const selectMonth = (state, month) =>
     demo.data.closedMonths.some((m) => m.month === month) ? { ...state, month } : state;
 
-  const selectAccent = (state, accent) =>
-    demo.data.accents.some((a) => a.id === accent) ? { ...state, accent } : state;
+  /** Until the company enters its own colours, they start from the selected accent. */
+  const getBrand = (state) =>
+    state.brand ?? {
+      main: demo.data.accents.find(({ id }) => id === state.accent).lightPrimary,
+      secondary: null,
+    };
+
+  /** Under another accent, the colours of the charter are kept for when the company comes back. */
+  const selectAccent = (state, accent) => {
+    if (accent === demo.data.brandAccent.id) {
+      return { ...state, accent, brand: getBrand(state) };
+    }
+
+    return demo.data.accents.some(({ id }) => id === accent) ? { ...state, accent } : state;
+  };
+
+  const isBrand = (value) =>
+    isRecord(value) &&
+    demo.colours.isColour(value.main) &&
+    (value.secondary === null || demo.colours.isColour(value.secondary));
+
+  /** `role` is 'main' or 'secondary'. Only the secondary colour can be `null`. */
+  const setBrandColour = (state, role, colour) => {
+    const brand = { ...state.brand, [role]: colour };
+
+    return isBrand(brand) ? { ...state, brand } : state;
+  };
 
   const renewCode = (state) => ({ ...state, codeNumber: (state.codeNumber + 1) % CODE_COUNT });
 
@@ -197,6 +225,12 @@
     value.every((id) => knownIds.includes(id)) &&
     new Set(value).size === value.length;
 
+  /** The accent of the charter goes with its colours, which can also wait under another accent. */
+  const isValidAppearance = ({ accent, brand }) =>
+    accent === demo.data.brandAccent.id
+      ? isBrand(brand)
+      : demo.data.accents.some(({ id }) => id === accent) && (brand === null || isBrand(brand));
+
   const isValidState = (value) => {
     if (!isRecord(value) || value.version !== STATE_VERSION) {
       return false;
@@ -213,7 +247,7 @@
       isIdList(value.removedIds, memberIds) &&
       !value.acceptedIds.some((id) => value.refusedIds.includes(id)) &&
       demo.data.closedMonths.some(({ month }) => month === value.month) &&
-      demo.data.accents.some(({ id }) => id === value.accent) &&
+      isValidAppearance(value) &&
       Number.isInteger(value.codeNumber) &&
       value.codeNumber >= 0 &&
       value.codeNumber < CODE_COUNT
@@ -285,6 +319,7 @@
     formatFigure,
     formatMonth,
     formatShortMonth,
+    getBrand,
     getCompanyCode,
     getInvitationLink,
     listMembers,
@@ -297,6 +332,7 @@
     renewCode,
     selectAccent,
     selectMonth,
+    setBrandColour,
     toPublishedMonth,
   };
 })();

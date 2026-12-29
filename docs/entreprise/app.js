@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const { data, logic, views } = globalThis.CompanyDemo;
+  const { colours, data, logic, views } = globalThis.CompanyDemo;
 
   const STORAGE_KEY = 'taftafgo.company-demo';
   const LOGO_STORAGE_KEY = 'taftafgo.company-demo.logo';
@@ -56,7 +56,15 @@
   let pendingConfirmation = null;
   let lastAnswerTime = -Infinity;
 
+  /** Only the accent and the swatch of the charter read these values: they can stay under another. */
+  const applyBrand = (brand) => {
+    for (const [name, value] of colours.listVariables(brand)) {
+      document.documentElement.style.setProperty(name, value);
+    }
+  };
+
   const applyAccent = () => {
+    applyBrand(logic.getBrand(state));
     document.documentElement.setAttribute('data-accent', state.accent);
   };
 
@@ -284,10 +292,210 @@
 
   // Settings
 
+  const INVALID_CODE_MESSAGE =
+    'Ce code n’est pas un code hexadécimal. Saisissez un # suivi de 6 chiffres ou lettres de A à F, par exemple #E4002B. La couleur n’a pas changé.';
+  /** Safari sends `change` at each movement in the picker: only a colour that stays is stored. */
+  const PICK_PAUSE_MS = 500;
+
+  /** Message under each code, drawn by refreshBrandPanel. */
+  const codeErrors = { main: '', secondary: '' };
+  /** The colour a picker has just given, { role, colour, timer }, until it is stored. */
+  let pendingPick = null;
+  let isPressing = false;
+  let isRefreshWaiting = false;
+
+  /** An empty message clears the error of that field. */
+  const showFieldError = (input, errorId, message) => {
+    document.getElementById(errorId).textContent = message;
+    if (message) {
+      input.setAttribute('aria-invalid', 'true');
+    } else {
+      input.removeAttribute('aria-invalid');
+    }
+  };
+
+  /** A picker cannot be empty: without a secondary colour, it shows the one of the poster's band. */
+  const refreshPickers = () => {
+    const { main: mainColour, secondary } = logic.getBrand(state);
+    document.getElementById('brand-main-picker').value = mainColour;
+    document.getElementById('brand-secondary-picker').value = secondary ?? mainColour;
+  };
+
+  /** Writing in a field moves its caret: one that already holds the right text is left alone. */
+  const showCode = (role, colour) => {
+    const input = document.getElementById(`brand-${role}-code`);
+    const text = colour === null ? '' : colours.formatCode(colour);
+    if (input.value !== text) {
+      input.value = text;
+    }
+    codeErrors[role] = '';
+  };
+
+  /** Everything around the fields that takes room, or gives it back. */
+  const refreshBrandPanel = () => {
+    const panel = document.getElementById('brand-panel');
+    // The screen may have changed since the refresh was asked.
+    if (!panel) {
+      return;
+    }
+
+    const brand = logic.getBrand(state);
+    panel.hidden = state.accent !== data.brandAccent.id;
+    for (const [role, message] of Object.entries(codeErrors)) {
+      showFieldError(document.getElementById(`brand-${role}-code`), `brand-${role}-error`, message);
+    }
+    const removeButton = document.getElementById('remove-secondary');
+    // Reached with the Tab key from the code that was just emptied: hidden, it would lose the focus.
+    if (brand.secondary === null && document.activeElement === removeButton) {
+      focusById('brand-secondary-code');
+    }
+    removeButton.hidden = brand.secondary === null;
+    document.getElementById('brand-adjustments').replaceChildren(...views.buildAdjustments(brand));
+  };
+
+  /**
+   * A code is judged when its field is left, so in the middle of a press or of a Tab. Moving the
+   * page at once would take the pressed control from under the pointer, and its click with it.
+   */
+  const refreshAfterPress = () => {
+    window.setTimeout(() => {
+      if (isPressing) {
+        isRefreshWaiting = true;
+      } else {
+        refreshBrandPanel();
+      }
+    }, 0);
+  };
+
+  const handlePressStart = () => {
+    isPressing = true;
+  };
+
+  const handlePressEnd = () => {
+    isPressing = false;
+    if (isRefreshWaiting) {
+      isRefreshWaiting = false;
+      refreshAfterPress();
+    }
+  };
+
+  const refreshBrand = () => {
+    const { main: mainColour, secondary } = logic.getBrand(state);
+    showCode('main', mainColour);
+    showCode('secondary', secondary);
+    refreshPickers();
+    refreshBrandPanel();
+  };
+
+  const storeBrandColour = (role, colour) => {
+    updateState(logic.setBrandColour(state, role, colour));
+    applyAccent();
+    refreshPickers();
+    refreshAfterPress();
+  };
+
+  const applyEnteredColour = (role, colour) => {
+    storeBrandColour(role, colour);
+    const isAdjusted = colours
+      .listAdjustments(logic.getBrand(state))
+      .some((adjustment) => adjustment.role === role);
+    const suffix = isAdjusted
+      ? ' Une teinte plus claire ou plus foncée la remplace là où c’est nécessaire pour que tout reste lisible.'
+      : '';
+    announce(
+      `${views.BRAND_TITLES[role]} appliquée\u00a0: ${colours.formatCode(colour)}.${suffix}`,
+    );
+  };
+
+  const cancelPick = () => {
+    window.clearTimeout(pendingPick?.timer);
+    pendingPick = null;
+  };
+
+  /** Also called before any other action, which would otherwise start from the former colour. */
+  const applyPick = () => {
+    const pick = pendingPick;
+    cancelPick();
+    if (pick) {
+      applyEnteredColour(pick.role, pick.colour);
+    }
+  };
+
   const handleAccentChange = (accent) => {
+    applyPick();
     updateState(logic.selectAccent(state, accent));
     applyAccent();
-    announce(`Couleur appliquée\u00a0: ${data.accents.find(({ id }) => id === accent).name}.`);
+    refreshBrand();
+    announce(
+      accent === data.brandAccent.id
+        ? 'Couleurs de votre charte appliquées. Les champs pour les saisir suivent cette liste.'
+        : `Couleur appliquée\u00a0: ${data.accents.find(({ id }) => id === accent).name}.`,
+    );
+  };
+
+  /** The panel of a picker can outlive its field: the screen or the accent may have changed. */
+  const canPick = () =>
+    state.accent === data.brandAccent.id && document.getElementById('brand-panel') !== null;
+
+  /**
+   * Neither stored nor announced. The colour the picker had when it was opened is no choice: it is
+   * what remains after a cancel, and without a secondary colour it is only the main one.
+   */
+  const handleBrandPreview = (role, colour) => {
+    if (!canPick()) {
+      return;
+    }
+
+    if (pendingPick?.role === role) {
+      cancelPick();
+    } else {
+      applyPick();
+    }
+    const brand = logic.getBrand(state);
+    const isChosen = colour !== (brand[role] ?? brand.main);
+    applyBrand(isChosen ? { ...brand, [role]: colour } : brand);
+    showCode(role, isChosen ? colour : brand[role]);
+    refreshAfterPress();
+  };
+
+  const handleBrandPick = (role, colour) => {
+    handleBrandPreview(role, colour);
+    const brand = logic.getBrand(state);
+    if (canPick() && colour !== (brand[role] ?? brand.main)) {
+      pendingPick = { role, colour, timer: window.setTimeout(applyPick, PICK_PAUSE_MS) };
+    }
+  };
+
+  const handleSecondaryRemove = () => {
+    applyPick();
+    showCode('secondary', null);
+    storeBrandColour('secondary', null);
+    focusById('brand-secondary-code');
+    announce('Couleur secondaire retirée.');
+  };
+
+  const handleBrandCode = (role, text) => {
+    applyPick();
+    if (role === 'secondary' && text.trim() === '') {
+      const isRemoval = logic.getBrand(state).secondary !== null;
+      showCode('secondary', null);
+      storeBrandColour('secondary', null);
+      if (isRemoval) {
+        announce('Couleur secondaire retirée.');
+      }
+
+      return;
+    }
+
+    const colour = colours.parseCode(text);
+    if (colour === null) {
+      codeErrors[role] = INVALID_CODE_MESSAGE;
+      refreshAfterPress();
+      announce(INVALID_CODE_MESSAGE);
+    } else {
+      showCode(role, colour);
+      applyEnteredColour(role, colour);
+    }
   };
 
   /** Fills every place of the logo on the current screen, and in the header. */
@@ -321,15 +529,8 @@
   /** An empty message clears the error. The screen may have changed during the read. */
   const showLogoError = (message) => {
     const input = document.getElementById('logo-file');
-    if (!input) {
-      return;
-    }
-
-    document.getElementById('logo-error').textContent = message;
-    if (message) {
-      input.setAttribute('aria-invalid', 'true');
-    } else {
-      input.removeAttribute('aria-invalid');
+    if (input) {
+      showFieldError(input, 'logo-error', message);
     }
   };
 
@@ -425,9 +626,16 @@
       ...views.buildSettings({
         selectedAccent: state.accent,
         onAccentChange: handleAccentChange,
+        brandCallbacks: {
+          onPreview: handleBrandPreview,
+          onPick: handleBrandPick,
+          onCode: handleBrandCode,
+          onSecondaryRemove: handleSecondaryRemove,
+        },
         onLogoChoice: handleLogoChoice,
       }),
     );
+    refreshBrand();
     refreshLogo();
   };
 
@@ -449,6 +657,8 @@
   const renderScreen = () => {
     const name = getCurrentScreen();
     const { title, render } = SCREENS[name];
+    // Also ends the preview of a picker that was still open when the screen changed.
+    applyAccent();
     render();
     document.title = `${title} · Espace entreprise (démonstration)`;
     // The print rules read this attribute: only the invitation screen prints the poster alone.
@@ -463,6 +673,7 @@
   };
 
   const handleNavigation = () => {
+    applyPick();
     status.textContent = '';
     if (dialog.open) {
       // The browser's Back button works under an open dialog: its question no longer applies.
@@ -474,9 +685,9 @@
   };
 
   const handleReset = () => {
+    cancelPick();
     updateState(logic.createInitialState());
     updateLogo(null);
-    applyAccent();
     renderScreen();
     announce('La démonstration est revenue à son point de départ.');
   };
@@ -497,9 +708,13 @@
   dialog.addEventListener('close', handleDialogClose);
   resetButton.addEventListener('click', handleReset);
   window.addEventListener('hashchange', handleNavigation);
+  document.documentElement.addEventListener('pointerdown', handlePressStart);
+  // A context menu can swallow the release: the next key press then ends the wait.
+  for (const eventName of ['pointerup', 'pointercancel', 'keydown']) {
+    document.documentElement.addEventListener(eventName, handlePressEnd);
+  }
 
   resetButton.hidden = false;
-  applyAccent();
   refreshLogo();
   renderScreen();
 })();

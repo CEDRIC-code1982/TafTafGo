@@ -6,7 +6,7 @@
   'use strict';
 
   const demo = (globalThis.CompanyDemo ??= {});
-  const { data, logic } = demo;
+  const { colours, data, logic } = demo;
 
   const build = (tag, attributes = {}, children = []) => {
     const node = document.createElement(tag);
@@ -458,6 +458,131 @@
     ]);
   };
 
+  const BRAND_TITLES = { main: 'Couleur principale', secondary: 'Couleur secondaire' };
+  const BRAND_CONTEXTS = {
+    main: 'de la couleur principale',
+    secondary: 'de la couleur secondaire',
+  };
+  const PLACE_LABELS = {
+    main: {
+      light: 'En clair',
+      lightSoftText: 'Texte sur fond doux en clair',
+      dark: 'En sombre',
+      darkSoftText: 'Texte sur fond doux en sombre',
+      paper: 'Sur l’affiche',
+    },
+    secondary: { light: 'Fonds doux en clair', dark: 'Fonds doux en sombre' },
+  };
+
+  const buildBrandLabel = (id, label, role) =>
+    build('label', { for: id }, [
+      label,
+      build('span', { class: 'visually-hidden' }, [` ${BRAND_CONTEXTS[role]}`]),
+    ]);
+
+  /**
+   * The browser sends `change` when the person leaves the code or presses Enter: nothing is judged
+   * before. `input` on the picker is only a preview. Its `change` says less than its name: some
+   * browsers send it at each movement, or when the picker is closed without a choice.
+   */
+  const buildBrandFields = (role, { onPreview, onPick, onCode }) => {
+    const pickerId = `brand-${role}-picker`;
+    const codeId = `brand-${role}-code`;
+    const picker = build('input', { id: pickerId, class: 'field field-picker', type: 'color' });
+    picker.addEventListener('input', () => onPreview(role, picker.value));
+    picker.addEventListener('change', () => onPick(role, picker.value));
+    const code = build('input', {
+      id: codeId,
+      class: 'field',
+      type: 'text',
+      autocomplete: 'off',
+      autocapitalize: 'none',
+      spellcheck: 'false',
+      'aria-describedby': `brand-${role}-use brand-help brand-${role}-error`,
+    });
+    code.addEventListener('change', () => onCode(role, code.value));
+
+    return [
+      build('div', { class: 'brand-fields' }, [
+        build('div', { class: 'field-group' }, [
+          buildBrandLabel(pickerId, 'Nuancier', role),
+          picker,
+        ]),
+        build('div', { class: 'field-group' }, [
+          buildBrandLabel(codeId, 'Code hexadécimal', role),
+          code,
+        ]),
+      ]),
+      build('p', { class: 'field-error', id: `brand-${role}-error` }),
+    ];
+  };
+
+  /** Built once with the screen, then updated in place by app.js, and hidden under another accent. */
+  const buildBrandPanel = ({ onSecondaryRemove, ...callbacks }) =>
+    build('div', { class: 'brand-panel', id: 'brand-panel' }, [
+      build('fieldset', { class: 'brand-colour' }, [
+        build('legend', {}, [BRAND_TITLES.main]),
+        build('p', { class: 'caption', id: 'brand-main-use' }, [
+          'Pour les boutons, les liens, le graphique et l’affiche.',
+        ]),
+        ...buildBrandFields('main', callbacks),
+      ]),
+      build('fieldset', { class: 'brand-colour' }, [
+        build('legend', {}, [`${BRAND_TITLES.secondary} (facultative)`]),
+        build('p', { class: 'caption', id: 'brand-secondary-use' }, [
+          'Pour les fonds doux et le bandeau de l’affiche. Sans elle, tout vient de la couleur principale.',
+        ]),
+        ...buildBrandFields('secondary', callbacks),
+        buildButton({
+          label: 'Retirer la couleur secondaire',
+          className: 'button button-danger',
+          id: 'remove-secondary',
+          onClick: onSecondaryRemove,
+        }),
+      ]),
+      build('p', { class: 'caption', id: 'brand-help' }, [
+        'Exemple de code\u00a0: #E4002B. Cherchez le code hexadécimal dans la charte graphique de l’entreprise. Les valeurs RVB, CMJN ou Pantone ne sont pas acceptées.',
+      ]),
+      build('div', { class: 'adjustments', id: 'brand-adjustments' }),
+    ]);
+
+  const buildShade = (label, colour) => {
+    const swatch = build('span', { class: 'swatch', 'aria-hidden': 'true' });
+    swatch.style.setProperty('background', colour);
+
+    return build('li', { class: 'shade' }, [
+      swatch,
+      `${label}\u00a0: ${colours.formatCode(colour)}`,
+    ]);
+  };
+
+  /** For each entered colour that is not applied as it is: the entered one, then the applied ones. */
+  const buildAdjustments = (brand) => {
+    const adjustments = colours.listAdjustments(brand);
+    if (adjustments.length === 0) {
+      return [];
+    }
+
+    const groups = ['main', 'secondary']
+      .map((role) => ({ role, uses: adjustments.filter((a) => a.role === role) }))
+      .filter(({ uses }) => uses.length > 0);
+
+    return [
+      build('p', { class: 'caption' }, [
+        'Pour que tout reste lisible, une teinte plus claire ou plus foncée remplace la couleur choisie à ces endroits. Le bandeau de l’affiche garde la couleur exacte.',
+      ]),
+      ...groups.map(({ role, uses }) =>
+        build('div', {}, [
+          build('p', { class: 'adjustment-title' }, [BRAND_TITLES[role]]),
+          build('ul', { class: 'shades' }, [
+            buildShade('Choisie', brand[role]),
+            ...uses.map(({ place, applied }) => buildShade(PLACE_LABELS[role][place], applied)),
+          ]),
+        ]),
+      ),
+    ];
+  };
+
   const buildLogoCard = (onLogoChoice) => {
     const input = build('input', {
       id: 'logo-file',
@@ -494,16 +619,17 @@
     });
 
   /** The logo and what comes with it are filled by app.js, as the read of a file ends later. */
-  const buildSettings = ({ selectedAccent, onAccentChange, onLogoChoice }) => [
+  const buildSettings = ({ selectedAccent, onAccentChange, brandCallbacks, onLogoChoice }) => [
     buildScreenHeader('Réglages', 'L’apparence de votre espace.'),
     build('div', { class: 'pair' }, [
       buildCard('Couleur', [
         build('fieldset', {}, [
           build('legend', {}, ['Couleur d’accent']),
-          ...data.accents.map((accent) =>
+          ...[...data.accents, data.brandAccent].map((accent) =>
             buildAccentOption(accent, selectedAccent, onAccentChange),
           ),
         ]),
+        buildBrandPanel(brandCallbacks),
         build('p', { class: 'caption' }, [
           'La couleur s’applique tout de suite. Toutes restent lisibles, en clair comme en sombre.',
         ]),
@@ -519,7 +645,7 @@
           {
             class: 'preview',
             role: 'img',
-            'aria-label': 'Un bouton, un lien et une étiquette dans la couleur choisie',
+            'aria-label': 'Un bouton, un lien et une étiquette avec les couleurs appliquées',
           },
           [
             build('span', { class: 'button button-primary' }, ['Bouton']),
@@ -539,6 +665,8 @@
   ];
 
   demo.views = {
+    BRAND_TITLES,
+    buildAdjustments,
     buildDashboard,
     buildEmployees,
     buildInvitation,
