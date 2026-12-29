@@ -226,39 +226,101 @@ Pour activer la publication : « Settings » → « Pages » → « Deploy from 
 
 ### Restaurer une sauvegarde
 
-Une sauvegarde contient encore les comptes supprimés depuis sa création. La restaurer les fait revenir : **il faut rejouer ces suppressions** avant de rouvrir l'app. Cette procédure n'a pas encore été essayée en entier ; seul le déchiffrement l'a été.
+Une sauvegarde contient encore les comptes supprimés depuis sa création. La restaurer les fait revenir : **il faut rejouer ces suppressions** avant de rouvrir l'app.
 
-1. Si la base actuelle répond encore, garder la liste de ses comptes : c'est elle qui dira lesquels ont été supprimés.
+Ce qui a été essayé, le 29 décembre 2026, sur la base locale et avec la sauvegarde de la veille : le déchiffrement, le chargement, le nombre de lignes de chaque table, le total du journal, les protections du journal et la demande d'un code de connexion par un compte restauré. Cette sauvegarde était petite (deux comptes, une ligne de journal). **Pas encore essayé** : le chargement dans un nouveau projet Supabase, le rejeu des suppressions et une sauvegarde qui contient des téléphones.
+
+#### Préparer les fichiers
+
+Les fichiers déchiffrés contiennent de vraies données personnelles, et `.gitignore` ne les couvre pas : travailler dans un dossier privé, hors du dépôt.
+
+1. Télécharger la sauvegarde. GitHub la garde 30 jours.
 
    ```bash
-   psql "<URL de la base actuelle>" -At -c "select id from auth.users order by id" > comptes_actuels.txt
+   mkdir -m 700 ~/taftafgo-restauration
+   gh run list --workflow backup.yml --limit 5   # relever le numéro du run
+   gh run download <run> -n supabase-backup-<run> -D ~/taftafgo-restauration
+   cd ~/taftafgo-restauration
    ```
 
-2. Déchiffrer la sauvegarde.
+2. La déchiffrer. L'avertissement d'`age` sur les clés post-quantiques n'est pas une erreur.
 
    ```bash
    age -d -i ~/chemin/vers/cle.txt backup.tar.gz.age | tar -xz   # roles.sql, schema.sql, data.sql
    ```
 
-3. Vérifier que `data.sql` contient bien les comptes : `grep -c 'COPY "auth"."users"' data.sql` affiche `1`.
-4. Créer un projet Supabase vide et y rejouer les migrations, qui recréent les tables, les droits et les tâches programmées. Se placer sur le commit de `main` qui était en production le jour de la sauvegarde ; une fois les données chargées (étape 5), revenir sur `main` à jour et relancer `db push` pour les migrations suivantes.
+3. Vérifier que `data.sql` contient bien les comptes : `grep -c '^COPY "auth"."users"' data.sql` affiche `1`.
+4. Retirer les tables vides du fichier. Sans cela, le chargement s'arrête sur `permission denied for table buckets_vectors` : Supabase réserve cette table interne, vide chez nous, et refuse même un chargement de zéro ligne.
+
+   ```bash
+   awk '/^COPY / && !f {h=$0; f=1; next} f==1 && /^\\\.$/ {f=0; next} f==1 {print h; f=2} /^\\\.$/ {f=0} {print}' data.sql > data_sans_vides.sql
+   ```
+
+#### Restaurer dans un nouveau projet
+
+`psql` ne vient pas avec la CLI Supabase : il faut l'installer.
+
+1. Si la base actuelle répond encore, garder la liste de ses comptes : c'est elle qui dira lesquels ont été supprimés.
+
+   ```bash
+   psql "<URL de la base actuelle>" -At -c "select id from auth.users order by id" > ~/taftafgo-restauration/comptes_actuels.txt
+   ```
+
+2. Créer un projet Supabase vide et y rejouer les migrations, qui recréent les tables, les droits et les tâches programmées. Se placer dans le dépôt, sur le commit de `main` qui était en production le jour de la sauvegarde.
 
    ```bash
    npx supabase@3.6.0 link --project-ref <référence du nouveau projet>
    npx supabase@3.6.0 db push --remote
    ```
 
-5. Charger les données, en une seule transaction et sans déclencheurs.
+3. **Couper les tâches programmées avant de charger les données** : certaines tournent chaque minute et enverraient des notifications aux vrais téléphones.
+
+   ```bash
+   psql "<URL de la nouvelle base>" -c "select cron.alter_job(jobid, active := false) from cron.job"
+   ```
+
+4. Charger les données, en une seule transaction et sans déclencheurs. À la moindre erreur, rien n'est chargé.
 
    ```bash
    psql "<URL de la nouvelle base>" --single-transaction --variable ON_ERROR_STOP=1 \
-     --command "set session_replication_role = replica" --file data.sql
+     --command "set session_replication_role = replica" --file ~/taftafgo-restauration/data_sans_vides.sql
    ```
 
+5. Revenir sur `main` à jour et relancer `db push --remote` pour les migrations suivantes. Elles peuvent créer des tâches, qui démarrent actives : relancer aussitôt la commande de l'étape 3.
 6. Rejouer les suppressions : pour chaque compte de la sauvegarde absent de `comptes_actuels.txt`, lancer `select private.delete_account('<id du compte>');`. Si la base d'origine est perdue, les suppressions faites depuis la sauvegarde (une semaine au plus, si la dernière a réussi) ne peuvent pas être retrouvées : prévenir les membres, et supprimer à nouveau les comptes de ceux qui le demandent.
-7. Vérifier que les tâches sont programmées : `select jobname, schedule from cron.job order by jobname;` doit en lister huit, dont `close-due-months` (la clôture) et `delete-unfinished-accounts`.
-8. Refaire les réglages de l'authentification (SMTP, modèle d'e-mail) dans le nouveau projet, et mettre à jour les secrets ci-dessus. L'adresse et la clé du projet changent : il faut aussi un nouveau build de l'app.
-9. Supprimer les fichiers déchiffrés et `comptes_actuels.txt`.
+7. Comparer les comptes et les totaux avec la sauvegarde, puis réactiver les tâches : `select cron.alter_job(jobid, active := true) from cron.job;`. Ensuite, `select jobname, schedule, active from cron.job order by jobname;` doit en lister huit, toutes actives, dont `close-due-months` (la clôture) et `delete-unfinished-accounts`.
+8. Refaire les réglages de l'authentification (SMTP, modèle d'e-mail, journal des connexions coupé) dans le nouveau projet, et mettre à jour les secrets ci-dessus. L'adresse et la clé du projet changent : il faut aussi un nouveau build de l'app.
+9. Effacer les fichiers : `rm -rf ~/taftafgo-restauration`.
+
+#### Répéter la restauration en local
+
+À lancer depuis le dépôt, Docker ouvert ; la base locale est effacée. **Pendant l'essai, ne jamais lancer `link` ni `db push`, ni ajouter `--linked`, `--remote` ou `--db-url`** : ce sont eux qui atteignent la production.
+
+1. Recréer la base locale à la dernière migration en production le jour de la sauvegarde, puis couper ses tâches.
+
+   ```bash
+   npx supabase@3.6.0 start
+   npx supabase@3.6.0 db reset --version <version de la migration>
+   docker exec -i supabase_db_taftafgo psql -U postgres --no-psqlrc -v ON_ERROR_STOP=1 \
+     -c "select cron.alter_job(jobid, active := false) from cron.job" -c "select jobname, active from cron.job"
+   ```
+
+2. Charger les données.
+
+   ```bash
+   docker exec -i supabase_db_taftafgo psql -U postgres --no-psqlrc --single-transaction -v ON_ERROR_STOP=1 \
+     -f - < ~/taftafgo-restauration/data_sans_vides.sql
+   ```
+
+3. À partir de la version `20270106120000`, effacer aussitôt les téléphones de la copie avec `delete from private.phone;`, et ne jamais y réactiver une tâche.
+4. Comparer avec `data.sql` le nombre de lignes de chaque table et la somme de `lge_amount_cents` (journal) et de `trf_amount_cents` (virements). Vérifier que `begin; delete from public.ledger_entry; rollback;` est refusé avec `APPEND_ONLY`.
+5. Demander un code de connexion pour sa propre adresse : le mail arrive dans la boîte locale, `http://127.0.0.1:54324`, et ne part pas sur Internet.
+6. Tout effacer, la base locale comprise.
+
+   ```bash
+   rm -rf ~/taftafgo-restauration
+   npx supabase@3.6.0 stop --no-backup
+   ```
 
 ### Quotas et risques
 
