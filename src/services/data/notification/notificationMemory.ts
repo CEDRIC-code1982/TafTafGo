@@ -12,8 +12,10 @@ const RECORD_KEY = 'record';
 
 const EMPTY_RECORD: NotificationRecord = {
   hasAsked: false,
+  hasAccepted: false,
   registeredAddress: null,
   addressesToRemove: [],
+  isMaybeReceiving: false,
 };
 
 const toPortError = (): NotificationPortError => ({ code: DomainErrorCode.UNEXPECTED });

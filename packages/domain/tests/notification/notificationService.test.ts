@@ -21,9 +21,14 @@ const UNREADABLE = { code: DomainErrorCode.UNEXPECTED };
 
 const EMPTY_RECORD: NotificationRecord = {
   hasAsked: false,
+  hasAccepted: false,
   registeredAddress: null,
   addressesToRemove: [],
+  isMaybeReceiving: false,
 };
+
+/** The user turned the notifications on in the app. */
+const ACCEPTED_RECORD: NotificationRecord = { ...EMPTY_RECORD, hasAccepted: true };
 
 /** A phone where notifications are allowed, unless a test says otherwise. */
 const createFakePushNotifications = (): jest.Mocked<PushNotifications> => ({
@@ -143,6 +148,36 @@ describe('notificationService', () => {
     expect((await service.getStatus())._unsafeUnwrap()).toBe(NotificationStatus.BLOCKED);
   });
 
+  it.each([
+    [false, NotificationStatus.ASKABLE],
+    [true, NotificationStatus.ENABLED],
+  ])(
+    'when the phone allows them and accepted in the app is %s, gives the status %s',
+    async (hasAccepted, status) => {
+      const { service } = createFixture({ hasAccepted });
+
+      expect((await service.getStatus())._unsafeUnwrap()).toBe(status);
+    },
+  );
+
+  it('gives the error of a memory it cannot read instead of a status', async () => {
+    const { notificationMemory, service } = createFixture();
+    notificationMemory.read.mockReturnValue(err(UNREADABLE));
+
+    expect((await service.getStatus())._unsafeUnwrapErr()).toEqual(UNREADABLE);
+  });
+
+  it.each([NotificationStatus.UNSUPPORTED, NotificationStatus.BLOCKED, NotificationStatus.ASKABLE])(
+    'gives the status %s of the phone even when the memory cannot be read',
+    async (status) => {
+      const { notificationMemory, pushNotifications, service } = createFixture();
+      pushNotifications.getStatus.mockReturnValue(okAsync(status));
+      notificationMemory.read.mockReturnValue(err(UNREADABLE));
+
+      expect((await service.getStatus())._unsafeUnwrap()).toBe(status);
+    },
+  );
+
   it('passes the taps on', () => {
     const { pushNotifications, service } = createFixture();
     const stop = jest.fn();
@@ -173,9 +208,20 @@ describe('notificationService', () => {
       expect(addresses).toEqual(new Set([ADDRESS]));
       expect(getRecord()).toEqual({
         hasAsked: true,
+        hasAccepted: true,
         registeredAddress: ADDRESS,
         addressesToRemove: [],
+        isMaybeReceiving: true,
       });
+    });
+
+    it('registers a phone that allowed them before the user accepted in the app', async () => {
+      const { addresses, getRecord, service } = createFixture();
+
+      expect((await service.enable())._unsafeUnwrap()).toBe(NotificationStatus.ENABLED);
+
+      expect(addresses).toEqual(new Set([ADDRESS]));
+      expect(getRecord().hasAccepted).toBe(true);
     });
 
     it('gives the refusal as a status and registers nothing', async () => {
@@ -186,8 +232,20 @@ describe('notificationService', () => {
       const result = await service.enable();
 
       expect(result._unsafeUnwrap()).toBe(NotificationStatus.BLOCKED);
-      expect(getRecord().hasAsked).toBe(true);
+      expect(getRecord()).toEqual({ ...ACCEPTED_RECORD, hasAsked: true });
       expect(phoneRepository.register).not.toHaveBeenCalled();
+    });
+
+    it('registers at the next opening a phone that refused, then was allowed in its settings', async () => {
+      const { addresses, pushNotifications, service } = createFixture();
+      pushNotifications.getStatus.mockReturnValueOnce(okAsync(NotificationStatus.ASKABLE));
+      pushNotifications.requestPermission.mockReturnValue(okAsync(NotificationStatus.BLOCKED));
+      await service.enable();
+      expect(addresses.size).toBe(0);
+
+      await service.refreshRegistration();
+
+      expect(addresses).toEqual(new Set([ADDRESS]));
     });
 
     it('asks nothing on an unsupported phone and keeps the invitation for later', async () => {
@@ -240,14 +298,45 @@ describe('notificationService', () => {
       });
     });
 
-    it('does not register a phone it could not write down', async () => {
-      const { notificationMemory, phoneRepository, service } = createFixture();
+    it('asks nothing when the choice cannot be written down', async () => {
+      const { notificationMemory, phoneRepository, pushNotifications, service } = createFixture();
       notificationMemory.write.mockReturnValue(err(UNREADABLE));
 
       const result = await service.enable();
 
-      expect(result.isErr()).toBe(true);
+      expect(result._unsafeUnwrapErr()).toEqual(UNREADABLE);
+      expect(pushNotifications.requestPermission).not.toHaveBeenCalled();
       expect(phoneRepository.register).not.toHaveBeenCalled();
+    });
+
+    it('does not register a phone whose address cannot be written down', async () => {
+      const { notificationMemory, phoneRepository, service } = createFixture();
+      notificationMemory.write.mockImplementation((record) =>
+        record.registeredAddress === null ? ok(undefined) : err(UNREADABLE),
+      );
+
+      const result = await service.enable();
+
+      expect(result._unsafeUnwrapErr()).toEqual({
+        code: NotificationErrorCode.PHONE_NOT_REGISTERED,
+        reason: DomainErrorCode.UNEXPECTED,
+      });
+      expect(phoneRepository.register).not.toHaveBeenCalled();
+    });
+
+    it('asks for no address when it cannot note that the phone may be receiving', async () => {
+      const { notificationMemory, pushNotifications, service } = createFixture();
+      notificationMemory.write.mockImplementation((record) =>
+        record.isMaybeReceiving ? err(UNREADABLE) : ok(undefined),
+      );
+
+      const result = await service.enable();
+
+      expect(result._unsafeUnwrapErr()).toEqual({
+        code: NotificationErrorCode.PHONE_NOT_REGISTERED,
+        reason: DomainErrorCode.UNEXPECTED,
+      });
+      expect(pushNotifications.getAddress).not.toHaveBeenCalled();
     });
 
     it('gives the error of the permission dialog', async () => {
@@ -262,7 +351,9 @@ describe('notificationService', () => {
     it.each([
       [NotificationStatus.ASKABLE, false, true],
       [NotificationStatus.ASKABLE, true, false],
-      [NotificationStatus.ENABLED, false, false],
+      // Older Androids allow them from the installation: the user has not chosen anything yet.
+      [NotificationStatus.ENABLED, false, true],
+      [NotificationStatus.ENABLED, true, false],
       [NotificationStatus.BLOCKED, false, false],
       [NotificationStatus.UNSUPPORTED, false, false],
     ])('when %s and already asked is %s, is due: %s', async (status, hasAsked, isDue) => {
@@ -270,6 +361,12 @@ describe('notificationService', () => {
       pushNotifications.getStatus.mockReturnValue(okAsync(status));
 
       expect((await service.isInvitationDue())._unsafeUnwrap()).toBe(isDue);
+    });
+
+    it('is not due on a phone where they are turned on', async () => {
+      const { service } = createFixture(ACCEPTED_RECORD);
+
+      expect((await service.isInvitationDue())._unsafeUnwrap()).toBe(false);
     });
 
     it('is not offered again once put off', async () => {
@@ -294,6 +391,7 @@ describe('notificationService', () => {
   describe('refreshRegistration', () => {
     it('renews the registration without asking for anything', async () => {
       const { phoneRepository, pushNotifications, service } = createFixture({
+        hasAccepted: true,
         registeredAddress: ADDRESS,
       });
 
@@ -309,9 +407,20 @@ describe('notificationService', () => {
       NotificationStatus.ASKABLE,
       NotificationStatus.BLOCKED,
       NotificationStatus.UNSUPPORTED,
-    ])('does nothing when the status is %s', async (status) => {
-      const { phoneRepository, pushNotifications, service } = createFixture();
+    ])('does nothing on an unregistered phone whose status is %s', async (status) => {
+      const { phoneRepository, pushNotifications, service } = createFixture(ACCEPTED_RECORD);
       pushNotifications.getStatus.mockReturnValue(okAsync(status));
+
+      const result = await service.refreshRegistration();
+
+      expect(result.isOk()).toBe(true);
+      expect(pushNotifications.getAddress).not.toHaveBeenCalled();
+      expect(pushNotifications.stopReceiving).not.toHaveBeenCalled();
+      expect(phoneRepository.register).not.toHaveBeenCalled();
+    });
+
+    it('does not register a phone whose user has not accepted in the app', async () => {
+      const { phoneRepository, pushNotifications, service } = createFixture();
 
       const result = await service.refreshRegistration();
 
@@ -320,8 +429,188 @@ describe('notificationService', () => {
       expect(phoneRepository.register).not.toHaveBeenCalled();
     });
 
+    it.each([
+      [NotificationStatus.BLOCKED, true],
+      [NotificationStatus.ASKABLE, true],
+      // Registered by a version of the app that did not ask first.
+      [NotificationStatus.ENABLED, false],
+    ])(
+      'forgets a registered phone whose status is %s and accepted in the app is %s',
+      async (status, hasAccepted) => {
+        const { addresses, getRecord, pushNotifications, service } = createFixture({
+          hasAsked: true,
+          hasAccepted,
+          registeredAddress: ADDRESS,
+        });
+        addresses.add(ADDRESS);
+        pushNotifications.getStatus.mockReturnValue(okAsync(status));
+
+        const result = await service.refreshRegistration();
+
+        expect(result.isOk()).toBe(true);
+        expect(addresses.size).toBe(0);
+        expect(pushNotifications.stopReceiving).toHaveBeenCalledTimes(1);
+        expect(getRecord()).toEqual({ ...EMPTY_RECORD, hasAsked: true, hasAccepted });
+      },
+    );
+
+    it('does not take a phone allowed in its settings after « Plus tard » for a yes', async () => {
+      const { getRecord, phoneRepository, pushNotifications, service } = createFixture();
+      pushNotifications.getStatus.mockReturnValueOnce(okAsync(NotificationStatus.ASKABLE));
+      expect((await service.isInvitationDue())._unsafeUnwrap()).toBe(true);
+      service.postponeInvitation();
+
+      expect((await service.getStatus())._unsafeUnwrap()).toBe(NotificationStatus.ASKABLE);
+      expect((await service.refreshRegistration()).isOk()).toBe(true);
+
+      expect(getRecord()).toEqual({ ...EMPTY_RECORD, hasAsked: true });
+      expect(pushNotifications.getAddress).not.toHaveBeenCalled();
+      expect(phoneRepository.register).not.toHaveBeenCalled();
+    });
+
+    it('stops a phone turned off after its address never came', async () => {
+      const { getRecord, pushNotifications, service } = createFixture(ACCEPTED_RECORD);
+      pushNotifications.getAddress.mockReturnValueOnce(createPendingCall<string>().answer);
+      const refreshing = service.refreshRegistration();
+      await jest.advanceTimersByTimeAsync(15000);
+      expect((await refreshing).isErr()).toBe(true);
+      expect(getRecord().isMaybeReceiving).toBe(true);
+
+      pushNotifications.getStatus.mockReturnValue(okAsync(NotificationStatus.BLOCKED));
+      await service.refreshRegistration();
+
+      expect(pushNotifications.stopReceiving).toHaveBeenCalledTimes(1);
+      expect(getRecord()).toEqual(ACCEPTED_RECORD);
+    });
+
+    it('drops the registration of a phone turned off before its address came', async () => {
+      const { getRecord, phoneRepository, pushNotifications, service } =
+        createFixture(ACCEPTED_RECORD);
+      const address = createPendingCall<string>();
+      pushNotifications.getAddress.mockReturnValueOnce(address.answer);
+      const registering = service.refreshRegistration();
+      await flushPromises();
+
+      pushNotifications.getStatus.mockReturnValue(okAsync(NotificationStatus.BLOCKED));
+      const forgetting = service.refreshRegistration();
+      await flushPromises();
+      address.settle(ok(ADDRESS));
+      await registering;
+      await forgetting;
+
+      expect(phoneRepository.register).not.toHaveBeenCalled();
+      expect(getRecord()).toEqual(ACCEPTED_RECORD);
+    });
+
+    it('tries again at the next opening to stop a phone that could not be stopped', async () => {
+      const { getRecord, pushNotifications, service } = createFixture({
+        hasAccepted: true,
+        registeredAddress: ADDRESS,
+      });
+      pushNotifications.getStatus.mockReturnValue(okAsync(NotificationStatus.BLOCKED));
+      pushNotifications.stopReceiving.mockReturnValueOnce(errAsync(OFFLINE));
+      await service.refreshRegistration();
+      expect(getRecord()).toEqual({ ...ACCEPTED_RECORD, isMaybeReceiving: true });
+
+      await service.refreshRegistration();
+      await service.refreshRegistration();
+
+      expect(pushNotifications.stopReceiving).toHaveBeenCalledTimes(2);
+      expect(getRecord()).toEqual(ACCEPTED_RECORD);
+    });
+
+    it('stops again a phone whose address came after it was stopped', async () => {
+      const { getRecord, pushNotifications, service } = createFixture(ACCEPTED_RECORD);
+      const address = createPendingCall<string>();
+      pushNotifications.getAddress.mockReturnValueOnce(address.answer);
+      const registering = service.refreshRegistration();
+      await jest.advanceTimersByTimeAsync(15000);
+      await registering;
+      pushNotifications.getStatus.mockReturnValue(okAsync(NotificationStatus.BLOCKED));
+      await service.refreshRegistration();
+      expect(getRecord()).toEqual(ACCEPTED_RECORD);
+
+      address.settle(ok(ADDRESS));
+      await flushPromises();
+      expect(getRecord().isMaybeReceiving).toBe(true);
+      await service.refreshRegistration();
+
+      expect(pushNotifications.stopReceiving).toHaveBeenCalledTimes(2);
+      expect(getRecord()).toEqual(ACCEPTED_RECORD);
+    });
+
+    it('never forgets a registered phone that says it is unsupported', async () => {
+      const { getRecord, phoneRepository, pushNotifications, service } = createFixture({
+        hasAccepted: true,
+        registeredAddress: ADDRESS,
+      });
+      pushNotifications.getStatus.mockReturnValue(okAsync(NotificationStatus.UNSUPPORTED));
+
+      await service.refreshRegistration();
+
+      expect(phoneRepository.unregister).not.toHaveBeenCalled();
+      expect(pushNotifications.stopReceiving).not.toHaveBeenCalled();
+      expect(getRecord().registeredAddress).toBe(ADDRESS);
+    });
+
+    it('does nothing when the status cannot be read', async () => {
+      const { getRecord, phoneRepository, pushNotifications, service } = createFixture({
+        hasAccepted: true,
+        registeredAddress: ADDRESS,
+      });
+      pushNotifications.getStatus.mockReturnValue(errAsync(UNREADABLE));
+
+      const result = await service.refreshRegistration();
+
+      expect(result._unsafeUnwrapErr()).toEqual(UNREADABLE);
+      expect(phoneRepository.register).not.toHaveBeenCalled();
+      expect(phoneRepository.unregister).not.toHaveBeenCalled();
+      expect(pushNotifications.stopReceiving).not.toHaveBeenCalled();
+      expect(getRecord().registeredAddress).toBe(ADDRESS);
+    });
+
+    it('does nothing when the memory cannot be read', async () => {
+      const { notificationMemory, phoneRepository, pushNotifications, service } = createFixture();
+      notificationMemory.read.mockReturnValue(err(UNREADABLE));
+
+      const result = await service.refreshRegistration();
+
+      expect(result._unsafeUnwrapErr()).toEqual(UNREADABLE);
+      expect(phoneRepository.register).not.toHaveBeenCalled();
+      expect(pushNotifications.stopReceiving).not.toHaveBeenCalled();
+    });
+
+    it('writes the address down when they are turned off without network', async () => {
+      const { getRecord, phoneRepository, pushNotifications, service } = createFixture({
+        hasAccepted: true,
+        registeredAddress: ADDRESS,
+      });
+      pushNotifications.getStatus.mockReturnValue(okAsync(NotificationStatus.BLOCKED));
+      phoneRepository.unregister.mockReturnValue(errAsync(OFFLINE));
+
+      expect((await service.refreshRegistration()).isOk()).toBe(true);
+
+      expect(getRecord()).toEqual({ ...ACCEPTED_RECORD, addressesToRemove: [ADDRESS] });
+    });
+
+    it('registers again once they are turned back on in the settings', async () => {
+      const { addresses, pushNotifications, service } = createFixture({
+        hasAccepted: true,
+        registeredAddress: ADDRESS,
+      });
+      addresses.add(ADDRESS);
+      pushNotifications.getStatus.mockReturnValueOnce(okAsync(NotificationStatus.BLOCKED));
+      await service.refreshRegistration();
+      expect(addresses.size).toBe(0);
+
+      await service.refreshRegistration();
+
+      expect(addresses).toEqual(new Set([ADDRESS]));
+    });
+
     it('removes the former address when the phone changed address', async () => {
       const { addresses, getRecord, service } = createFixture({
+        hasAccepted: true,
         registeredAddress: FORMER_ADDRESS,
       });
       addresses.add(FORMER_ADDRESS);
@@ -334,6 +623,7 @@ describe('notificationService', () => {
 
     it('keeps the former address to remove when its removal fails', async () => {
       const { getRecord, phoneRepository, service } = createFixture({
+        hasAccepted: true,
         registeredAddress: FORMER_ADDRESS,
       });
       phoneRepository.unregister.mockReturnValue(errAsync(OFFLINE));
@@ -348,7 +638,7 @@ describe('notificationService', () => {
     });
 
     it('registers again at the next opening after a failure', async () => {
-      const { addresses, phoneRepository, service } = createFixture();
+      const { addresses, phoneRepository, service } = createFixture(ACCEPTED_RECORD);
       phoneRepository.register.mockReturnValueOnce(errAsync(OFFLINE));
 
       expect((await service.refreshRegistration()).isErr()).toBe(true);
@@ -362,6 +652,7 @@ describe('notificationService', () => {
     it('makes the server and the phone forget each other', async () => {
       const { addresses, getRecord, pushNotifications, service } = createFixture({
         hasAsked: true,
+        hasAccepted: true,
         registeredAddress: ADDRESS,
       });
       addresses.add(ADDRESS);
@@ -372,7 +663,8 @@ describe('notificationService', () => {
       expect(addresses.size).toBe(0);
       expect(pushNotifications.stopReceiving).toHaveBeenCalledTimes(1);
       expect(pushNotifications.clearDisplayed).toHaveBeenCalledTimes(1);
-      expect(getRecord()).toEqual({ ...EMPTY_RECORD, hasAsked: true });
+      // The choice belongs to the phone: it stays for the next account.
+      expect(getRecord()).toEqual({ ...ACCEPTED_RECORD, hasAsked: true });
     });
 
     it('writes the address down when everything fails offline', async () => {
@@ -386,7 +678,11 @@ describe('notificationService', () => {
       const result = await service.forgetPhone();
 
       expect(result.isOk()).toBe(true);
-      expect(getRecord()).toMatchObject({ registeredAddress: null, addressesToRemove: [ADDRESS] });
+      expect(getRecord()).toEqual({
+        ...EMPTY_RECORD,
+        addressesToRemove: [ADDRESS],
+        isMaybeReceiving: true,
+      });
     });
 
     it('stops waiting after a few seconds and lets the removal finish by itself', async () => {
@@ -430,7 +726,7 @@ describe('notificationService', () => {
     });
 
     it('undoes a registration that was on its way', async () => {
-      const { addresses, getRecord, phoneRepository, service } = createFixture();
+      const { addresses, getRecord, phoneRepository, service } = createFixture(ACCEPTED_RECORD);
       const registration = createPendingCall<void>();
       phoneRepository.register.mockReturnValueOnce(registration.answer);
 
@@ -445,11 +741,11 @@ describe('notificationService', () => {
       await forgetting;
 
       expect(addresses.size).toBe(0);
-      expect(getRecord()).toEqual(EMPTY_RECORD);
+      expect(getRecord()).toEqual(ACCEPTED_RECORD);
     });
 
     it('removes the address, then lets the next account register, once the server is given up', async () => {
-      const { addresses, getRecord, phoneRepository, service } = createFixture();
+      const { addresses, getRecord, phoneRepository, service } = createFixture(ACCEPTED_RECORD);
       const registration = createPendingCall<void>();
       phoneRepository.register.mockReturnValueOnce(registration.answer);
 
@@ -471,6 +767,7 @@ describe('notificationService', () => {
 
     it('lets the next account register when the phone never says it has stopped', async () => {
       const { addresses, phoneRepository, pushNotifications, service } = createFixture({
+        hasAccepted: true,
         registeredAddress: ADDRESS,
       });
       pushNotifications.stopReceiving.mockReturnValue(createPendingCall<void>().answer);
@@ -486,7 +783,8 @@ describe('notificationService', () => {
     });
 
     it('stops a registration that had no address yet', async () => {
-      const { getRecord, phoneRepository, pushNotifications, service } = createFixture();
+      const { getRecord, phoneRepository, pushNotifications, service } =
+        createFixture(ACCEPTED_RECORD);
       const address = createPendingCall<string>();
       pushNotifications.getAddress.mockReturnValueOnce(address.answer);
 
@@ -498,7 +796,8 @@ describe('notificationService', () => {
       await forgetting;
 
       expect(phoneRepository.register).not.toHaveBeenCalled();
-      expect(getRecord()).toEqual(EMPTY_RECORD);
+      expect(pushNotifications.stopReceiving).toHaveBeenCalledTimes(1);
+      expect(getRecord()).toEqual(ACCEPTED_RECORD);
     });
 
     it('drops a registration that was still waiting for its turn', async () => {
@@ -563,6 +862,7 @@ describe('notificationService', () => {
 
     it('never deletes the registration of the account that has signed in since', async () => {
       const { addresses, getRecord, phoneRepository, service } = createFixture({
+        hasAccepted: true,
         addressesToRemove: [ADDRESS],
       });
 
@@ -576,6 +876,7 @@ describe('notificationService', () => {
 
     it('lets a removal on its way finish before a new registration starts', async () => {
       const { addresses, phoneRepository, service } = createFixture({
+        hasAccepted: true,
         addressesToRemove: [ADDRESS],
       });
       const removal = createPendingCall<void>();

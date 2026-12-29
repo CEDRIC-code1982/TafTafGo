@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { getRandomBytes, randomUUID } from 'expo-crypto';
 import {
+  getExpoPushTokenAsync,
   getPermissionsAsync,
   setNotificationChannelAsync,
   setNotificationHandler,
@@ -21,7 +22,15 @@ jest.mock('@supabase/supabase-js', () => ({
 }));
 // The device store loads its native module on import, which Jest does not have.
 jest.mock('react-native-mmkv', () => ({
-  createMMKV: jest.fn(() => ({ getString: jest.fn(), set: jest.fn(), remove: jest.fn() })),
+  createMMKV: jest.fn(() => {
+    const values = new Map<string, string>();
+
+    return {
+      getString: (key: string) => values.get(key),
+      set: (key: string, value: string) => values.set(key, value),
+      remove: (key: string) => values.delete(key),
+    };
+  }),
 }));
 jest.mock('expo-crypto', () => ({ getRandomBytes: jest.fn(), randomUUID: jest.fn() }));
 jest.mock('expo-notifications', () => ({
@@ -29,6 +38,9 @@ jest.mock('expo-notifications', () => ({
   PermissionStatus: { GRANTED: 'granted' },
   getExpoPushTokenAsync: jest.fn(() => Promise.resolve({ data: 'address-1' })),
   getPermissionsAsync: jest.fn(() =>
+    Promise.resolve({ status: 'granted', granted: true, canAskAgain: true }),
+  ),
+  requestPermissionsAsync: jest.fn(() =>
     Promise.resolve({ status: 'granted', granted: true, canAskAgain: true }),
   ),
   setNotificationChannelAsync: jest.fn(() => Promise.resolve(null)),
@@ -242,7 +254,7 @@ describe('createServiceContainer', () => {
       expect(getPermissionsAsync).not.toHaveBeenCalled();
     });
 
-    it('registers an Android phone, with the channels the server writes to', async () => {
+    it('registers an Android phone once accepted, with the channels the server writes to', async () => {
       jest.replaceProperty(Platform, 'OS', 'android');
       const phoneRepository = {
         register: jest.fn(() => okAsync(undefined)),
@@ -251,9 +263,16 @@ describe('createServiceContainer', () => {
       (getItem as jest.Mock).mockReturnValue('ef'.repeat(16));
       const services = createServiceContainer({ env: ENV, overrides: { phoneRepository } });
 
+      // The phone allows the notifications by itself, as before Android 13: not a yes yet.
       const refreshed = await services.notificationService.refreshRegistration();
 
       expect(refreshed.isOk()).toBe(true);
+      expect(getExpoPushTokenAsync).not.toHaveBeenCalled();
+      expect(phoneRepository.register).not.toHaveBeenCalled();
+
+      const status = await services.notificationService.enable();
+
+      expect(status._unsafeUnwrap()).toBe(NotificationStatus.ENABLED);
       expect(phoneRepository.register).toHaveBeenCalledWith('address-1');
       expect(setNotificationChannelAsync).toHaveBeenCalledWith(
         'trips',
