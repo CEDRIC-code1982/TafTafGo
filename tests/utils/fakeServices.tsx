@@ -177,6 +177,10 @@ export const createFakeSettlementService = (): jest.Mocked<SettlementService> =>
     ReturnType<SettlementService['listClosedMonths']>,
     Parameters<SettlementService['listClosedMonths']>
   >(),
+  listPastMonths: jest.fn<
+    ReturnType<SettlementService['listPastMonths']>,
+    Parameters<SettlementService['listPastMonths']>
+  >(),
   getMonthTrips: jest.fn<
     ReturnType<SettlementService['getMonthTrips']>,
     Parameters<SettlementService['getMonthTrips']>
@@ -335,6 +339,7 @@ export const createAccountStateWrapper = (today = '2026-12-18') => {
   const settlementService = createFakeSettlementService();
   settlementService.listOpenMonths.mockReturnValue(okAsync([]));
   settlementService.listClosedMonths.mockReturnValue(okAsync([]));
+  settlementService.listPastMonths.mockReturnValue(okAsync([]));
   settlementService.getMonthTrips.mockReturnValue(okAsync(aMonthTrips()));
   const tripService = createFakeTripService();
   tripService.listTrips.mockReturnValue(okAsync([]));

@@ -508,6 +508,7 @@ export const FR = {
     offline: 'Pas de réseau : réessaie une fois connecté.',
     unexpected: 'Ça n’a pas marché. Réessaie dans un instant.',
     seeTrips: (ofMonth: string) => `Voir mes trajets ${ofMonth}`,
+    seePastMonths: 'Voir les mois précédents',
   },
   monthTrips: {
     title: (ofMonth: string) => `Trajets ${ofMonth}`,
@@ -528,6 +529,17 @@ export const FR = {
     nothingDue: 'rien à régler',
     driverNote: 'En conducteur, tu reçois les parts de tes passagers, pas la tienne.',
     empty: 'Aucun trajet validé avec toi ce mois-là.',
+  },
+  pastMonths: {
+    title: 'Mois précédents',
+    settled: 'Réglé',
+    toSettle: 'À régler',
+    nothingToSettle: 'Rien à régler',
+    withTrips: (status: string, trips: string) => `${status} · ${trips}`,
+    youOwed: (amount: string) => `tu devais ${amount}`,
+    youWereOwed: (amount: string) => `on te devait ${amount}`,
+    settleFromBalances: 'À régler depuis l’écran Soldes.',
+    empty: 'Aucun mois clôturé depuis ton arrivée.',
   },
   group: {
     title: 'Groupe',

@@ -5,6 +5,7 @@ import type {
   MonthTripDto,
   MonthTripsDto,
   OpenMonthDto,
+  PastMonthDto,
   TransferDto,
   TransferPartyDto,
 } from './apiSchemas';
@@ -25,6 +26,7 @@ import {
   type MonthTrip,
   type MonthTrips,
   type OpenMonth,
+  type PastMonth,
   type SettlementError,
   type Transfer,
   type TransferParty,
@@ -90,6 +92,24 @@ const toClosedMonth = (dto: ClosedMonthDto): Result<ClosedMonth, SettlementError
 /** An answer the domain cannot read is an unexpected error, never a partial list. */
 export const toClosedMonths = (dtos: ClosedMonthDto[]): Result<ClosedMonth[], SettlementError> =>
   Result.combine(dtos.map(toClosedMonth));
+
+const toPastMonth = (dto: PastMonthDto): Result<PastMonth, SettlementError> =>
+  Result.combine([
+    toMonth(dto.month),
+    toMonthBalance(dto.net_cents),
+    Result.combine(dto.transfers.map(toTransfer)),
+  ])
+    .map(([month, balance, transfers]) => ({
+      month,
+      balance,
+      tripCount: dto.trip_count,
+      transfers,
+    }))
+    .mapErr(() => UNEXPECTED_ERROR);
+
+/** An answer the domain cannot read is an unexpected error, never a partial list. */
+export const toPastMonths = (dtos: PastMonthDto[]): Result<PastMonth[], SettlementError> =>
+  Result.combine(dtos.map(toPastMonth));
 
 const toConcernedMonth = (firstDay: string | null): Result<LocalMonth | null, DomainError> => {
   if (firstDay === null) {

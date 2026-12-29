@@ -19,6 +19,7 @@ import { FirstNameScreen } from '../features/onboarding/screens/FirstNameScreen'
 import { GroupCreatedScreen } from '../features/onboarding/screens/GroupCreatedScreen';
 import { JoinGroupScreen } from '../features/onboarding/screens/JoinGroupScreen';
 import { MonthTripsScreen } from '../features/settlement/screens/MonthTripsScreen';
+import { PastMonthsScreen } from '../features/settlement/screens/PastMonthsScreen';
 import { ProposeTripScreen } from '../features/today/screens/ProposeTripScreen';
 import { ValidateTripScreen } from '../features/today/screens/ValidateTripScreen';
 import { DayScreen } from '../features/week/screens/DayScreen';
@@ -105,43 +106,17 @@ const SignedInNavigator = (props: SignedInNavigatorProps) => {
       return (
         <>
           <Stack.Screen component={TabNavigation} name="Tabs" />
-          <Stack.Screen component={DayScreen} name="Day" options={{ presentation: 'modal' }} />
-          <Stack.Screen
-            component={TypicalWeekScreen}
-            name="TypicalWeek"
-            options={{ presentation: 'modal' }}
-          />
-          <Stack.Screen
-            component={MonthTripsScreen}
-            name="MonthTrips"
-            options={{ presentation: 'modal' }}
-          />
-          <Stack.Screen
-            component={ProposeTripScreen}
-            name="ProposeTrip"
-            options={{ presentation: 'modal' }}
-          />
-          <Stack.Screen
-            component={ValidateTripScreen}
-            name="ValidateTrip"
-            options={{ presentation: 'modal' }}
-          />
-          <Stack.Screen
-            component={EnableNotificationsScreen}
-            name="EnableNotifications"
-            options={{ presentation: 'modal' }}
-          />
-          <Stack.Screen
-            component={OtherGroupNavigation}
-            name="OtherGroup"
-            options={{ presentation: 'modal' }}
-          />
-          <Stack.Screen
-            component={AccountNavigation}
-            name="Account"
-            navigationKey={setup.step}
-            options={{ presentation: 'modal' }}
-          />
+          <Stack.Group screenOptions={{ presentation: 'modal' }}>
+            <Stack.Screen component={DayScreen} name="Day" />
+            <Stack.Screen component={TypicalWeekScreen} name="TypicalWeek" />
+            <Stack.Screen component={MonthTripsScreen} name="MonthTrips" />
+            <Stack.Screen component={PastMonthsScreen} name="PastMonths" />
+            <Stack.Screen component={ProposeTripScreen} name="ProposeTrip" />
+            <Stack.Screen component={ValidateTripScreen} name="ValidateTrip" />
+            <Stack.Screen component={EnableNotificationsScreen} name="EnableNotifications" />
+            <Stack.Screen component={OtherGroupNavigation} name="OtherGroup" />
+            <Stack.Screen component={AccountNavigation} name="Account" navigationKey={setup.step} />
+          </Stack.Group>
         </>
       );
     }

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/r
 
 import { MY_GROUPS_QUERY_KEY } from './useMyGroups';
 import { toQueryPromise } from '../screenState';
-import { CLOSED_MONTHS_QUERY_KEY } from '../settlement/useClosedMonths';
+import { invalidateClosedMonths } from '../settlement/invalidateClosedMonths';
 import { OPEN_MONTHS_QUERY_KEY } from '../settlement/useOpenMonths';
 import { useServices } from '../StateProvider';
 import { TRIPS_QUERY_KEY } from '../trip/useTrips';
@@ -35,7 +35,7 @@ export const useLeaveGroup = (): UseMutationResult<void, GroupError, GroupDepart
         queryClient.invalidateQueries({ queryKey: MY_GROUPS_QUERY_KEY }),
         queryClient.invalidateQueries({ queryKey: TRIPS_QUERY_KEY }),
         queryClient.invalidateQueries({ queryKey: OPEN_MONTHS_QUERY_KEY }),
-        queryClient.invalidateQueries({ queryKey: CLOSED_MONTHS_QUERY_KEY }),
+        invalidateClosedMonths(queryClient),
       ]);
     },
     onError: () => queryClient.invalidateQueries({ queryKey: MY_GROUPS_QUERY_KEY }),

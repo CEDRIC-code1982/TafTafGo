@@ -19,6 +19,14 @@ export const createSettlementService = (params: SettlementServiceParams): Settle
       })),
     );
 
+  const listPastMonths: SettlementService['listPastMonths'] = (groupId) =>
+    settlementRepository.listPastMonths(groupId).map((pastMonths) =>
+      pastMonths.map((pastMonth) => ({
+        ...pastMonth,
+        transfers: sortMyTransfersFirst(pastMonth.transfers),
+      })),
+    );
+
   const getMonthTrips: SettlementService['getMonthTrips'] = (groupId, month) =>
     settlementRepository.getMonthTrips(groupId, month);
 
@@ -37,6 +45,7 @@ export const createSettlementService = (params: SettlementServiceParams): Settle
   return {
     listOpenMonths,
     listClosedMonths,
+    listPastMonths,
     getMonthTrips,
     declarePayment,
     cancelPayment,

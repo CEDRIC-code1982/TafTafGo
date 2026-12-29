@@ -40,6 +40,14 @@ describe('formatOfMonth', () => {
     expect(formatOfMonth(aMonth('2027-08-01'))).toBe('d’août');
     expect(formatOfMonth(aMonth('2027-10-01'))).toBe('d’octobre');
   });
+
+  it('adds the year of a month of another year', () => {
+    const today = aLocalDate('2026-12-18');
+
+    expect(formatOfMonth(aMonth('2025-11-01'), today)).toBe('de novembre 2025');
+    expect(formatOfMonth(aMonth('2025-04-01'), today)).toBe('d’avril 2025');
+    expect(formatOfMonth(aMonth('2026-11-01'), today)).toBe('de novembre');
+  });
 });
 
 describe('formatMoney', () => {
@@ -64,6 +72,21 @@ describe('formatMonth and formatMonthLabel', () => {
     expect(formatMonthLabel(aMonth('2026-12-18'))).toBe('Décembre');
     expect(formatMonth(aMonth('2027-01-01'))).toBe('janvier');
     expect(formatMonthLabel(aMonth('2027-01-01'))).toBe('Janvier');
+  });
+
+  it('adds the year of a month of another year, past or to come', () => {
+    const today = aLocalDate('2026-12-18');
+
+    expect(formatMonth(aMonth('2025-11-01'), today)).toBe('novembre 2025');
+    expect(formatMonthLabel(aMonth('2025-11-01'), today)).toBe('Novembre 2025');
+    expect(formatMonthLabel(aMonth('2027-01-01'), today)).toBe('Janvier 2027');
+  });
+
+  it('leaves the year out in the same year', () => {
+    const today = aLocalDate('2026-12-18');
+
+    expect(formatMonth(aMonth('2026-11-01'), today)).toBe('novembre');
+    expect(formatMonthLabel(aMonth('2026-11-01'), today)).toBe('Novembre');
   });
 });
 

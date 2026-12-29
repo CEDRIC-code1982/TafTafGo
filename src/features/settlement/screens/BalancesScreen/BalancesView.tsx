@@ -4,12 +4,14 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { ClosedMonthSection } from './components/ClosedMonthSection';
 import { OpenMonthCard } from './components/OpenMonthCard';
 import { getStyles } from './styles';
-import type { BalancesContent, BalancesViewModel, TransferActionItem, TransferItem } from './types';
+import type { BalancesContent, BalancesViewModel } from './types';
+import { Button, ButtonVariant } from '../../../../components/Button';
 import { GroupPicker } from '../../../../components/GroupPicker';
 import { ScreenStateView } from '../../../../components/ScreenStateView';
 import { Skeleton } from '../../../../components/Skeleton';
 import { useTheme } from '../../../../core/theme';
 import { FR } from '../../../../locales';
+import type { TransferActionItem, TransferItem } from '../../types';
 import type { GroupId, LocalMonth } from '@taftafgo/domain/types';
 
 const SCOPE = 'balances';
@@ -23,6 +25,8 @@ type BalancesViewProps = Omit<BalancesViewModel, 'isPaymentDue' | 'onUpdatePayme
   onSelectGroup: (groupId: string) => void;
   /** Opens the user's trips of a month. */
   onOpenTrips: (groupId: GroupId, month: LocalMonth) => void;
+  /** Opens every closed month of a group. */
+  onOpenPastMonths: (groupId: GroupId) => void;
   onAnswer: (transfer: TransferItem, action: TransferActionItem['action']) => void;
 };
 
@@ -30,6 +34,7 @@ type BalancesViewProps = Omit<BalancesViewModel, 'isPaymentDue' | 'onUpdatePayme
 export const BalancesView = (props: BalancesViewProps) => {
   const theme = useTheme();
   const styles = getStyles(theme);
+  const pastMonthsGroupId = props.pastMonthsGroupId;
 
   const renderLoading = () => (
     <View style={styles.listContainer}>
@@ -63,6 +68,14 @@ export const BalancesView = (props: BalancesViewProps) => {
           scope={SCOPE}
         />
       ))}
+      {pastMonthsGroupId !== null && (
+        <Button
+          label={FR.balances.seePastMonths}
+          onPress={() => props.onOpenPastMonths(pastMonthsGroupId)}
+          testID={`${SCOPE}.past_months_button`}
+          variant={ButtonVariant.TEXT}
+        />
+      )}
     </View>
   );
 

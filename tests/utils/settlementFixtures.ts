@@ -13,6 +13,7 @@ import {
   type MonthTrip,
   type MonthTrips,
   type OpenMonth,
+  type PastMonth,
   type Transfer,
   type TransferParty,
 } from '@taftafgo/domain/types';
@@ -47,6 +48,15 @@ export const aClosedMonth = (overrides: Partial<ClosedMonth> = {}): ClosedMonth 
   groupId: toGroupId('group-1')._unsafeUnwrap(),
   groupName: 'Les Lève-tôt',
   month: aMonth('2026-11-01'),
+  transfers: [],
+  ...overrides,
+});
+
+/** November 2026 in the history: the user owed 8.01 EUR after three trips, without any transfer. */
+export const aPastMonth = (overrides: Partial<PastMonth> = {}): PastMonth => ({
+  month: aMonth('2026-11-01'),
+  balance: { direction: BalanceDirection.OWES, amountCents: aMoney(801) },
+  tripCount: 3,
   transfers: [],
   ...overrides,
 });

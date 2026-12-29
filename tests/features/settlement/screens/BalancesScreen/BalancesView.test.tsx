@@ -15,20 +15,42 @@ const CONTENT = toBalancesContent(
   [anOpenMonth()],
   [aClosedMonth({ transfers: [aTransfer('transfer-1')] })],
   null,
+  undefined,
 );
 
 const aViewModel = (overrides: Partial<BalancesViewProps> = {}): BalancesViewProps => ({
   groups: [],
   state: { status: ScreenStatus.READY, data: CONTENT },
   isRefreshing: false,
+  pastMonthsGroupId: null,
   onRefresh: jest.fn(),
   onSelectGroup: jest.fn(),
   onAnswer: jest.fn(),
+  onOpenPastMonths: jest.fn(),
   onOpenTrips: jest.fn(),
   ...overrides,
 });
 
 describe('BalancesView', () => {
+  it('opens the past months of the group on screen', async () => {
+    const onOpenPastMonths = jest.fn();
+    const { groupId } = aClosedMonth();
+    await render(
+      <BalancesView {...aViewModel({ onOpenPastMonths, pastMonthsGroupId: groupId })} />,
+    );
+
+    await fireEvent.press(screen.getByTestId('balances.past_months_button'));
+
+    expect(onOpenPastMonths).toHaveBeenCalledTimes(1);
+    expect(onOpenPastMonths).toHaveBeenCalledWith(groupId);
+  });
+
+  it('has no past months to offer when they are all on screen', async () => {
+    await render(<BalancesView {...aViewModel()} />);
+
+    expect(screen.queryByTestId('balances.past_months_button')).toBeNull();
+  });
+
   it('tells which month the user wants the trips of', async () => {
     const onOpenTrips = jest.fn();
     await render(<BalancesView {...aViewModel({ onOpenTrips })} />);

@@ -144,6 +144,7 @@ describe('createServiceContainer', () => {
     const settlementRepository = {
       listOpenMonths: jest.fn(() => okAsync([])),
       listClosedMonths: jest.fn(),
+      listPastMonths: jest.fn(),
       getMonthTrips: jest.fn(),
       declarePayment: jest.fn(),
       cancelPayment: jest.fn(),

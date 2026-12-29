@@ -4,8 +4,9 @@ import { getStyles } from './styles';
 import { Button, ButtonVariant } from '../../../../../../components/Button';
 import { useTheme } from '../../../../../../core/theme';
 import { FR } from '../../../../../../locales';
-import type { ClosedMonthItem, TransferActionItem, TransferItem } from '../../types';
-import { TransferCard } from '../TransferCard';
+import { TransferCard } from '../../../../components/TransferCard';
+import type { TransferActionItem, TransferItem } from '../../../../types';
+import type { ClosedMonthItem } from '../../types';
 
 interface ClosedMonthSectionProps {
   month: ClosedMonthItem;
