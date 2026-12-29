@@ -66,6 +66,8 @@ export interface SupabaseService {
   exchangeAuthCode: (code: string) => ResultAsync<SupabaseUser, SupabaseError>;
   /** Opens a session with the code the sign-in e-mail carries, kept in the session storage. */
   verifyEmailOtp: (email: string, token: string) => ResultAsync<SupabaseUser, SupabaseError>;
+  /** Opens a session with the password of an account, kept in the session storage. */
+  signInWithPassword: (email: string, password: string) => ResultAsync<SupabaseUser, SupabaseError>;
   /** The account of the kept session, refreshed when it expired; null when there is none. */
   getCurrentUser: () => ResultAsync<SupabaseUser | null, SupabaseError>;
   /** Forgets the session on this device, even offline. */

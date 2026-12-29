@@ -8,11 +8,15 @@ const createProps = (props: Partial<SignInViewModel> = {}): SignInViewModel => (
   email: '',
   code: '',
   codeLength: 6,
+  isPasswordRequired: false,
+  password: '',
   onChangeEmail: jest.fn(),
   onBlurEmail: jest.fn(),
   onSubmit: jest.fn(),
   onChangeCode: jest.fn(),
   onVerify: jest.fn(),
+  onChangePassword: jest.fn(),
+  onVerifyPassword: jest.fn(),
   onChangeAddress: jest.fn(),
   onOpenPrivacyPolicy: jest.fn(),
   ...props,
@@ -32,6 +36,7 @@ describe('SignInView', () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByTestId('sign_in.code_input')).toBeNull();
+    expect(screen.queryByTestId('sign_in.password_input')).toBeNull();
     expect(props.onSubmit).toHaveBeenCalled();
   });
 
@@ -132,5 +137,30 @@ describe('SignInView', () => {
 
     expect(screen.getByTestId('sign_in.verify_button.spinner')).toBeTruthy();
     expect(screen.getByTestId('sign_in.code_input')).toHaveProp('editable', false);
+  });
+
+  it('asks a demonstration account for its password in place of the code', async () => {
+    const props = createProps({ isPasswordRequired: true, password: 'secret' });
+    await render(<SignInView {...props} />);
+
+    await fireEvent.changeText(screen.getByTestId('sign_in.password_input'), 'secret2');
+    await fireEvent.press(screen.getByTestId('sign_in.password_submit_button'));
+    await fireEvent.press(screen.getByTestId('sign_in.privacy_button'));
+
+    expect(screen.getByTestId('sign_in.password_input')).toHaveProp('value', 'secret');
+    expect(screen.queryByTestId('sign_in.submit_button')).toBeNull();
+    expect(props.onChangePassword).toHaveBeenCalledWith('secret2');
+    expect(props.onVerifyPassword).toHaveBeenCalledTimes(1);
+    expect(props.onOpenPrivacyPolicy).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the password form, locked, while checking the password', async () => {
+    await render(
+      <SignInView {...createProps({ isPasswordRequired: true, status: SignInStatus.VERIFYING })} />,
+    );
+
+    expect(screen.getByTestId('sign_in.password_submit_button.spinner')).toBeTruthy();
+    expect(screen.getByTestId('sign_in.email_input')).toHaveProp('editable', false);
+    expect(screen.queryByTestId('sign_in.code_input')).toBeNull();
   });
 });

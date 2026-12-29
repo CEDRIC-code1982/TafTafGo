@@ -48,6 +48,17 @@ describe('Field', () => {
     expect(screen.getByTestId('sign_in.email_input')).toHaveStyle({ textAlign: 'center' });
   });
 
+  it('hides what is typed only when asked to', async () => {
+    await renderField({ isSecret: true });
+    expect(screen.getByTestId('sign_in.email_input')).toHaveProp('secureTextEntry', true);
+
+    await screen.rerender(
+      <Field label="Ton e-mail" onChangeText={jest.fn()} testID="sign_in.email" value="" />,
+    );
+
+    expect(screen.getByTestId('sign_in.email_input')).not.toHaveProp('secureTextEntry', true);
+  });
+
   it('caps the length of the input when asked to', async () => {
     await renderField({ maxLength: 6 });
 

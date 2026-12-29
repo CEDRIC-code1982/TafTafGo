@@ -22,6 +22,8 @@ interface FieldProps {
   maxLength?: number;
   /** A code to type or read out: large, centered and spaced out. */
   isCode?: boolean;
+  /** Hides what is typed, as for a password. */
+  isSecret?: boolean;
   onChangeText: (value: string) => void;
   onBlur?: () => void;
   onSubmitEditing?: () => void;
@@ -72,6 +74,7 @@ export const Field = (props: FieldProps) => {
         onChangeText={props.onChangeText}
         onFocus={() => setIsFocused(true)}
         onSubmitEditing={props.onSubmitEditing}
+        secureTextEntry={props.isSecret}
         style={[
           styles.input,
           props.isCode === true && styles.code,

@@ -225,6 +225,9 @@ export const FR = {
     verify: 'Me connecter',
     codeInvalid:
       'Ce code ne marche pas. Vérifie-le, ou change d’adresse pour en recevoir un autre.',
+    passwordLabel: 'Mot de passe',
+    passwordHelp: 'Compte de démonstration : saisis le mot de passe qu’on t’a donné.',
+    passwordInvalid: 'Ce mot de passe ne marche pas. Vérifie-le et réessaie.',
     signInFailed: 'La connexion a échoué. Réessaie dans un instant.',
     resend: 'Changer d’adresse',
     emailRequired: 'Indique ton e-mail pour recevoir le code.',

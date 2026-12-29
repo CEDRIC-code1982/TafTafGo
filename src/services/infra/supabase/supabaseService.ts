@@ -96,7 +96,7 @@ export const createSupabaseService = (params: SupabaseServiceParams): SupabaseSe
       return okAsync<void, SupabaseError>(undefined);
     });
 
-  // Both ways of opening a session answer with the account, or with why they refused.
+  // Every way of opening a session answers with the account, or with why it refused.
   const toSignedInUser = (response: SignInResponse) => {
     if (response.error !== null) {
       return errAsync<SupabaseUser, SupabaseError>(toAuthFailure(response.error));
@@ -121,6 +121,12 @@ export const createSupabaseService = (params: SupabaseServiceParams): SupabaseSe
   const verifyEmailOtp: SupabaseService['verifyEmailOtp'] = (email, token) =>
     ResultAsync.fromPromise(
       client.auth.verifyOtp({ email, token, type: 'email' }),
+      toNetworkError,
+    ).andThen(toSignedInUser);
+
+  const signInWithPassword: SupabaseService['signInWithPassword'] = (email, password) =>
+    ResultAsync.fromPromise(
+      client.auth.signInWithPassword({ email, password }),
       toNetworkError,
     ).andThen(toSignedInUser);
 
@@ -159,5 +165,13 @@ export const createSupabaseService = (params: SupabaseServiceParams): SupabaseSe
     ).map(() => undefined);
   };
 
-  return { callRpc, sendEmailLink, exchangeAuthCode, verifyEmailOtp, getCurrentUser, signOut };
+  return {
+    callRpc,
+    sendEmailLink,
+    exchangeAuthCode,
+    verifyEmailOtp,
+    signInWithPassword,
+    getCurrentUser,
+    signOut,
+  };
 };

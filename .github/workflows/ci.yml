@@ -193,5 +193,8 @@ jobs:
       # pgTAP runs in one transaction: concurrent joins need real sessions.
       - name: Race on the last seat of a trip (20 concurrent sessions)
         run: bash supabase/tests/concurrency/join_trip_race.sh
+      # The scripts commit, and pgTAP only sees supabase/tests: they are played by psql.
+      - name: Demonstration data, on several days of the month
+        run: bash supabase/tests/demo/load_demo_data.sh
       - if: always()
         run: npx supabase@3.6.0 stop --no-backup

@@ -10,6 +10,7 @@ export const AUTH_SERVER_ERRORS: ReadonlyMap<string, AuthErrorCode> = new Map([
   ['email_address_invalid', AuthErrorCode.INVALID_EMAIL],
   ['flow_state_expired', AuthErrorCode.INVALID_LINK],
   ['flow_state_not_found', AuthErrorCode.INVALID_LINK],
+  ['invalid_credentials', AuthErrorCode.INVALID_PASSWORD],
   ['otp_expired', AuthErrorCode.INVALID_LINK],
   ['over_email_send_rate_limit', AuthErrorCode.TOO_MANY_REQUESTS],
   ['over_request_rate_limit', AuthErrorCode.TOO_MANY_REQUESTS],
