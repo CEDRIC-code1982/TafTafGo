@@ -194,14 +194,15 @@ describe('useProposeTripViewModel', () => {
   it('explains each wrong field on submit, and sends nothing', async () => {
     const { result, tripService } = await renderViewModel();
 
-    await act(() => result.current.onChangeDepartureTime('midi'));
+    await act(() => result.current.onChangeDepartureTime('19:00'));
     await act(() => result.current.onSubmit());
 
     await waitFor(() =>
-      expect(result.current.departureTimeError).toBe('Indique une heure au format 08:00.'),
+      expect(result.current.returnTimeError).toBe(
+        'Le retour se fait après le départ, le même jour.',
+      ),
     );
     expect(result.current.priceError).toBe('Indique le prix de l’aller-retour.');
-    expect(result.current.returnTimeError).toBeUndefined();
     expect(tripService.proposeTrip).not.toHaveBeenCalled();
   });
 
@@ -209,8 +210,8 @@ describe('useProposeTripViewModel', () => {
     const { onDone, result, tripService } = await renderViewModel();
 
     await act(() => result.current.onSelectDay('2026-12-18'));
-    await act(() => result.current.onChangeDepartureTime('7h30'));
-    await act(() => result.current.onChangeReturnTime('17h'));
+    await act(() => result.current.onChangeDepartureTime('07:30'));
+    await act(() => result.current.onChangeReturnTime('17:00'));
     await act(() => result.current.onMoreSeats());
     await act(() => result.current.onChangePrice('8,50 €'));
     await act(() => result.current.onSubmit());
@@ -358,7 +359,7 @@ describe('useProposeTripViewModel, on a day the user already drives', () => {
   it('saves the price, the times and the seats while nobody is aboard', async () => {
     const { onDone, result, tripService } = await renderViewModel(undefined, [myTrip()]);
 
-    await act(() => result.current.onChangeDepartureTime('8h30'));
+    await act(() => result.current.onChangeDepartureTime('08:30'));
     await act(() => result.current.onChangePrice('9'));
     await act(() => result.current.onFewerSeats());
     expect(result.current.timesNotice).toBeNull();
@@ -399,15 +400,15 @@ describe('useProposeTripViewModel, on a day the user already drives', () => {
       okAsync([myTrip({ passengers: CLAIRE_AND_PAUL, freeSeats: 1 })]),
     );
 
-    await act(() => result.current.onChangeDepartureTime('8h30'));
+    await act(() => result.current.onChangeDepartureTime('08:30'));
     await act(() => result.current.onChangePrice('9'));
     await act(() => result.current.onSubmit());
 
     await waitFor(() => expect(result.current.isPriceLocked).toBe(true));
     expect(result.current.submitError).toBe('Quelqu’un vient de monter : le prix ne change plus.');
     expect(result.current.price).toBe('8,00');
-    // What the driver typed elsewhere stays.
-    expect(result.current.departureTime).toBe('8h30');
+    // What the driver changed elsewhere stays.
+    expect(result.current.departureTime).toBe('08:30');
     expect(onDone).not.toHaveBeenCalled();
 
     await act(() => result.current.onSubmit());
@@ -461,7 +462,7 @@ describe('useProposeTripViewModel, on a day the user already drives', () => {
       myTrip({ id: toTripId('trip-2')._unsafeUnwrap(), date: aLocalDate('2026-12-17') }),
     ]);
     await act(() => result.current.onSelectDay('2026-12-18'));
-    await act(() => result.current.onChangeDepartureTime('9h30'));
+    await act(() => result.current.onChangeDepartureTime('09:30'));
 
     await act(() => result.current.onSelectDay('2026-12-17'));
 

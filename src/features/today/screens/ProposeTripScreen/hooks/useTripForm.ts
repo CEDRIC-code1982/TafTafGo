@@ -5,7 +5,6 @@ import { useController, useForm } from 'react-hook-form';
 import {
   DEFAULT_TRIP_FORM,
   TRIP_FORM_SCHEMA,
-  parseTime,
   toPriceCents,
   toTripForm,
   type TripForm,
@@ -61,11 +60,9 @@ export const useTripForm = (editedTrip: TripOverview | undefined, onChange: () =
   /** Checks the fields, then hands over the terms of the trip as the server reads them. */
   const submit = (onValid: (terms: TripTerms) => void) => {
     form
-      .handleSubmit((values) => {
-        const departureTime = parseTime(values.departureTime);
-        const returnTime = parseTime(values.returnTime);
-        const priceCents = toPriceCents(values.price);
-        if (departureTime !== null && returnTime !== null && priceCents !== undefined) {
+      .handleSubmit(({ departureTime, price, returnTime }) => {
+        const priceCents = toPriceCents(price);
+        if (priceCents !== undefined) {
           onValid({ departureTime, returnTime, priceCents, seats });
         }
       })()
@@ -81,7 +78,6 @@ export const useTripForm = (editedTrip: TripOverview | undefined, onChange: () =
       isFewerSeatsDisabled: seats <= minSeats,
       isMoreSeatsDisabled: seats >= MAX_TRIP_SEATS,
       price: priceField.field.value,
-      departureTimeError: departureField.fieldState.error?.message,
       returnTimeError: returnField.fieldState.error?.message,
       priceError: priceField.fieldState.error?.message,
       onChangeDepartureTime: handleChange(departureField.field.onChange),
