@@ -252,11 +252,24 @@ describe('colours of the charter', () => {
   const initialState = logic.createInitialState();
   const forestState = logic.selectAccent(initialState, 'FOREST');
 
-  it('start from the selected accent, without a secondary one', () => {
+  it('start from the selected accent, without an optional one', () => {
     const state = logic.selectAccent(forestState, 'CUSTOM');
 
     expect(state.accent).toBe('CUSTOM');
-    expect(state.brand).toEqual({ main: '#1e6b52', secondary: null });
+    expect(state.brand).toEqual({
+      main: '#1e6b52',
+      secondary: null,
+      surface: null,
+      button: null,
+    });
+  });
+
+  it.each(['secondary', 'surface', 'button'])('take and lose the optional one: %s', (role) => {
+    const state = logic.selectAccent(initialState, 'CUSTOM');
+    const colouredState = logic.setBrandColour(state, role, '#ffe600');
+
+    expect(colouredState.brand).toEqual({ ...state.brand, [role]: '#ffe600' });
+    expect(logic.setBrandColour(colouredState, role, null)).toEqual(state);
   });
 
   it('wait under another accent until they are chosen again', () => {
@@ -275,17 +288,26 @@ describe('colours of the charter', () => {
 
     expect(logic.setBrandColour(state, 'main', null)).toBe(state);
     expect(logic.setBrandColour(state, 'main', '#E4002B')).toBe(state);
-    expect(logic.setBrandColour(state, 'secondary', 'red')).toBe(state);
+    for (const role of ['secondary', 'surface', 'button']) {
+      expect(logic.setBrandColour(state, role, 'red')).toBe(state);
+      expect(logic.setBrandColour(state, role, '#FFE600')).toBe(state);
+    }
   });
 });
 
 describe('stored state', () => {
   const initialState = logic.createInitialState();
+  const brand = {
+    main: '#e4002b',
+    secondary: '#ffe600',
+    surface: '#fff0e0',
+    button: '#0b1f3a',
+  };
   const usedState: DemoState = {
     version: 2,
     month: '2026-08',
     accent: 'CUSTOM',
-    brand: { main: '#e4002b', secondary: '#ffe600' },
+    brand,
     codeNumber: 3,
     acceptedIds: ['request-1'],
     refusedIds: ['request-2'],
@@ -297,13 +319,28 @@ describe('stored state', () => {
   });
 
   it.each([
-    { brand: { main: '#e4002b', secondary: null } },
+    { brand: { ...brand, secondary: null, surface: null, button: null } },
+    { brand: { ...brand, surface: null } },
+    { brand: { ...brand, button: null } },
     { accent: 'OCEAN' },
     { accent: 'OCEAN', brand: null },
   ])('is read back with %j', (change) => {
     const state = { ...usedState, ...change };
 
     expect(logic.parseStoredState(JSON.stringify(state))).toEqual(state);
+  });
+
+  it.each([
+    { accent: 'CUSTOM', brand: { main: '#e4002b', secondary: '#ffe600' } },
+    { accent: 'CUSTOM', brand: { main: '#e4002b', secondary: null } },
+    { accent: 'OCEAN', brand: { main: '#e4002b', secondary: '#ffe600' } },
+  ])('keeps the colours of the version that had only two of them, with %j', (change) => {
+    const state = { ...usedState, ...change };
+
+    expect(logic.parseStoredState(JSON.stringify(state))).toEqual({
+      ...state,
+      brand: { ...change.brand, surface: null, button: null },
+    });
   });
 
   it.each([null, '', '{', 'null', '[]', '12', '"text"', '{}'])('ignores %j', (text) => {
@@ -327,6 +364,14 @@ describe('stored state', () => {
     { brand: { main: '#e4002b\n', secondary: null } },
     { brand: { main: ['#e4002b'], secondary: null } },
     { brand: { main: '#e4002b', secondary: 'red' } },
+    { brand: { ...brand, surface: 'red' } },
+    { brand: { ...brand, surface: '#FFF0E0' } },
+    { brand: { ...brand, surface: ['#fff0e0'] } },
+    { brand: { ...brand, button: '#fa0' } },
+    { brand: { ...brand, button: '#0b1f3a;x:y' } },
+    { brand: { ...brand, button: false } },
+    { brand: { surface: '#fff0e0', button: '#0b1f3a' } },
+    { accent: 'OCEAN', brand: { ...brand, surface: '' } },
     { accent: 'OCEAN', brand: { main: 'red', secondary: null } },
     { accent: 'OCEAN', brand: undefined },
     { codeNumber: -1 },

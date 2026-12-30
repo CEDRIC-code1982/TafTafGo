@@ -26,6 +26,10 @@
   const LOGO_SIDE = 320;
   /** A square of LOGO_SIDE that does not compress at all takes about 550,000 characters. */
   const LOGO_MAX_LENGTH = 600000;
+  /** Each of these colours of the charter can be `null`: what it colours then keeps its default. */
+  const OPTIONAL_BRAND_ROLES = ['secondary', 'surface', 'button'];
+  /** In the order of the settings screen. */
+  const BRAND_ROLES = ['main', ...OPTIONAL_BRAND_ROLES];
   const UNREADABLE_LOGO_MESSAGE =
     'Cette image est illisible. Vérifiez qu’elle s’ouvre sur votre appareil, ou choisissez un autre fichier.';
   const MONTH_NAMES = [
@@ -117,7 +121,7 @@
     version: STATE_VERSION,
     month: demo.data.closedMonths[demo.data.closedMonths.length - 1].month,
     accent: demo.data.accents[0].id,
-    /** Colours of the charter, { main, secondary }, once that option has been chosen. */
+    /** Colours of the charter, one for each of BRAND_ROLES, once that option has been chosen. */
     brand: null,
     codeNumber: 0,
     acceptedIds: [],
@@ -184,6 +188,8 @@
     state.brand ?? {
       main: demo.data.accents.find(({ id }) => id === state.accent).lightPrimary,
       secondary: null,
+      surface: null,
+      button: null,
     };
 
   /** Under another accent, the colours of the charter are kept for when the company comes back. */
@@ -198,9 +204,11 @@
   const isBrand = (value) =>
     isRecord(value) &&
     demo.colours.isColour(value.main) &&
-    (value.secondary === null || demo.colours.isColour(value.secondary));
+    OPTIONAL_BRAND_ROLES.every(
+      (role) => value[role] === null || demo.colours.isColour(value[role]),
+    );
 
-  /** `role` is 'main' or 'secondary'. Only the secondary colour can be `null`. */
+  /** `role` is one of BRAND_ROLES. The main colour cannot be `null`. */
   const setBrandColour = (state, role, colour) => {
     const brand = { ...state.brand, [role]: colour };
 
@@ -259,10 +267,16 @@
     );
   };
 
+  /** A state stored before the sections and the buttons had their own colours says nothing of them. */
+  const addMissingColours = (value) =>
+    isRecord(value) && isRecord(value.brand)
+      ? { ...value, brand: { surface: null, button: null, ...value.brand } }
+      : value;
+
   /** The text comes from the browser storage, where anything can be: malformed means ignored. */
   const parseStoredState = (text) => {
     try {
-      const value = JSON.parse(text);
+      const value = addMissingColours(JSON.parse(text));
 
       return isValidState(value) ? value : createInitialState();
     } catch {
@@ -311,7 +325,9 @@
       : null;
 
   demo.logic = {
+    BRAND_ROLES,
     LOGO_TYPES,
+    OPTIONAL_BRAND_ROLES,
     UNREADABLE_LOGO_MESSAGE,
     acceptRequest,
     createInitialState,

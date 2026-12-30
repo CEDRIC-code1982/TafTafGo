@@ -2,16 +2,18 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { runDemoScripts } from '../../utils/companyDemo';
+import { readDemoFile, runDemoScripts } from '../../utils/companyDemo';
 import {
   createPaletteReader,
+  getContrast,
   listUnreadableControls,
   listUnreadableTexts,
+  type Palette,
   THEMES,
   type Theme,
 } from '../../utils/companyDemoColours';
 
-const { data } = runDemoScripts(['data.js']);
+const { colours, data } = runDemoScripts(['data.js', 'colours.js']);
 
 const CASES = data.accents.flatMap(({ id }) => THEMES.map((theme) => ({ accent: id, theme })));
 
@@ -35,6 +37,58 @@ describe('contrast of the company space demo', () => {
 
   it.each(data.accents)('starts the charter from the light colour of $id', (accent) => {
     expect(createPaletteReader(accent.id, 'light')()['primary']).toBe(accent.lightPrimary);
+  });
+
+  it.each(CASES)('gives the buttons the colour of $accent in $theme', ({ accent, theme }) => {
+    const palette = createPaletteReader(accent, theme)();
+
+    expect(palette['primary']).toMatch(/^#[0-9a-f]{6}$/);
+    expect([
+      palette['button'],
+      palette['on-button'],
+      palette['button-border'],
+      palette['button-outline'],
+    ]).toEqual([palette['primary'], palette['on-primary'], palette['primary'], palette['primary']]);
+  });
+
+  it.each(THEMES)('keeps the %s sections of a charter that has no colour for them', (theme) => {
+    const brand = { main: '#3b37d6', secondary: null, surface: null, button: null };
+    const charter = createPaletteReader('CUSTOM', theme)(colours.listVariables(brand));
+    const initial = createPaletteReader('INDIGO', theme)();
+
+    expect([charter['surface-card'], charter['border']]).toEqual([
+      initial['surface-card'],
+      initial['border'],
+    ]);
+  });
+
+  it('sets the buttons of the charter after those that follow the accent, on each swatch', () => {
+    const css = readDemoFile('style.css');
+    const sharedRule = css.indexOf(':root,\n[data-accent] {\n  --button: var(--primary);');
+
+    expect(sharedRule).toBeGreaterThan(css.indexOf("[data-accent='BURGUNDY'] {"));
+    // Same weight for both selectors: the last one in the file wins.
+    expect(css.indexOf("[data-accent='CUSTOM'] {")).toBeGreaterThan(sharedRule);
+    expect(css.lastIndexOf('--button: var(--primary);')).toBeLessThan(
+      css.indexOf('--button: var(--brand-light-button);'),
+    );
+  });
+
+  it('prints the sections on white, and keeps the light colours readable on it', () => {
+    const css = readDemoFile('style.css');
+    const printRule = css.indexOf(
+      "[data-accent='CUSTOM'] {\n    --surface-card: var(--paper);",
+      css.indexOf('@media print {'),
+    );
+    const brand = { main: '#ffe600', secondary: null, surface: '#ff8800', button: '#ffe600' };
+    const palette = createPaletteReader('CUSTOM', 'light')(colours.listVariables(brand));
+    const printed: Palette = { ...palette, 'surface-card': palette['paper'] ?? '' };
+
+    expect(css.indexOf('@media print {')).toBeGreaterThan(0);
+    expect(printRule).toBeGreaterThan(css.lastIndexOf('--surface-card: var(--brand-dark-surface)'));
+    expect(listUnreadableTexts(printed)).toEqual([]);
+    expect(listUnreadableControls(printed)).toEqual([]);
+    expect(getContrast(printed['button-outline'], printed['paper'])).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(CASES)('keeps the band of the poster in its accent with $accent', (options) => {

@@ -214,13 +214,11 @@
             requestCount === 0 ? 'Voir les salariés' : 'Voir les demandes',
           ]),
         ]),
-        buildCard('À venir\u00a0: le relevé mensuel', [
+        buildCard('Le relevé mensuel', [
           build('p', {}, [
-            'Un relevé mensuel en PDF est prévu pour les salariés. Il n’existe pas encore.',
+            'Dans l’application, chaque salarié peut créer sur son téléphone le relevé d’un mois clos, en PDF. Il le remet lui-même, s’il le souhaite.',
           ]),
-          build('p', {}, [
-            'Chaque salarié le remettra lui-même, s’il le souhaite. L’employeur décidera de l’accepter ou non.',
-          ]),
+          build('p', {}, ['Votre espace ne reçoit pas ces relevés et n’en montre rien.']),
         ]),
       ]),
     ]),
@@ -458,10 +456,45 @@
     ]);
   };
 
-  const BRAND_TITLES = { main: 'Couleur principale', secondary: 'Couleur secondaire' };
-  const BRAND_CONTEXTS = {
-    main: 'de la couleur principale',
-    secondary: 'de la couleur secondaire',
+  /**
+   * What the panel says of each colour. `context` completes a name for screen readers, `use` tells
+   * what the colour is for, `applied` and `removed` are announced. Only an optional colour has
+   * `legend`, `removal` and `removed`.
+   */
+  const BRAND_TEXTS = {
+    main: {
+      title: 'Couleur principale',
+      context: 'de la couleur principale',
+      use: 'Pour les liens, le graphique et l’affiche. Les boutons la prennent aussi, sauf si vous leur choisissez un fond.',
+      applied: 'Couleur principale appliquée',
+    },
+    secondary: {
+      title: 'Couleur secondaire',
+      legend: 'Couleur secondaire (facultative)',
+      context: 'de la couleur secondaire',
+      use: 'Pour les fonds doux et le bandeau de l’affiche. Sans elle, ils viennent de la couleur principale.',
+      applied: 'Couleur secondaire appliquée',
+      removal: 'Retirer la couleur secondaire',
+      removed: 'Couleur secondaire retirée.',
+    },
+    surface: {
+      title: 'Fond des sections',
+      legend: 'Fond des sections (facultatif)',
+      context: 'du fond des sections',
+      use: 'Pour les sections de chaque écran, l’en-tête, les champs et les fenêtres de confirmation. Le fond de la page et l’affiche ne changent pas.',
+      applied: 'Fond des sections appliqué',
+      removal: 'Retirer le fond des sections',
+      removed: 'Fond des sections retiré.',
+    },
+    button: {
+      title: 'Fond des boutons',
+      legend: 'Fond des boutons (facultatif)',
+      context: 'du fond des boutons',
+      use: 'Pour le fond des boutons pleins, et pour le texte et le contour des autres. Sans lui, ils suivent la couleur principale. Les boutons rouges et celui du bandeau d’avertissement ne changent pas.',
+      applied: 'Fond des boutons appliqué',
+      removal: 'Retirer le fond des boutons',
+      removed: 'Fond des boutons retiré.',
+    },
   };
   const PLACE_LABELS = {
     main: {
@@ -472,12 +505,20 @@
       paper: 'Sur l’affiche',
     },
     secondary: { light: 'Fonds doux en clair', dark: 'Fonds doux en sombre' },
+    surface: { light: 'Sections en clair', dark: 'Sections en sombre' },
+    button: {
+      fill: 'Fond des boutons pleins',
+      lightBorder: 'Contour des boutons pleins en clair',
+      lightOutline: 'Texte et contour des autres boutons en clair',
+      darkBorder: 'Contour des boutons pleins en sombre',
+      darkOutline: 'Texte et contour des autres boutons en sombre',
+    },
   };
 
   const buildBrandLabel = (id, label, role) =>
     build('label', { for: id }, [
       label,
-      build('span', { class: 'visually-hidden' }, [` ${BRAND_CONTEXTS[role]}`]),
+      build('span', { class: 'visually-hidden' }, [` ${BRAND_TEXTS[role].context}`]),
     ]);
 
   /**
@@ -517,29 +558,31 @@
     ];
   };
 
+  const buildBrandColour = (role, { onRemove, ...callbacks }) => {
+    const { title, legend = title, use, removal } = BRAND_TEXTS[role];
+    const removeButtons = logic.OPTIONAL_BRAND_ROLES.includes(role)
+      ? [
+          buildButton({
+            label: removal,
+            className: 'button button-danger',
+            id: `remove-${role}`,
+            onClick: () => onRemove(role),
+          }),
+        ]
+      : [];
+
+    return build('fieldset', { class: 'brand-colour' }, [
+      build('legend', {}, [legend]),
+      build('p', { class: 'caption', id: `brand-${role}-use` }, [use]),
+      ...buildBrandFields(role, callbacks),
+      ...removeButtons,
+    ]);
+  };
+
   /** Built once with the screen, then updated in place by app.js, and hidden under another accent. */
-  const buildBrandPanel = ({ onSecondaryRemove, ...callbacks }) =>
+  const buildBrandPanel = (callbacks) =>
     build('div', { class: 'brand-panel', id: 'brand-panel' }, [
-      build('fieldset', { class: 'brand-colour' }, [
-        build('legend', {}, [BRAND_TITLES.main]),
-        build('p', { class: 'caption', id: 'brand-main-use' }, [
-          'Pour les boutons, les liens, le graphique et l’affiche.',
-        ]),
-        ...buildBrandFields('main', callbacks),
-      ]),
-      build('fieldset', { class: 'brand-colour' }, [
-        build('legend', {}, [`${BRAND_TITLES.secondary} (facultative)`]),
-        build('p', { class: 'caption', id: 'brand-secondary-use' }, [
-          'Pour les fonds doux et le bandeau de l’affiche. Sans elle, tout vient de la couleur principale.',
-        ]),
-        ...buildBrandFields('secondary', callbacks),
-        buildButton({
-          label: 'Retirer la couleur secondaire',
-          className: 'button button-danger',
-          id: 'remove-secondary',
-          onClick: onSecondaryRemove,
-        }),
-      ]),
+      ...logic.BRAND_ROLES.map((role) => buildBrandColour(role, callbacks)),
       build('p', { class: 'caption', id: 'brand-help' }, [
         'Exemple de code\u00a0: #E4002B. Cherchez le code hexadécimal dans la charte graphique de l’entreprise. Les valeurs RVB, CMJN ou Pantone ne sont pas acceptées.',
       ]),
@@ -563,17 +606,21 @@
       return [];
     }
 
-    const groups = ['main', 'secondary']
-      .map((role) => ({ role, uses: adjustments.filter((a) => a.role === role) }))
-      .filter(({ uses }) => uses.length > 0);
+    const groups = logic.BRAND_ROLES.map((role) => ({
+      role,
+      uses: adjustments.filter((a) => a.role === role),
+    })).filter(({ uses }) => uses.length > 0);
+
+    // The only two colours that the band can take, whatever the others in the list.
+    const bandColour = brand.secondary === null ? 'principale' : 'secondaire';
 
     return [
       build('p', { class: 'caption' }, [
-        'Pour que tout reste lisible, une teinte plus claire ou plus foncée remplace la couleur choisie à ces endroits. Le bandeau de l’affiche garde la couleur exacte.',
+        `Pour que tout reste lisible, une teinte plus claire ou plus foncée remplace chaque couleur ci-dessous aux endroits indiqués. Le bandeau de l’affiche garde la couleur ${bandColour} exacte.`,
       ]),
       ...groups.map(({ role, uses }) =>
         build('div', {}, [
-          build('p', { class: 'adjustment-title' }, [BRAND_TITLES[role]]),
+          build('p', { class: 'adjustment-title' }, [BRAND_TEXTS[role].title]),
           build('ul', { class: 'shades' }, [
             buildShade('Choisie', brand[role]),
             ...uses.map(({ place, applied }) => buildShade(PLACE_LABELS[role][place], applied)),
@@ -645,12 +692,16 @@
           {
             class: 'preview',
             role: 'img',
-            'aria-label': 'Un bouton, un lien et une étiquette avec les couleurs appliquées',
+            'aria-label':
+              'Sur le fond de la page, une section avec un bouton plein, un bouton à contour, un lien et une étiquette, dans les couleurs appliquées',
           },
           [
-            build('span', { class: 'button button-primary' }, ['Bouton']),
-            build('span', { class: 'preview-link' }, ['Lien']),
-            build('span', { class: 'chip' }, ['Étiquette']),
+            build('div', { class: 'preview-section' }, [
+              build('span', { class: 'button button-primary' }, ['Bouton plein']),
+              build('span', { class: 'button button-secondary' }, ['Bouton à contour']),
+              build('span', { class: 'preview-link' }, ['Lien']),
+              build('span', { class: 'chip' }, ['Étiquette']),
+            ]),
           ],
         ),
       ]),
@@ -665,7 +716,7 @@
   ];
 
   demo.views = {
-    BRAND_TITLES,
+    BRAND_TEXTS,
     buildAdjustments,
     buildDashboard,
     buildEmployees,
