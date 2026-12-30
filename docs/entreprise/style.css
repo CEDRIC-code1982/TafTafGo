@@ -56,10 +56,31 @@
   --paper-accent: #9b2c4a;
 }
 
-/* The colours of the charter: colours.js computes the --brand-* values, app.js puts them on <html>. */
+/*
+ * The buttons follow the accent. Set again on each swatch, like the accent itself: a variable that
+ * is inherited keeps the value it was given on <html>.
+ */
+:root,
+[data-accent] {
+  --button: var(--primary);
+  --on-button: var(--on-primary);
+  --button-border: var(--primary);
+  --button-outline: var(--primary);
+}
+
+/*
+ * The colours of the charter: colours.js computes the --brand-* values, app.js puts them on <html>.
+ * After the rule above, which has the same weight: its buttons can have a colour of their own.
+ */
 [data-accent='CUSTOM'] {
+  --surface-card: var(--brand-light-surface);
+  --border: var(--brand-light-border);
   --primary: var(--brand-light-primary);
   --on-primary: #ffffff;
+  --button: var(--brand-light-button);
+  --on-button: var(--brand-light-on-button);
+  --button-border: var(--brand-light-button-border);
+  --button-outline: var(--brand-light-button-outline);
   --primary-soft: var(--brand-light-primary-soft);
   --on-primary-soft: var(--brand-light-on-primary-soft);
   --paper-accent: var(--brand-paper-accent);
@@ -109,8 +130,14 @@
   }
 
   [data-accent='CUSTOM'] {
+    --surface-card: var(--brand-dark-surface);
+    --border: var(--brand-dark-border);
     --primary: var(--brand-dark-primary);
     --on-primary: #0f0f24;
+    --button: var(--brand-dark-button);
+    --on-button: var(--brand-dark-on-button);
+    --button-border: var(--brand-dark-button-border);
+    --button-outline: var(--brand-dark-button-outline);
     --primary-soft: var(--brand-dark-primary-soft);
     --on-primary-soft: var(--brand-dark-on-primary-soft);
   }
@@ -244,14 +271,14 @@ main:focus-visible,
 }
 
 .button-primary {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--on-primary);
+  border-color: var(--button-border);
+  background: var(--button);
+  color: var(--on-button);
 }
 
 .button-secondary {
-  border-color: var(--primary);
-  color: var(--primary);
+  border-color: var(--button-outline);
+  color: var(--button-outline);
 }
 
 .button-danger {
@@ -924,11 +951,22 @@ fieldset {
   height: 5rem;
 }
 
+/* A piece of the page, and one of its sections on it. */
 .preview {
+  width: 100%;
+  padding: 1rem;
+  border-radius: 1.125rem;
+  background: var(--surface-app);
+}
+
+.preview-section {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
+  padding: 1rem;
+  border-radius: 0.875rem;
+  background: var(--surface-card);
 }
 
 .preview-link {
@@ -1056,6 +1094,11 @@ dialog p {
 
   body {
     background: none;
+  }
+
+  /* The sections print on the white of the sheet, even when the browser prints backgrounds. */
+  [data-accent='CUSTOM'] {
+    --surface-card: var(--paper);
   }
 
   [data-screen='invitation'] > :not(main),

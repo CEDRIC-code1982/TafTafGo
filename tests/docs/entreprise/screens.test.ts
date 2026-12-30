@@ -104,6 +104,18 @@ describe('dashboard', () => {
     expect(text).toContain('Le nom et la date des demandes en attente');
   });
 
+  it('says who creates the monthly statement, and that the company gets nothing of it', () => {
+    const page = openDemoPage();
+    const card = page
+      .findAll('.card')
+      .find(({ textContent }) => textContent.startsWith('Le relevé mensuel'));
+
+    expect(card?.textContent).toContain('chaque salarié peut créer sur son téléphone');
+    expect(card?.textContent).toContain('d’un mois clos, en PDF. Il le remet lui-même');
+    expect(card?.textContent).toContain('Votre espace ne reçoit pas ces relevés');
+    expect(page.getText('main')).not.toMatch(/À venir|n’existe pas encore/);
+  });
+
   it('keeps the figures of a closed month after an acceptance and two removals', () => {
     const page = openScreen('#salaries');
     page.click('[data-action="accept"]');
@@ -240,6 +252,20 @@ describe('invitation', () => {
   it('tells the employees on the poster what the company sees, before what it never sees', () => {
     expect(openScreen('#invitation').getText('.poster-privacy')).toMatch(
       /^L’entreprise voit votre nom, votre date d’inscription .+ Elle ne voit jamais /,
+    );
+  });
+});
+
+describe('settings', () => {
+  it('previews a section with a filled and an outlined button', () => {
+    const page = openScreen('#reglages');
+
+    expect(listTexts(page, '.preview .preview-section .button-primary')).toEqual(['Bouton plein']);
+    expect(listTexts(page, '.preview .preview-section .button-secondary')).toEqual([
+      'Bouton à contour',
+    ]);
+    expect(page.find('.preview').getAttribute('aria-label')).toMatch(
+      /section avec un bouton plein, un bouton à contour, un lien et une étiquette/,
     );
   });
 });

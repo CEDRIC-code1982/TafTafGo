@@ -298,9 +298,13 @@
   const PICK_PAUSE_MS = 500;
 
   /** Message under each code, drawn by refreshBrandPanel. */
-  const codeErrors = { main: '', secondary: '' };
+  const codeErrors = Object.fromEntries(logic.BRAND_ROLES.map((role) => [role, '']));
+  /** What refreshPickers last put in each picker: found there again, it is no choice. */
+  const pickerColours = {};
   /** The colour a picker has just given, { role, colour, timer }, until it is stored. */
   let pendingPick = null;
+  /** Missing in an old browser, where the pickers then show the colours of the light theme. */
+  const darkThemeQuery = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
   let isPressing = false;
   let isRefreshWaiting = false;
 
@@ -314,11 +318,38 @@
     }
   };
 
-  /** A picker cannot be empty: without a secondary colour, it shows the one of the poster's band. */
-  const refreshPickers = () => {
-    const { main: mainColour, secondary } = logic.getBrand(state);
-    document.getElementById('brand-main-picker').value = mainColour;
-    document.getElementById('brand-secondary-picker').value = secondary ?? mainColour;
+  /**
+   * What is shown for want of an optional colour: the band of the poster, and the sections and the
+   * filled buttons as they are in the theme of the browser.
+   */
+  const getDefaultColours = (brand) => {
+    const { light, dark } = colours.buildShades(brand);
+    const { surface, button } = darkThemeQuery?.matches ? dark : light;
+
+    return { secondary: brand.main, surface, button };
+  };
+
+  /** A picker cannot be empty: without a colour of its own, it shows the one really applied. */
+  const refreshPickers = (roles = logic.BRAND_ROLES) => {
+    const brand = logic.getBrand(state);
+    const defaultColours = getDefaultColours(brand);
+    for (const role of roles) {
+      pickerColours[role] = brand[role] ?? defaultColours[role];
+      document.getElementById(`brand-${role}-picker`).value = pickerColours[role];
+    }
+  };
+
+  /** The page follows the theme by itself, not the pickers. One in use keeps what it was given. */
+  const handleThemeChange = () => {
+    if (!document.getElementById('brand-panel')) {
+      return;
+    }
+
+    refreshPickers(
+      logic.BRAND_ROLES.filter(
+        (role) => document.getElementById(`brand-${role}-picker`).value === pickerColours[role],
+      ),
+    );
   };
 
   /** Writing in a field moves its caret: one that already holds the right text is left alone. */
@@ -344,12 +375,14 @@
     for (const [role, message] of Object.entries(codeErrors)) {
       showFieldError(document.getElementById(`brand-${role}-code`), `brand-${role}-error`, message);
     }
-    const removeButton = document.getElementById('remove-secondary');
-    // Reached with the Tab key from the code that was just emptied: hidden, it would lose the focus.
-    if (brand.secondary === null && document.activeElement === removeButton) {
-      focusById('brand-secondary-code');
+    for (const role of logic.OPTIONAL_BRAND_ROLES) {
+      const removeButton = document.getElementById(`remove-${role}`);
+      // Reached with the Tab key from the code that was just emptied: hidden, it would lose the focus.
+      if (brand[role] === null && document.activeElement === removeButton) {
+        focusById(`brand-${role}-code`);
+      }
+      removeButton.hidden = brand[role] === null;
     }
-    removeButton.hidden = brand.secondary === null;
     document.getElementById('brand-adjustments').replaceChildren(...views.buildAdjustments(brand));
   };
 
@@ -380,9 +413,10 @@
   };
 
   const refreshBrand = () => {
-    const { main: mainColour, secondary } = logic.getBrand(state);
-    showCode('main', mainColour);
-    showCode('secondary', secondary);
+    const brand = logic.getBrand(state);
+    for (const role of logic.BRAND_ROLES) {
+      showCode(role, brand[role]);
+    }
     refreshPickers();
     refreshBrandPanel();
   };
@@ -400,11 +434,9 @@
       .listAdjustments(logic.getBrand(state))
       .some((adjustment) => adjustment.role === role);
     const suffix = isAdjusted
-      ? ' Une teinte plus claire ou plus foncée la remplace là où c’est nécessaire pour que tout reste lisible.'
+      ? ' Une teinte plus claire ou plus foncée remplace cette couleur là où c’est nécessaire pour que tout reste lisible.'
       : '';
-    announce(
-      `${views.BRAND_TITLES[role]} appliquée\u00a0: ${colours.formatCode(colour)}.${suffix}`,
-    );
+    announce(`${views.BRAND_TEXTS[role].applied}\u00a0: ${colours.formatCode(colour)}.${suffix}`);
   };
 
   const cancelPick = () => {
@@ -439,7 +471,7 @@
 
   /**
    * Neither stored nor announced. The colour the picker had when it was opened is no choice: it is
-   * what remains after a cancel, and without a secondary colour it is only the main one.
+   * what remains after a cancel, and for want of an optional colour it is only its default.
    */
   const handleBrandPreview = (role, colour) => {
     if (!canPick()) {
@@ -452,7 +484,7 @@
       applyPick();
     }
     const brand = logic.getBrand(state);
-    const isChosen = colour !== (brand[role] ?? brand.main);
+    const isChosen = colour !== pickerColours[role];
     applyBrand(isChosen ? { ...brand, [role]: colour } : brand);
     showCode(role, isChosen ? colour : brand[role]);
     refreshAfterPress();
@@ -460,28 +492,30 @@
 
   const handleBrandPick = (role, colour) => {
     handleBrandPreview(role, colour);
-    const brand = logic.getBrand(state);
-    if (canPick() && colour !== (brand[role] ?? brand.main)) {
+    if (canPick() && colour !== pickerColours[role]) {
       pendingPick = { role, colour, timer: window.setTimeout(applyPick, PICK_PAUSE_MS) };
     }
   };
 
-  const handleSecondaryRemove = () => {
+  const removeBrandColour = (role) => {
+    showCode(role, null);
+    storeBrandColour(role, null);
+  };
+
+  const handleBrandRemove = (role) => {
     applyPick();
-    showCode('secondary', null);
-    storeBrandColour('secondary', null);
-    focusById('brand-secondary-code');
-    announce('Couleur secondaire retirée.');
+    removeBrandColour(role);
+    focusById(`brand-${role}-code`);
+    announce(views.BRAND_TEXTS[role].removed);
   };
 
   const handleBrandCode = (role, text) => {
     applyPick();
-    if (role === 'secondary' && text.trim() === '') {
-      const isRemoval = logic.getBrand(state).secondary !== null;
-      showCode('secondary', null);
-      storeBrandColour('secondary', null);
+    if (logic.OPTIONAL_BRAND_ROLES.includes(role) && text.trim() === '') {
+      const isRemoval = logic.getBrand(state)[role] !== null;
+      removeBrandColour(role);
       if (isRemoval) {
-        announce('Couleur secondaire retirée.');
+        announce(views.BRAND_TEXTS[role].removed);
       }
 
       return;
@@ -630,7 +664,7 @@
           onPreview: handleBrandPreview,
           onPick: handleBrandPick,
           onCode: handleBrandCode,
-          onSecondaryRemove: handleSecondaryRemove,
+          onRemove: handleBrandRemove,
         },
         onLogoChoice: handleLogoChoice,
       }),
@@ -708,6 +742,8 @@
   dialog.addEventListener('close', handleDialogClose);
   resetButton.addEventListener('click', handleReset);
   window.addEventListener('hashchange', handleNavigation);
+  // Safari 13 knows the query but not its events: the pickers then wait for the next refresh.
+  darkThemeQuery?.addEventListener?.('change', handleThemeChange);
   document.documentElement.addEventListener('pointerdown', handlePressStart);
   // A context menu can swallow the release: the next key press then ends the wait.
   for (const eventName of ['pointerup', 'pointercancel', 'keydown']) {
