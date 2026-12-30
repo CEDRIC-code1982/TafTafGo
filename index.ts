@@ -1,3 +1,6 @@
+// First on purpose: a crash while the other modules load must be reported too.
+import './src/crashReporting';
+
 import { registerRootComponent } from 'expo';
 
 import { App } from './App';

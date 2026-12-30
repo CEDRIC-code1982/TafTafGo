@@ -63,6 +63,27 @@ export interface DeviceIdentity {
   getDeviceId: () => Result<string, DomainError>;
 }
 
+/**
+ * What a report says of an unexpected error. Only names written in the code: never a value typed
+ * by a user, read from the server or quoted by an error message.
+ */
+export interface ErrorDiagnostic {
+  /** Code of the error, e.g. 'unexpected'. */
+  code: string;
+  /** What the app was doing: the name of a function, e.g. 'validate_trip'. */
+  operation: string;
+  /** Technical code, or name of the field at fault. */
+  detail?: string;
+}
+
+/**
+ * Port to the reports of unexpected errors. Reporting is never awaited and never fails: an app
+ * already in trouble has nothing to do with a report that could not leave.
+ */
+export interface ErrorReporter {
+  report: (diagnostic: ErrorDiagnostic) => void;
+}
+
 /** Features that a plan may open or close. Screens ask for one, never for a plan. */
 export const Feature = {
   EMPLOYER_STATEMENT: 'employerStatement',

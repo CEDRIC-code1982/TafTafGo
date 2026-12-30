@@ -137,14 +137,19 @@ Ces dix jobs (`typecheck`, `lint`, `architecture`, `test`, `harness`, `secrets`,
 
 Aucun secret n'est versionné ni embarqué dans l'app.
 
-| Valeur                                                             | Où                                            | Utilisée par   |
-| ------------------------------------------------------------------ | --------------------------------------------- | -------------- |
-| `EXPO_TOKEN`                                                       | GitHub, environnement `production`, secret    | `release.yml`  |
-| `SUPABASE_DB_URL` (URL du _session pooler_, avec mot de passe)     | GitHub, environnement `production`, secret    | `backup.yml`   |
-| `BACKUP_AGE_RECIPIENT` (clé publique `age`)                        | GitHub, environnement `production`, variable  | `backup.yml`   |
-| `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`                    | GitHub, environnement `production`, secret    | `release.yml`  |
-| `SUPABASE_PROJECT_REF`                                             | GitHub, environnement `production`, variable  | `release.yml`  |
-| `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | EAS, environnements `preview` et `production` | build de l'app |
+| Valeur                                                             | Où                                                    | Utilisée par   |
+| ------------------------------------------------------------------ | ----------------------------------------------------- | -------------- |
+| `EXPO_TOKEN`                                                       | GitHub, environnement `production`, secret            | `release.yml`  |
+| `SUPABASE_DB_URL` (URL du _session pooler_, avec mot de passe)     | GitHub, environnement `production`, secret            | `backup.yml`   |
+| `BACKUP_AGE_RECIPIENT` (clé publique `age`)                        | GitHub, environnement `production`, variable          | `backup.yml`   |
+| `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`                    | GitHub, environnement `production`, secret            | `release.yml`  |
+| `SUPABASE_PROJECT_REF`                                             | GitHub, environnement `production`, variable          | `release.yml`  |
+| `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | EAS, environnements `preview` et `production`         | build de l'app |
+| `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_SENTRY_ENVIRONMENT`         | EAS, environnements `preview` et `production`         | build de l'app |
+| `SENTRY_ORG`, `SENTRY_PROJECT`                                     | EAS, environnements `preview` et `production`         | build de l'app |
+| `SENTRY_AUTH_TOKEN`                                                | EAS, environnements `preview` et `production`, secret | build de l'app |
+
+L'adresse d'envoi des plantages (`EXPO_PUBLIC_SENTRY_DSN`) est publique : elle permet d'envoyer un rapport, jamais d'en lire un. Sans elle, l'app fonctionne et n'envoie rien. `SENTRY_AUTH_TOKEN` est un vrai secret : il sert pendant le build à envoyer les _source maps_, qui rendent les rapports lisibles, et n'entre pas dans l'app. `SENTRY_ORG`, `SENTRY_PROJECT` et `SENTRY_AUTH_TOKEN` vont ensemble : avec les deux premières sans le jeton, ou si l'envoi des _source maps_ échoue, le build s'arrête. `SENTRY_DISABLE_AUTO_UPLOAD=true` le laisse passer, avec des rapports illisibles.
 
 La clé `age` doit être une clé classique (`age1…`) : depuis sa version 1.4, `age-keygen` crée par défaut une clé post-quantique (`age1pq1…`), que la version d'`age` installée par `backup.yml` ne sait pas utiliser.
 
@@ -156,6 +161,24 @@ age-keygen -y ~/chemin/vers/cle.txt             # la clé publique, pour BACKUP_
 La clé privée reste hors de GitHub, avec une copie dans un gestionnaire de mots de passe : sans elle, les sauvegardes sont illisibles.
 
 Sans `SUPABASE_DB_URL` ni `BACKUP_AGE_RECIPIENT`, `backup.yml` réussit sans rien sauvegarder et l'annonce dans un avertissement.
+
+### Rapports de plantage
+
+L'app envoie à Sentry ses plantages et ses erreurs inattendues. Une erreur du code JavaScript passe d'abord par un filtre qui ne garde qu'une liste de champs autorisés (`src/services/infra/crashReporting/eventFilter.ts`).
+
+Un plantage du code natif et un blocage de l'app sur Android **ne passent pas par ce filtre**. Leur rapport contient aussi un identifiant d'installation tiré au hasard, l'identifiant, la langue et le fuseau horaire du téléphone, et le message brut de l'erreur. Ils arrivent donc jusqu'à Sentry, et ce sont les réglages du compte qui les retirent avant l'enregistrement. À créer dans « Security & Privacy » avant le premier build qui envoie des rapports :
+
+| Réglage                                    | Méthode | Données                                     | Source                                                                                             |
+| ------------------------------------------ | ------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Adresse IP                                 | —       | —                                           | option « Prevent Storing of IP Addresses »                                                         |
+| Identifiant d'installation                 | Remove  | Anything                                    | `$user.id`                                                                                         |
+| Ville déduite de l'adresse IP              | Remove  | Anything                                    | `$user.geo.**`                                                                                     |
+| Identifiant, langue et fuseau du téléphone | Remove  | Anything                                    | une règle pour chacun : `contexts.device.id`, `contexts.device.locale`, `contexts.device.timezone` |
+| Langue et fuseau, rangés à part            | Remove  | Anything                                    | une règle pour chacun : `contexts.culture.locale`, `contexts.culture.timezone`                     |
+| Adresses et liens dans un message d'erreur | Replace | Email Addresses, IP Addresses, Auth in URLs | `$error.value`                                                                                     |
+| Code de connexion dans un message d'erreur | Replace | Regex Matches, `code=[^&\s]+`               | `$error.value`                                                                                     |
+
+Une règle ne vaut que pour les rapports reçus après sa création. Après un premier plantage provoqué, ouvrir le JSON du rapport et vérifier que rien de tout cela n'y figure. Un message natif qui citerait autre chose, comme un prénom, ne serait pas reconnu par ces règles.
 
 ### Supprimer un compte
 
@@ -431,9 +454,10 @@ Les fichiers déchiffrés contiennent de vraies données personnelles, et `.giti
 
 ### Quotas et risques
 
-| Service                      | Limite                                                                                                                           | Conséquence pour le projet                                                                           |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| EAS, plan gratuit            | environ 15 builds Android et 15 iOS par mois, 45 min par build, file d'attente basse priorité                                    | les builds ne partent que sur tag ou à la main ; chiffres à confirmer sur la page de tarifs d'Expo   |
-| Supabase, plan gratuit       | projet mis en pause après une semaine sans activité, 500 MB de base, aucune sauvegarde téléchargeable                            | la sauvegarde hebdomadaire maintient une activité et pallie l'absence de sauvegarde                  |
-| GitHub Actions, dépôt public | minutes gratuites sur les runners standard, 10 GB de cache, workflows planifiés désactivés après 60 jours sans activité du dépôt | `backup.yml` peut s'arrêter pendant une longue pause du projet : le relancer depuis l'onglet Actions |
-| Artifacts                    | publics pour qui a accès au dépôt                                                                                                | les sauvegardes sont chiffrées avant l'envoi                                                         |
+| Service                      | Limite                                                                                                                           | Conséquence pour le projet                                                                                         |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| EAS, plan gratuit            | environ 15 builds Android et 15 iOS par mois, 45 min par build, file d'attente basse priorité                                    | les builds ne partent que sur tag ou à la main ; chiffres à confirmer sur la page de tarifs d'Expo                 |
+| Supabase, plan gratuit       | projet mis en pause après une semaine sans activité, 500 MB de base, aucune sauvegarde téléchargeable                            | la sauvegarde hebdomadaire maintient une activité et pallie l'absence de sauvegarde                                |
+| Sentry, plan gratuit         | 5 000 erreurs par mois, un seul utilisateur, rapports gardés 30 jours                                                            | au-delà, les rapports sont perdus jusqu'au mois suivant ; l'app n'envoie une même erreur qu'une fois par lancement |
+| GitHub Actions, dépôt public | minutes gratuites sur les runners standard, 10 GB de cache, workflows planifiés désactivés après 60 jours sans activité du dépôt | `backup.yml` peut s'arrêter pendant une longue pause du projet : le relancer depuis l'onglet Actions               |
+| Artifacts                    | publics pour qui a accès au dépôt                                                                                                | les sauvegardes sont chiffrées avant l'envoi                                                                       |

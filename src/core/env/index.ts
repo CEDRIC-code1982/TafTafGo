@@ -1,3 +1,4 @@
+export { parseCrashReportingEnv, readCrashReportingEnv } from './crashReportingEnv';
 export { parseEnv, readEnv } from './env';
-export type { Env, EnvError, RawEnv } from './types';
-export { EnvErrorCode } from './types';
+export type { CrashReportingEnv, Env, EnvError, RawCrashReportingEnv, RawEnv } from './types';
+export { CrashEnvironment, EnvErrorCode } from './types';

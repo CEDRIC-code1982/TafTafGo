@@ -3,6 +3,7 @@ import { err, errAsync, ok, ResultAsync } from 'neverthrow';
 import { createFakeServices, createFakeStatementService } from './utils/fakeServices';
 import { bootstrap } from '@/bootstrap';
 import { EnvErrorCode, readEnv } from '@/core/env';
+import { errorReporter } from '@/crashReporting';
 import { createServiceContainer } from '@/services/serviceContainer';
 import { DomainErrorCode, type StatementError } from '@taftafgo/domain/types';
 
@@ -10,6 +11,7 @@ jest.mock('@/core/env', () => ({
   ...jest.requireActual<typeof import('@/core/env')>('@/core/env'),
   readEnv: jest.fn(),
 }));
+jest.mock('@/crashReporting', () => ({ errorReporter: { report: jest.fn() } }));
 // The real container builds the services over native modules, which Jest does not have.
 jest.mock('@/services/serviceContainer', () => ({ createServiceContainer: jest.fn() }));
 
@@ -70,5 +72,27 @@ describe('bootstrap', () => {
 
     expect(bootstrap()._unsafeUnwrapErr()).toEqual(envError);
     expect(mockCreateServiceContainer).not.toHaveBeenCalled();
+  });
+
+  it('reports an invalid environment with the name of the field, never its value', () => {
+    const issues = ['supabasePublishableKey: must start with "sb_"', 'supabaseUrl: missing'];
+    mockReadEnv.mockReturnValue(err({ code: EnvErrorCode.INVALID_ENV, issues }));
+
+    bootstrap();
+
+    expect(errorReporter.report).toHaveBeenCalledTimes(1);
+    expect(errorReporter.report).toHaveBeenCalledWith({
+      code: 'invalidEnv',
+      operation: 'readEnv',
+      detail: 'supabasePublishableKey',
+    });
+  });
+
+  it('reports nothing when the app starts', () => {
+    createServices();
+
+    bootstrap();
+
+    expect(errorReporter.report).not.toHaveBeenCalled();
   });
 });

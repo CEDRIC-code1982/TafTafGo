@@ -19,3 +19,23 @@ export interface EnvError {
   /** Names of the invalid fields with the reason; never their values. */
   issues: string[];
 }
+
+/** The build a report comes from. */
+export const CrashEnvironment = {
+  /** A build made on the developer's machine, where no variable names it. */
+  LOCAL: 'local',
+  PREVIEW: 'preview',
+  PRODUCTION: 'production',
+} as const;
+export type CrashEnvironment = (typeof CrashEnvironment)[keyof typeof CrashEnvironment];
+
+export interface CrashReportingEnv {
+  /** Address the reports are sent to. Public: it only allows sending, never reading. */
+  dsn: string;
+  environment: CrashEnvironment;
+}
+
+export interface RawCrashReportingEnv {
+  dsn?: string;
+  environment?: string;
+}
