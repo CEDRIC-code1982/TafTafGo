@@ -12,7 +12,9 @@ type MonthTripsViewProps = ComponentProps<typeof MonthTripsView>;
 const aViewModel = (overrides: Partial<MonthTripsViewProps> = {}): MonthTripsViewProps => ({
   title: 'Trajets de décembre',
   state: { status: ScreenStatus.READY, data: toMonthTripsContent(aMonthTrips(), undefined) },
+  canCreateStatement: false,
   onClose: jest.fn(),
+  onCreateStatement: jest.fn(),
   ...overrides,
 });
 
@@ -51,6 +53,42 @@ describe('MonthTripsView', () => {
 
     expect(screen.getByTestId('month_trips.empty')).toBeTruthy();
     expect(screen.queryByTestId('month_trips.list')).toBeNull();
+  });
+
+  it('leads to the statement of the month when it can be created', async () => {
+    const onCreateStatement = jest.fn();
+    await render(
+      <MonthTripsView {...aViewModel({ canCreateStatement: true, onCreateStatement })} />,
+    );
+
+    await fireEvent.press(screen.getByTestId('month_trips.create_statement_button'));
+
+    expect(onCreateStatement).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no statement when it cannot be created', async () => {
+    await render(<MonthTripsView {...aViewModel({ canCreateStatement: false })} />);
+
+    expect(screen.getByTestId('month_trips.list')).toBeTruthy();
+    expect(screen.queryByTestId('month_trips.create_statement_button')).toBeNull();
+  });
+
+  it('offers no statement for a month without any trip, nor before its trips are there', async () => {
+    const { rerender } = await render(
+      <MonthTripsView
+        {...aViewModel({ canCreateStatement: true, state: { status: ScreenStatus.EMPTY } })}
+      />,
+    );
+    expect(screen.getByTestId('month_trips.empty')).toBeTruthy();
+    expect(screen.queryByTestId('month_trips.create_statement_button')).toBeNull();
+
+    await rerender(
+      <MonthTripsView
+        {...aViewModel({ canCreateStatement: true, state: { status: ScreenStatus.LOADING } })}
+      />,
+    );
+    expect(screen.getByTestId('month_trips.skeleton_trips')).toBeTruthy();
+    expect(screen.queryByTestId('month_trips.create_statement_button')).toBeNull();
   });
 
   it('offers to try again after a failure', async () => {

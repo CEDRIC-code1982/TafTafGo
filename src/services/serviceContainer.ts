@@ -17,16 +17,20 @@ import {
 } from './data/notification';
 import { createProfileRepository } from './data/profile';
 import { createSettlementRepository } from './data/settlement';
+import { createStatementPublisher } from './data/statement';
 import { createTripRepository } from './data/trip';
 import { createWeekRepository } from './data/week';
 import { createClockService } from './infra/clock';
 import { createCryptoService } from './infra/crypto';
+import { createFileSystemService } from './infra/fileSystem';
 import {
   ChannelImportance,
   createNotificationsService,
   type NotificationChannel,
 } from './infra/notifications';
+import { createPrintService } from './infra/print';
 import { createSecureStoreService } from './infra/secureStore';
+import { createSharingService } from './infra/sharing';
 import { createStorageService, type StorageService } from './infra/storage';
 import { createSupabaseService, type SupabaseService } from './infra/supabase';
 import {
@@ -36,6 +40,7 @@ import {
   createNotificationService,
   createProfileService,
   createSettlementService,
+  createStatementService,
   createTripService,
   createWeekService,
   type AccountRepository,
@@ -55,6 +60,8 @@ import {
   type PushNotifications,
   type SettlementRepository,
   type SettlementService,
+  type StatementPublisher,
+  type StatementService,
   type TripRepository,
   type TripService,
   type WeekRepository,
@@ -124,6 +131,7 @@ export interface ServiceContainer {
   notificationService: NotificationService;
   profileService: ProfileService;
   settlementService: SettlementService;
+  statementService: StatementService;
   tripService: TripService;
   weekService: WeekService;
   /** Device store where the state layer keeps the query cache, to show it offline. */
@@ -144,6 +152,7 @@ export interface ServiceOverrides {
   pushNotifications?: PushNotifications;
   queryCacheStorage?: StorageService;
   settlementRepository?: SettlementRepository;
+  statementPublisher?: StatementPublisher;
   tripRepository?: TripRepository;
   weekRepository?: WeekRepository;
 }
@@ -220,18 +229,27 @@ export const createServiceContainer = (params: ServiceContainerParams): ServiceC
   const settlementRepository =
     overrides.settlementRepository ??
     createSettlementRepository({ supabaseService: getSupabaseService() });
+  const statementPublisher =
+    overrides.statementPublisher ??
+    createStatementPublisher({
+      fileSystemService: createFileSystemService(),
+      printService: createPrintService(),
+      sharingService: createSharingService(),
+    });
   const tripRepository =
     overrides.tripRepository ?? createTripRepository({ supabaseService: getSupabaseService() });
   const weekRepository =
     overrides.weekRepository ?? createWeekRepository({ supabaseService: getSupabaseService() });
   const deviceIdentity =
     overrides.deviceIdentity ?? createDeviceIdentity({ cryptoService, secureStoreService });
+  const clock = overrides.clock ?? createClockService();
+  const entitlements = overrides.entitlements ?? createEntitlementsRepository();
 
   return {
     accountService: createAccountService({ accountRepository }),
     authService: createAuthService({ authRepository }),
-    clock: overrides.clock ?? createClockService(),
-    entitlements: overrides.entitlements ?? createEntitlementsRepository(),
+    clock,
+    entitlements,
     groupService: createGroupService({ groupRepository, deviceIdentity }),
     notificationService: createNotificationService({
       notificationMemory,
@@ -240,6 +258,12 @@ export const createServiceContainer = (params: ServiceContainerParams): ServiceC
     }),
     profileService: createProfileService({ profileRepository }),
     settlementService: createSettlementService({ settlementRepository }),
+    statementService: createStatementService({
+      clock,
+      entitlements,
+      settlementRepository,
+      statementPublisher,
+    }),
     tripService: createTripService({ tripRepository }),
     weekService: createWeekService({ weekRepository }),
     queryCacheStorage:

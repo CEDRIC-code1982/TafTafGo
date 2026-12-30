@@ -24,6 +24,7 @@ export {
 export { addDays, compareLocalDates, monthOf, toLocalDate } from './shared/localDate';
 export { toMoney } from './shared/money';
 export * from './shared/types';
+export * from './statement/types';
 export * from './trip/types';
 export { toWorkWeeks } from './week/helper';
 export * from './week/types';
