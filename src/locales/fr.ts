@@ -13,6 +13,8 @@ const STATEMENT_BEFORE_LEAVING =
 export const FR = {
   common: {
     close: 'Fermer',
+    cancel: 'Annuler',
+    ok: 'OK',
   },
   privacy: {
     open: 'Politique de confidentialité',
@@ -112,7 +114,6 @@ export const FR = {
     previewPerPassenger: (share: string) => `${share} par passager`,
     previewForMe: (share: string) => `, ${share} pour toi`,
     submit: 'Proposer ma voiture',
-    timeInvalid: 'Indique une heure au format 08:00.',
     comeBackBeforeDeparture: 'Le retour se fait après le départ, le même jour.',
     priceRequired: 'Indique le prix de l’aller-retour.',
     priceInvalid: 'Indique un montant, par exemple 8 ou 8,50.',

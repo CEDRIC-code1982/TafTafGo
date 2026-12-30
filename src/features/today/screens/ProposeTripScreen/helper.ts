@@ -24,14 +24,10 @@ import {
 
 const CENTS_PER_EURO = 100;
 const CENT_DIGITS = 2;
-const LAST_HOUR = 23;
-const LAST_MINUTE = 59;
-const TIME_DIGITS = 2;
+const DAY_DIGITS = 2;
 
 // « 8 », « 8,5 », « 8.50 », « 8,50 € »: whole euros, then up to 2 digits of cents.
 const PRICE_PATTERN = /^(\d{1,2})(?:[,.](\d{1,2}))?$/;
-// « 08:05 », « 8:05 », « 8h05 », « 8h ».
-const TIME_PATTERN = /^(\d{1,2})[:hH](\d{2})?$/;
 
 /**
  * The day picked until the driver picks another: the first one from today on they do not drive
@@ -56,7 +52,7 @@ export const toDayOptions = (
   return dates.map((date) => ({
     id: date,
     weekdayLabel: formatShortWeekday(date),
-    dayNumber: String(Number(date.slice(-TIME_DIGITS))),
+    dayNumber: String(Number(date.slice(-DAY_DIGITS))),
     accessibilityLabel: formatDayLabel(date),
     isPast: compareLocalDates(date, today) < 0,
     isSelected: date === selectedDate,
@@ -88,21 +84,6 @@ export const toPriceCents = (text: string): Money | undefined => {
   return toMoney(cents).unwrapOr(undefined);
 };
 
-/** The time typed as the server reads it (« 08:05 »), or null when it is not a time of day. */
-export const parseTime = (text: string): string | null => {
-  const match = TIME_PATTERN.exec(text.replace(/\s/g, ''));
-  if (match === null) {
-    return null;
-  }
-  const hours = Number(match[1]);
-  const minutes = Number(match[2] ?? '0');
-  if (hours > LAST_HOUR || minutes > LAST_MINUTE) {
-    return null;
-  }
-
-  return `${String(hours).padStart(TIME_DIGITS, '0')}:${String(minutes).padStart(TIME_DIGITS, '0')}`;
-};
-
 const toPriceIssue = (text: string): string | undefined => {
   if (text.trim() === '') {
     return FR.proposeTrip.priceRequired;
@@ -118,25 +99,22 @@ const toPriceIssue = (text: string): string | undefined => {
   return undefined;
 };
 
-const isComeBackAfterDeparture = (form: { departureTime: string; returnTime: string }) => {
-  const departure = parseTime(form.departureTime);
-  const comeBack = parseTime(form.returnTime);
+// Times are always « 08:05 », on 24 hours: their text order is their order in the day.
+const isComeBackAfterDeparture = (form: { departureTime: string; returnTime: string }) =>
+  form.returnTime > form.departureTime;
 
-  // An invalid time already has its own message.
-  return departure === null || comeBack === null || comeBack > departure;
-};
-
-/** The fields of the form, checked on submit. The buttons keep the seats within their bounds. */
+/**
+ * The fields of the form, checked on submit. The buttons keep the seats within their bounds, and
+ * the picker of the phone only gives times of day.
+ */
 export const TRIP_FORM_SCHEMA = z
   .object({
     // The trip to change, never shown: two trips on the same terms are still two forms, so that
     // what was typed for one is not kept for the other.
     tripId: z.string().optional(),
     seats: z.int(),
-    departureTime: z
-      .string()
-      .refine((text) => parseTime(text) !== null, FR.proposeTrip.timeInvalid),
-    returnTime: z.string().refine((text) => parseTime(text) !== null, FR.proposeTrip.timeInvalid),
+    departureTime: z.string(),
+    returnTime: z.string(),
     price: z.string().superRefine((text, context) => {
       const message = toPriceIssue(text);
       if (message !== undefined) {
@@ -177,16 +155,11 @@ export const toPassengerNames = (trip: TripOverview): string | null => {
   return formatNames(trip.passengers.map((p) => p.firstName ?? FR.today.formerMember));
 };
 
-/** Whether the times typed read as times, other than the ones of the trip. */
+/** Whether the times picked are other than the ones of the trip. */
 export const areTimesChanged = (
   trip: TripOverview,
   form: { departureTime: string; returnTime: string },
-): boolean => {
-  const departureTime = parseTime(form.departureTime) ?? trip.departureTime;
-  const returnTime = parseTime(form.returnTime) ?? trip.returnTime;
-
-  return departureTime !== trip.departureTime || returnTime !== trip.returnTime;
-};
+): boolean => form.departureTime !== trip.departureTime || form.returnTime !== trip.returnTime;
 
 /**
  * The split of a full car: « 8,00 € ÷ 4 = 2,00 € chacun, toi compris » when everyone pays the
