@@ -5,9 +5,12 @@ const pluralize = (count: number, singular: string, plural: string): string => {
   return `${count} ${noun}`;
 };
 
-/** Ends every warning before leaving a group: its months cannot be read afterwards. */
+/**
+ * Ends every warning before leaving a group or deleting the account: the months cannot be read
+ * afterwards, and a statement only exists once its month is closed.
+ */
 const STATEMENT_BEFORE_LEAVING =
-  'Si tu as besoin d’un relevé pour ton employeur, crée-le avant de partir : ce ne sera plus possible après.';
+  'Si tu as besoin d’un relevé pour ton employeur, crée-le avant de partir : ce ne sera plus possible après. Pour le mois en cours, attends sa clôture.';
 
 /** French strings. A translation library will replace this object once a second language is needed. */
 export const FR = {
@@ -322,8 +325,7 @@ export const FR = {
     erasedText:
       'Ton adresse e-mail, ton prénom, ta semaine type et tes jours prévus. Si tu conduisais, ton prénom reste encore une semaine environ dans les notifications déjà envoyées à tes passagers.',
     keptTitle: 'Gardé sans ton prénom',
-    keptText:
-      'Les trajets, les montants et les remboursements restent dans tes groupes sous « Ancien membre », tant qu’un membre ou un ancien membre a un compte. Tes collègues peuvent deviner qu’il s’agit de toi. Si tu dois corriger un trajet, fais-le avant : ce ne sera plus possible.',
+    keptText: `Les trajets, les montants et les remboursements restent dans tes groupes sous « Ancien membre », tant qu’un membre ou un ancien membre a un compte. Tes collègues peuvent deviner qu’il s’agit de toi. Si tu dois corriger un trajet, fais-le avant : ce ne sera plus possible. ${STATEMENT_BEFORE_LEAVING}`,
     backupsTitle: 'Dans les sauvegardes',
     backupsText: 'Une copie chiffrée reste jusqu’à 30 jours, puis disparaît.',
     submit: 'Supprimer mon compte',
