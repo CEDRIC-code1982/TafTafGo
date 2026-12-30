@@ -345,7 +345,8 @@ export const FR = {
     submit: 'Continuer',
     required: 'Indique ton prénom.',
     tooLong: (max: number) => `Ton prénom tient en ${max} caractères au plus.`,
-    invalid: 'Ce prénom ne passe pas. Vérifie-le puis réessaie.',
+    invalid: (email: string) =>
+      `Ce prénom n’est pas accepté. Si c’est vraiment le tien, écris à ${email}.`,
     offline: 'Pas de réseau : réessaie une fois connecté.',
     unexpected: 'L’enregistrement a échoué. Réessaie dans un instant.',
   },
@@ -384,7 +385,7 @@ export const FR = {
     back: 'J’ai un code d’invitation',
     required: 'Indique le nom du groupe.',
     tooLong: (max: number) => `Le nom tient en ${max} caractères au plus.`,
-    invalid: 'Ce nom ne passe pas. Vérifie-le puis réessaie.',
+    invalid: 'Ce nom de groupe n’est pas accepté. Choisis-en un autre.',
     limitReached: 'Tu administres déjà 5 groupes, le maximum.',
     offline: 'Pas de réseau : réessaie une fois connecté.',
     unexpected: 'La création a échoué. Réessaie dans un instant.',

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { SUPPORT_EMAIL } from '../../../../core/webPages';
 import { FR } from '../../../../locales';
 import {
   DomainErrorCode,
@@ -25,7 +26,7 @@ export const toSaveErrorMessage = (error: ProfileError | null): string | undefin
     return undefined;
   }
   if (error.code === ProfileErrorCode.INVALID_FIRST_NAME) {
-    return FR.firstName.invalid;
+    return FR.firstName.invalid(SUPPORT_EMAIL);
   }
   if (error.code === DomainErrorCode.OFFLINE) {
     return FR.firstName.offline;
