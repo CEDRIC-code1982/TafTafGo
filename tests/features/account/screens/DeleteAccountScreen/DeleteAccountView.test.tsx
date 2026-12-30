@@ -42,6 +42,14 @@ describe('DeleteAccountView', () => {
     expect(screen.getByTestId('delete_account.note_backups')).toBeTruthy();
   });
 
+  it('reminds to create the employer statement first, once the month is closed', async () => {
+    await renderView();
+
+    expect(
+      screen.getByText(/relevé pour ton employeur, crée-le avant de partir.*attends sa clôture/),
+    ).toBeTruthy();
+  });
+
   it('can be deleted without a group', async () => {
     const props = await renderView({ state: { status: ScreenStatus.READY, data: { groups: [] } } });
 
