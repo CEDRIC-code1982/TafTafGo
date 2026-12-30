@@ -20,6 +20,28 @@ const withoutAutoRegistration = (config: ExpoConfig): ExpoConfig =>
     return manifestConfig;
   });
 
+/** An empty variable counts as a missing one. */
+const readVariable = (value: string | undefined): string | undefined =>
+  value === '' ? undefined : value;
+
+/**
+ * Sends the source maps to Sentry during the build, for its reports to show the lines of the code.
+ * The build service gives the names below, and the token in SENTRY_AUTH_TOKEN, which Sentry's
+ * script reads by itself: never write it here, the settings end up in the app.
+ */
+const withSourceMapUpload = (config: ExpoConfig): ExpoConfig => {
+  const organization = readVariable(process.env.SENTRY_ORG);
+  const project = readVariable(process.env.SENTRY_PROJECT);
+  if (organization === undefined || project === undefined) {
+    return config;
+  }
+
+  return {
+    ...config,
+    plugins: [...(config.plugins ?? []), ['@sentry/react-native/expo', { organization, project }]],
+  };
+};
+
 /**
  * Completes app.json, which Expo reads first and gives here as `config`.
  *
@@ -36,9 +58,9 @@ const createAppConfig = ({ config }: ConfigContext): ExpoConfig => {
   }
 
   // A copy: the change to the manifest is attached to the object it is given.
-  const appConfig = withoutAutoRegistration({ ...config, name, slug });
-  const googleServicesFile = process.env.GOOGLE_SERVICES_JSON;
-  if (googleServicesFile === undefined || googleServicesFile === '') {
+  const appConfig = withSourceMapUpload(withoutAutoRegistration({ ...config, name, slug }));
+  const googleServicesFile = readVariable(process.env.GOOGLE_SERVICES_JSON);
+  if (googleServicesFile === undefined) {
     return appConfig;
   }
 

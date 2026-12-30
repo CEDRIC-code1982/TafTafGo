@@ -44,16 +44,17 @@ const buildManifest = async (config: ExportedConfig) => {
 };
 
 describe('app.config', () => {
-  const previousFile = process.env.GOOGLE_SERVICES_JSON;
+  const previousEnv = process.env;
 
   beforeEach(() => {
+    process.env = { ...previousEnv };
     delete process.env.GOOGLE_SERVICES_JSON;
+    delete process.env.SENTRY_ORG;
+    delete process.env.SENTRY_PROJECT;
   });
 
   afterAll(() => {
-    if (previousFile !== undefined) {
-      process.env.GOOGLE_SERVICES_JSON = previousFile;
-    }
+    process.env = previousEnv;
   });
 
   it('keeps the settings of app.json on a machine without the Firebase file', () => {
@@ -96,6 +97,30 @@ describe('app.config', () => {
     ]);
   });
 
+  it('sends the source maps to Sentry when the build names the project, without its token', () => {
+    process.env.SENTRY_ORG = 'my-org';
+    process.env.SENTRY_PROJECT = 'taftafgo';
+    process.env.SENTRY_AUTH_TOKEN = 'sntrys_secret';
+
+    const config = createAppConfig(createContext(STATIC_CONFIG));
+
+    expect(config.plugins).toEqual([
+      ...(STATIC_CONFIG.plugins ?? []),
+      ['@sentry/react-native/expo', { organization: 'my-org', project: 'taftafgo' }],
+    ]);
+    expect(JSON.stringify(config)).not.toContain('sntrys_secret');
+  });
+
+  it.each([
+    ['the project', 'my-org', ''],
+    ['the organization', '', 'taftafgo'],
+  ])('builds without Sentry when %s is missing', (_case, organization, project) => {
+    process.env.SENTRY_ORG = organization;
+    process.env.SENTRY_PROJECT = project;
+
+    expect(toSettings(createAppConfig(createContext(STATIC_CONFIG)))).toEqual(STATIC_CONFIG);
+  });
+
   it('keeps the data of the app out of the Android backups', () => {
     expect(createAppConfig(createContext(STATIC_CONFIG)).android?.allowBackup).toBe(false);
   });
@@ -136,14 +161,22 @@ describe('app.config', () => {
 
     expect(manifest?.NSPrivacyTracking).toBe(false);
     expect(manifest?.NSPrivacyCollectedDataTypes).toEqual(
-      ['Name', 'EmailAddress', 'OtherFinancialInfo', 'OtherUserContent', 'UserID', 'DeviceID'].map(
-        (type) => ({
-          NSPrivacyCollectedDataType: `NSPrivacyCollectedDataType${type}`,
-          NSPrivacyCollectedDataTypeLinked: true,
-          NSPrivacyCollectedDataTypeTracking: false,
-          NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
-        }),
-      ),
+      [
+        { type: 'Name', isLinked: true },
+        { type: 'EmailAddress', isLinked: true },
+        { type: 'OtherFinancialInfo', isLinked: true },
+        { type: 'OtherUserContent', isLinked: true },
+        { type: 'UserID', isLinked: true },
+        { type: 'DeviceID', isLinked: true },
+        // The crash reports do not say who was using the app.
+        { type: 'CrashData', isLinked: false },
+        { type: 'OtherDiagnosticData', isLinked: false },
+      ].map(({ type, isLinked }) => ({
+        NSPrivacyCollectedDataType: `NSPrivacyCollectedDataType${type}`,
+        NSPrivacyCollectedDataTypeLinked: isLinked,
+        NSPrivacyCollectedDataTypeTracking: false,
+        NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+      })),
     );
   });
 
