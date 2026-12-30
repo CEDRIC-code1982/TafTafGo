@@ -1,3 +1,4 @@
+import { SUPPORT_EMAIL } from '@/core/webPages';
 import {
   FIRST_NAME_FORM_SCHEMA,
   toSaveErrorMessage,
@@ -30,7 +31,7 @@ describe('toSaveErrorMessage', () => {
 
   it('gives a message for each reason', () => {
     expect(toSaveErrorMessage({ code: ProfileErrorCode.INVALID_FIRST_NAME })).toBe(
-      FR.firstName.invalid,
+      FR.firstName.invalid(SUPPORT_EMAIL),
     );
     expect(toSaveErrorMessage({ code: DomainErrorCode.OFFLINE })).toBe(FR.firstName.offline);
     expect(toSaveErrorMessage({ code: DomainErrorCode.UNEXPECTED })).toBe(FR.firstName.unexpected);

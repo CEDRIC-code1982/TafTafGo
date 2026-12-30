@@ -3,7 +3,7 @@ import { errAsync, okAsync } from 'neverthrow';
 import { Linking } from 'react-native';
 
 import { createAccountStateWrapper } from '../../../../../utils/fakeServices';
-import { TERMS_URL } from '@/core/webPages';
+import { SUPPORT_EMAIL, TERMS_URL } from '@/core/webPages';
 import { useFirstNameViewModel } from '@/features/onboarding/screens/FirstNameScreen/hooks/useFirstNameViewModel';
 import { FR } from '@/locales';
 import { ProfileErrorCode } from '@taftafgo/domain/types';
@@ -50,7 +50,7 @@ describe('useFirstNameViewModel', () => {
     await act(async () => {
       result.current.onSubmit();
     });
-    await waitFor(() => expect(result.current.error).toBe(FR.firstName.invalid));
+    await waitFor(() => expect(result.current.error).toBe(FR.firstName.invalid(SUPPORT_EMAIL)));
     await act(async () => {
       result.current.onChangeFirstName('Lea');
     });
