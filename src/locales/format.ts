@@ -90,6 +90,9 @@ export const formatDayRange = (from: LocalDate, to: LocalDate): string => {
   return `Du ${start} au ${formatDayAndMonth(to)}`;
 };
 
+/** « 03/11/2026 »: a day in figures, as a document lists it. */
+export const formatNumericDate = (date: LocalDate): string => date.split('-').reverse().join('/');
+
 /**
  * « décembre »: the name of a month inside a sentence. Given today, « novembre 2025 » for a month
  * of another year: two months of November would look the same without it.
@@ -107,6 +110,10 @@ export const formatMonth = (month: LocalMonth, today?: LocalDate): string => {
 /** « Décembre »: the name of a month at the start of a line, with its year as in formatMonth. */
 export const formatMonthLabel = (month: LocalMonth, today?: LocalDate): string =>
   capitalize(formatMonth(month, today));
+
+/** « Novembre 2026 »: a month always with its year, as a document that is kept heads it. */
+export const formatMonthAndYear = (month: LocalMonth): string =>
+  `${formatMonthLabel(month)} ${month.slice(0, YEAR_LENGTH)}`;
 
 /**
  * « de novembre », « d’avril »: a month as the complement of a noun, elided before a vowel, with

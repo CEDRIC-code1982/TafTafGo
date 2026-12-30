@@ -52,6 +52,7 @@ export {
   useUpdatePayment,
   type PaymentUpdate,
 } from './settlement';
+export { useCanCreateStatement, useCreateStatement } from './statement';
 export { StateProvider } from './StateProvider';
 export {
   useCancelTrip,

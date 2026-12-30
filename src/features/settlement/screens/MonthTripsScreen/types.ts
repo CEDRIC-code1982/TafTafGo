@@ -44,4 +44,6 @@ export interface MonthTripsViewModel {
   /** « Trajets de novembre ». */
   title: string;
   state: ScreenState<MonthTripsContent, SettlementError>;
+  /** False while it is not known, and when it could not be checked: nothing is offered then. */
+  canCreateStatement: boolean;
 }

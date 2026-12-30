@@ -18,6 +18,7 @@ import {
   type NotificationService,
   type ProfileService,
   type SettlementService,
+  type StatementService,
   type TripService,
   type WeekService,
 } from '@taftafgo/domain/types';
@@ -207,6 +208,25 @@ export const createFakeSettlementService = (): jest.Mocked<SettlementService> =>
   >(),
 });
 
+/**
+ * A statement service that offers no statement, like a group without the feature, unless a test
+ * says otherwise: creating and deleting always work.
+ */
+export const createFakeStatementService = (): jest.Mocked<StatementService> => ({
+  canCreateStatement: jest.fn<
+    ReturnType<StatementService['canCreateStatement']>,
+    Parameters<StatementService['canCreateStatement']>
+  >(() => okAsync(false)),
+  createStatement: jest.fn<
+    ReturnType<StatementService['createStatement']>,
+    Parameters<StatementService['createStatement']>
+  >(() => okAsync(undefined)),
+  deleteStatements: jest.fn<
+    ReturnType<StatementService['deleteStatements']>,
+    Parameters<StatementService['deleteStatements']>
+  >(() => okAsync(undefined)),
+});
+
 /** A trip service whose every method is a mock without implementation. */
 export const createFakeTripService = (): jest.Mocked<TripService> => ({
   splitCost: jest.fn<ReturnType<TripService['splitCost']>, Parameters<TripService['splitCost']>>(),
@@ -280,6 +300,7 @@ export const createFakeServices = (
   notificationService: createFakeNotificationService(),
   profileService: createFakeProfileService(),
   settlementService: createFakeSettlementService(),
+  statementService: createFakeStatementService(),
   tripService: createFakeTripService(),
   weekService: createFakeWeekService(),
   queryCacheStorage,
@@ -322,10 +343,10 @@ export const createAuthStateWrapper = () => {
 
 /**
  * The state layer over fake services, with the account, auth, profile, group, notification,
- * settlement, trip and week services the test sets up, and the store of the query cache: by
- * default someone is signed in, can delete their account, has a first name, belongs to no group,
- * has a phone without notifications, has no month to settle, sees no trip, has no typical week
- * and no colleague at the office.
+ * settlement, statement, trip and week services the test sets up, and the store of the query
+ * cache: by default someone is signed in, can delete their account, has a first name, belongs to
+ * no group, has a phone without notifications, has no month to settle nor any statement to
+ * create, sees no trip, has no typical week and no colleague at the office.
  * Today is Friday 18 December, the last working day of its week, unless a day is given.
  */
 export const createAccountStateWrapper = (today = '2026-12-18') => {
@@ -345,6 +366,7 @@ export const createAccountStateWrapper = (today = '2026-12-18') => {
   settlementService.listClosedMonths.mockReturnValue(okAsync([]));
   settlementService.listPastMonths.mockReturnValue(okAsync([]));
   settlementService.getMonthTrips.mockReturnValue(okAsync(aMonthTrips()));
+  const statementService = createFakeStatementService();
   const tripService = createFakeTripService();
   tripService.listTrips.mockReturnValue(okAsync([]));
   const weekService = createFakeWeekService();
@@ -361,6 +383,7 @@ export const createAccountStateWrapper = (today = '2026-12-18') => {
     notificationService,
     profileService,
     settlementService,
+    statementService,
     tripService,
     weekService,
   };
@@ -373,6 +396,7 @@ export const createAccountStateWrapper = (today = '2026-12-18') => {
     profileService,
     queryCacheStorage,
     settlementService,
+    statementService,
     tripService,
     weekService,
     wrapper: createStateWrapper(services),

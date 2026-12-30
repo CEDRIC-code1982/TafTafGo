@@ -92,7 +92,8 @@ describe('toGroupContent', () => {
 
     expect(content.leaveRequest).toEqual({
       successorId: null,
-      warning: 'Tu ne verras plus ses trajets ni ses soldes.',
+      warning:
+        'Tu ne verras plus ses trajets ni ses soldes. Si tu as besoin d’un relevé pour ton employeur, crée-le avant de partir : ce ne sera plus possible après.',
     });
     expect(content.successors).toEqual([]);
   });
@@ -109,7 +110,8 @@ describe('toGroupContent', () => {
         initial: 'P',
         request: {
           successorId: 'paul',
-          warning: 'Paul deviendra admin du groupe. Tu ne verras plus ses trajets ni ses soldes.',
+          warning:
+            'Paul deviendra admin du groupe. Tu ne verras plus ses trajets ni ses soldes. Si tu as besoin d’un relevé pour ton employeur, crée-le avant de partir : ce ne sera plus possible après.',
         },
       },
     ]);
@@ -135,7 +137,8 @@ describe('toGroupContent', () => {
 
     expect(content.leaveRequest).toEqual({
       successorId: null,
-      warning: 'Il ne reste que toi : le groupe disparaîtra de l’app et son code ne marchera plus.',
+      warning:
+        'Il ne reste que toi : le groupe disparaîtra de l’app et son code ne marchera plus. Si tu as besoin d’un relevé pour ton employeur, crée-le avant de partir : ce ne sera plus possible après.',
     });
     expect(content.successors).toEqual([]);
   });

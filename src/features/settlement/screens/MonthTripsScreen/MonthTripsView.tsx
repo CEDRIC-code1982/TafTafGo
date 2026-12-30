@@ -5,6 +5,7 @@ import { MonthSummaryCard } from './components/MonthSummaryCard';
 import { MonthTripRow } from './components/MonthTripRow';
 import { getStyles } from './styles';
 import type { MonthTripsContent, MonthTripsViewModel } from './types';
+import { Button, ButtonVariant } from '../../../../components/Button';
 import { ScreenStateView } from '../../../../components/ScreenStateView';
 import { Skeleton } from '../../../../components/Skeleton';
 import { useTheme } from '../../../../core/theme';
@@ -19,9 +20,13 @@ const SKELETONS = [
 
 type MonthTripsViewProps = MonthTripsViewModel & {
   onClose: () => void;
+  onCreateStatement: () => void;
 };
 
-/** Where the balance of a month comes from: its totals, then each of my validated trips. */
+/**
+ * Where the balance of a month comes from: its totals, then each of my validated trips. Once the
+ * month is closed, it also leads to its statement.
+ */
 export const MonthTripsView = (props: MonthTripsViewProps) => {
   const theme = useTheme();
   const styles = getStyles(theme);
@@ -57,6 +62,14 @@ export const MonthTripsView = (props: MonthTripsViewProps) => {
         <Text style={styles.note} testID={`${SCOPE}.driver_note`}>
           {FR.monthTrips.driverNote}
         </Text>
+      )}
+      {props.canCreateStatement && (
+        <Button
+          label={FR.statement.open}
+          onPress={props.onCreateStatement}
+          testID={`${SCOPE}.create_statement_button`}
+          variant={ButtonVariant.OUTLINE}
+        />
       )}
     </View>
   );

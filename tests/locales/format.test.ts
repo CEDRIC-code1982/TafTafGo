@@ -10,8 +10,10 @@ import {
   formatInvitationCode,
   formatMoney,
   formatMonth,
+  formatMonthAndYear,
   formatMonthLabel,
   formatNames,
+  formatNumericDate,
   formatOfMonth,
   formatSignedMoney,
   formatTime,
@@ -87,6 +89,20 @@ describe('formatMonth and formatMonthLabel', () => {
 
     expect(formatMonth(aMonth('2026-11-01'), today)).toBe('novembre');
     expect(formatMonthLabel(aMonth('2026-11-01'), today)).toBe('Novembre');
+  });
+});
+
+describe('formatMonthAndYear', () => {
+  it('always gives the year, with a capital', () => {
+    expect(formatMonthAndYear(aMonth('2026-11-01'))).toBe('Novembre 2026');
+    expect(formatMonthAndYear(aMonth('2027-01-31'))).toBe('Janvier 2027');
+  });
+});
+
+describe('formatNumericDate', () => {
+  it('gives the day, the month and the year, keeping the leading zeros', () => {
+    expect(formatNumericDate(aLocalDate('2026-11-03'))).toBe('03/11/2026');
+    expect(formatNumericDate(aLocalDate('2027-01-31'))).toBe('31/01/2027');
   });
 });
 

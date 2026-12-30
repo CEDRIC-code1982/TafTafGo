@@ -11,5 +11,11 @@ export const MonthTripsScreen = (props: MonthTripsScreenProps) => {
   const params = props.route.params;
   const viewModel = useMonthTripsViewModel(params.groupId, params.month);
 
-  return <MonthTripsView {...viewModel} onClose={() => props.navigation.goBack()} />;
+  return (
+    <MonthTripsView
+      {...viewModel}
+      onClose={() => props.navigation.goBack()}
+      onCreateStatement={() => props.navigation.navigate('Statement', params)}
+    />
+  );
 };

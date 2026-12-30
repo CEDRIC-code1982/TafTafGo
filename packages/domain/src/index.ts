@@ -5,5 +5,6 @@ export * from './notification';
 export * from './profile';
 export * from './settlement';
 export * from './shared';
+export * from './statement';
 export * from './trip';
 export * from './week';

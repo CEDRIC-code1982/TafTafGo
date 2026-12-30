@@ -5,6 +5,10 @@ const pluralize = (count: number, singular: string, plural: string): string => {
   return `${count} ${noun}`;
 };
 
+/** Ends every warning before leaving a group: its months cannot be read afterwards. */
+const STATEMENT_BEFORE_LEAVING =
+  'Si tu as besoin d’un relevé pour ton employeur, crée-le avant de partir : ce ne sera plus possible après.';
+
 /** French strings. A translation library will replace this object once a second language is needed. */
 export const FR = {
   common: {
@@ -547,6 +551,58 @@ export const FR = {
     driverNote: 'En conducteur, tu reçois les parts de tes passagers, pas la tienne.',
     empty: 'Aucun trajet validé avec toi ce mois-là.',
   },
+  statement: {
+    /** On the screen of a month. */
+    open: 'Créer mon relevé',
+    title: (ofMonth: string) => `Relevé ${ofMonth}`,
+    namesHelp:
+      'Ton nom et ton employeur servent seulement à remplir ce relevé. Ils restent sur ton téléphone et ne sont pas gardés.',
+    employeeLabel: 'Ton prénom et ton nom',
+    employerLabel: 'Le nom de ton employeur',
+    handOver:
+      'Rien n’est envoyé à ton employeur. C’est toi qui choisis à qui tu donnes le relevé. Demande-lui s’il l’accepte pour le forfait mobilités durables.',
+    submit: 'Créer mon relevé',
+    employeeRequired: 'Indique ton prénom et ton nom.',
+    employerRequired: 'Indique le nom de ton employeur.',
+    tooLong: (max: number) => `Ce nom tient en ${max} caractères au plus.`,
+    invalidName: 'Un des deux noms ne passe pas. Vérifie-les puis réessaie.',
+    monthNotClosed: 'Ce mois n’est pas encore clôturé : son relevé se crée après la clôture.',
+    emptyMonth: 'Aucun trajet validé avec toi ce mois-là : il n’y a pas de relevé à créer.',
+    sharingUnavailable: 'Ce téléphone ne permet pas de partager un fichier.',
+    forbidden: 'Tu ne peux pas créer de relevé pour ce groupe.',
+    offline: 'Pas de réseau : réessaie une fois connecté.',
+    unexpected: 'Le relevé n’a pas pu être créé. Réessaie dans un instant.',
+  },
+  /** The PDF itself, read by an employer: it speaks for the employee, never to them. */
+  statementDocument: {
+    title: 'Relevé de covoiturage domicile-travail',
+    employee: (name: string) => `Salarié : ${name}`,
+    employer: (name: string) => `Employeur : ${name}`,
+    carpoolDays: (count: number) => `Jours covoiturés : ${count}`,
+    dateHeader: 'Date (aller-retour)',
+    roleHeader: 'Rôle',
+    amountHeader: 'Montant',
+    passenger: 'Passager',
+    driver: 'Conducteur',
+    passengerAmount: (amount: string) => `${amount} à ma charge`,
+    driverAmount: (amount: string) => `${amount} à la charge de mes passagers`,
+    passengerTotal: (count: number, amount: string) =>
+      `Passager : ${pluralize(count, 'trajet', 'trajets')}, ${amount} à ma charge`,
+    driverTotal: (count: number, amount: string) =>
+      `Conducteur : ${pluralize(count, 'trajet', 'trajets')}, ${amount} à la charge de mes passagers`,
+    /** Only when a line belongs to an earlier month. */
+    earlierMonthNote:
+      'Un trajet validé après la clôture de son mois figure dans le relevé d’un mois suivant.',
+    swornTitle: 'Attestation sur l’honneur',
+    swornText: (name: string) =>
+      `Je soussigné(e) ${name} atteste sur l’honneur avoir effectué en covoiturage les trajets domicile-travail listés ci-dessus.`,
+    signedOn: (date: string) => `Fait le ${date}`,
+    signature: 'Signature',
+    notice:
+      'Relevé de trajets déclarés, établi avec TafTafGo à partir des trajets validés par les conducteurs. Il ne vaut pas preuve au sens du registre de preuve de covoiturage. Les montants sont des partages de frais entre collègues, sans bénéfice pour le conducteur.',
+    /** Title of the share sheet, on Android only. */
+    shareTitle: 'Partager mon relevé',
+  },
   pastMonths: {
     title: 'Mois précédents',
     settled: 'Réglé',
@@ -569,11 +625,10 @@ export const FR = {
     unexpected: 'Ça n’a pas marché. Réessaie dans un instant.',
     leave: 'Quitter le groupe',
     leaveTitle: 'Quitter le groupe ?',
-    leaveWarning: 'Tu ne verras plus ses trajets ni ses soldes.',
+    leaveWarning: `Tu ne verras plus ses trajets ni ses soldes. ${STATEMENT_BEFORE_LEAVING}`,
     leaveWarningWithSuccessor: (name: string) =>
-      `${name} deviendra admin du groupe. Tu ne verras plus ses trajets ni ses soldes.`,
-    leaveWarningForLastMember:
-      'Il ne reste que toi : le groupe disparaîtra de l’app et son code ne marchera plus.',
+      `${name} deviendra admin du groupe. Tu ne verras plus ses trajets ni ses soldes. ${STATEMENT_BEFORE_LEAVING}`,
+    leaveWarningForLastMember: `Il ne reste que toi : le groupe disparaîtra de l’app et son code ne marchera plus. ${STATEMENT_BEFORE_LEAVING}`,
     leaveConfirm: 'Quitter',
     leaveDismiss: 'Rester',
     successorTitle: 'Qui te remplace ?',

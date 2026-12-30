@@ -405,6 +405,37 @@ describe('RootNavigation', () => {
     expect(screen.getByTestId('balances.screen')).toBeTruthy();
   });
 
+  it('opens the statement of a closed month from its trips, then comes back to them', async () => {
+    const { groupService, settlementService, statementService, wrapper } =
+      createAccountStateWrapper();
+    groupService.listMyGroups.mockReturnValue(okAsync(MY_GROUPS));
+    settlementService.listOpenMonths.mockReturnValue(okAsync([anOpenMonth()]));
+    settlementService.listPastMonths.mockReturnValue(okAsync([aPastMonth()]));
+    statementService.canCreateStatement.mockReturnValue(okAsync(true));
+    await render(<RootNavigation />, { wrapper });
+    await fireEvent.press(await screen.findByTestId('tabs.balances_tab'));
+    await fireEvent.press(await screen.findByTestId('balances.past_months_button'));
+    await fireEvent.press(await screen.findByTestId('past_months.month_2026-11_item'));
+    await fireEvent.press(screen.getByTestId('past_months.month_2026-11.trips_button'));
+
+    await fireEvent.press(await screen.findByTestId('month_trips.create_statement_button'));
+    await fireEvent.changeText(await screen.findByTestId('statement.employee_input'), 'Alix');
+    await fireEvent.changeText(screen.getByTestId('statement.employer_input'), 'Atelier');
+    await fireEvent.press(screen.getByTestId('statement.submit_button'));
+
+    await waitFor(() =>
+      expect(statementService.createStatement).toHaveBeenCalledWith(
+        expect.objectContaining({ groupId: anOpenMonth().groupId, month: aPastMonth().month }),
+      ),
+    );
+    // The share sheet is closed: the form is still there.
+    expect(screen.getByTestId('statement.screen')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('statement.close_button'));
+    await waitFor(() => expect(screen.queryByTestId('statement.screen')).toBeNull());
+    expect(screen.getByTestId('month_trips.screen')).toBeTruthy();
+  });
+
   it('comes back to the sign-in once the account is deleted, and says so', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const { accountService, groupService, wrapper } = createAccountStateWrapper();

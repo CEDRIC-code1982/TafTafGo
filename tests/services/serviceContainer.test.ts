@@ -11,8 +11,17 @@ import { ok, okAsync } from 'neverthrow';
 import { Platform } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
 
+import { aMonth, aMonthTrip, aMonthTrips, aPastMonth } from '../utils/settlementFixtures';
+import { aMoney } from '../utils/tripFixtures';
 import { createServiceContainer } from '@/services/serviceContainer';
-import { NotificationStatus, toGroupId, toMoney, toTripId } from '@taftafgo/domain/types';
+import {
+  Feature,
+  NotificationStatus,
+  toGroupId,
+  toLocalDate,
+  toMoney,
+  toTripId,
+} from '@taftafgo/domain/types';
 
 jest.mock('@supabase/supabase-js', () => ({
   createClient: jest.fn(() => ({
@@ -33,6 +42,24 @@ jest.mock('react-native-mmkv', () => ({
   }),
 }));
 jest.mock('expo-crypto', () => ({ getRandomBytes: jest.fn(), randomUUID: jest.fn() }));
+// A phone whose cache holds every folder it is asked about.
+const mockDeleteDirectory = jest.fn();
+jest.mock('expo-file-system', () => ({
+  Directory: class {
+    exists = true;
+    path: string;
+
+    constructor(...parts: string[]) {
+      this.path = parts.join('/');
+    }
+
+    delete(): void {
+      mockDeleteDirectory(this.path);
+    }
+  },
+  File: class {},
+  Paths: { cache: 'cache' },
+}));
 jest.mock('expo-notifications', () => ({
   AndroidImportance: { DEFAULT: 5, HIGH: 6 },
   PermissionStatus: { GRANTED: 'granted' },
@@ -71,6 +98,7 @@ describe('createServiceContainer', () => {
     expect(services.notificationService.enable).toEqual(expect.any(Function));
     expect(services.profileService.setFirstName).toEqual(expect.any(Function));
     expect(services.settlementService.declarePayment).toEqual(expect.any(Function));
+    expect(services.statementService.createStatement).toEqual(expect.any(Function));
     expect(services.clock.today).toEqual(expect.any(Function));
     expect(services.entitlements.canUse).toEqual(expect.any(Function));
     expect(services.queryCacheStorage.readString).toEqual(expect.any(Function));
@@ -238,6 +266,78 @@ describe('createServiceContainer', () => {
       '7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d',
       expect.any(Object),
     );
+  });
+
+  describe('statements', () => {
+    const GROUP_ID = toGroupId('group-1')._unsafeUnwrap();
+    const NOVEMBER = aMonth('2026-11-01');
+
+    const createSettlementRepository = () => ({
+      listOpenMonths: jest.fn(),
+      listClosedMonths: jest.fn(),
+      listPastMonths: jest.fn(() => okAsync([aPastMonth()])),
+      getMonthTrips: jest.fn(() =>
+        okAsync(
+          aMonthTrips({
+            passengerCents: aMoney(267),
+            passengerTripCount: 1,
+            driverCents: aMoney(0),
+            driverTripCount: 0,
+            trips: [aMonthTrip('trip-1')],
+          }),
+        ),
+      ),
+      declarePayment: jest.fn(),
+      cancelPayment: jest.fn(),
+      confirmPayment: jest.fn(),
+      refusePayment: jest.fn(),
+    });
+
+    it('creates a statement from the ports it is given', async () => {
+      const clock = { today: jest.fn(() => toLocalDate('2026-12-30')) };
+      const entitlements = { canUse: jest.fn(() => okAsync(true)) };
+      const settlementRepository = createSettlementRepository();
+      const statementPublisher = {
+        publish: jest.fn(() => okAsync(undefined)),
+        deleteStatements: jest.fn(() => okAsync(undefined)),
+      };
+      const services = createServiceContainer({
+        env: ENV,
+        overrides: { clock, entitlements, settlementRepository, statementPublisher },
+      });
+
+      const created = await services.statementService.createStatement({
+        groupId: GROUP_ID,
+        month: NOVEMBER,
+        employeeName: 'Léa Martin',
+        employerName: 'Atelier Durand',
+        timeZone: 'Europe/Paris',
+      });
+
+      expect(created.isOk()).toBe(true);
+      expect(entitlements.canUse).toHaveBeenCalledWith(
+        { kind: 'group', groupId: GROUP_ID },
+        Feature.EMPLOYER_STATEMENT,
+      );
+      expect(statementPublisher.publish).toHaveBeenCalledTimes(1);
+      expect(statementPublisher.publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          month: NOVEMBER,
+          employeeName: 'Léa Martin',
+          createdOn: '2026-12-30',
+          passengerCents: 267,
+        }),
+      );
+    });
+
+    it('deletes the statements of the phone, those of the printer included', async () => {
+      const services = createServiceContainer({ env: ENV });
+
+      const deleted = await services.statementService.deleteStatements();
+
+      expect(deleted.isOk()).toBe(true);
+      expect(mockDeleteDirectory.mock.calls).toEqual([['cache/statements'], ['cache/Print']]);
+    });
   });
 
   describe('notifications', () => {
