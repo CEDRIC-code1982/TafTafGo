@@ -20,6 +20,24 @@
     { month: '2026-11', registered: 48, active: 31, trips: 126, groupCount: 9 },
   ];
 
+  /**
+   * What a server would know about each group, over the closed months whose figures are shown: the
+   * round trips add up to those of these months. It never leaves the server either: the page only
+   * receives the totals that buildYearReport (logic.js) lets through. The distances are only an
+   * example: the app asks for none. `null` stands for a group that gave no distance.
+   */
+  const yearGroups = [
+    { trips: 62, participants: 150, oneWayKm: 18 },
+    { trips: 55, participants: 132, oneWayKm: 24 },
+    { trips: 48, participants: 110, oneWayKm: 12 },
+    { trips: 41, participants: 95, oneWayKm: 31 },
+    { trips: 36, participants: 78, oneWayKm: 9 },
+    { trips: 30, participants: 66, oneWayKm: 16 },
+    { trips: 24, participants: 55, oneWayKm: 22 },
+    { trips: 19, participants: 42, oneWayKm: 14 },
+    { trips: 14, participants: 29, oneWayKm: null },
+  ];
+
   /** How a person was admitted. It never says whether that person shares trips. */
   const Admission = { DOMAIN: 'DOMAIN', REQUEST: 'REQUEST' };
 
@@ -115,5 +133,6 @@
     closedMonths,
     members,
     requests,
+    yearGroups,
   };
 })();

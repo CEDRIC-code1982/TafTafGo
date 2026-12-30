@@ -97,6 +97,17 @@ describe('dashboard', () => {
     expect(julyActiveHint).toMatch(/^Arrondi/);
   });
 
+  it.each(['2026-11', '2026-06'])('defines the two monthly figures under them, for %s', (month) => {
+    const page = openDemoPage();
+    page.fill('#month', month, 'change');
+    const definitions = listTexts(page, '#month-figures .figure-definition');
+
+    expect(definitions).toHaveLength(2);
+    expect(definitions[0]).toMatch(/au moins un aller-retour partagé du mois/);
+    expect(definitions[1]).toMatch(/une journée/);
+    expect(page.getText('#month-figures')).toContain('Allers-retours partagés');
+  });
+
   it('tells everything the company sees about a person', () => {
     const text = openDemoPage().getText('main');
 
@@ -290,8 +301,167 @@ describe('reload of the tab', () => {
   });
 });
 
+describe('yearly report', () => {
+  const listReportValues = (page: DemoPage) => listTexts(page, '#report-sheet .report-value');
+
+  const typeHeadcount = (page: DemoPage, text: string) => page.fill('#headcount', text, 'change');
+
+  it('is one click away from the dashboard', () => {
+    const page = openDemoPage();
+
+    expect(page.findAll('main a').map((link) => link.getAttribute('href'))).toContain('#bilan');
+    expect(page.findAll('.page-nav a').map((link) => link.getAttribute('href'))).toContain(
+      '#bilan',
+    );
+  });
+
+  it('sums up the closed months, without a share as long as the headcount is unknown', () => {
+    const page = openScreen('#bilan');
+
+    expect(listReportValues(page)).toEqual([
+      'non calculée',
+      '48',
+      '21',
+      'au moins 320',
+      '11\u00a0500\u00a0km',
+    ]);
+    expect(page.getText('#report-sheet')).toContain('L’effectif de l’entreprise n’est pas indiqué');
+    // Beside each figure of the year, how many months it is made of.
+    expect(listTexts(page, '#report-sheet .report-figure').slice(2)).toEqual([
+      expect.stringContaining('Moyenne de 4 mois affichés sur 6, arrondie vers le bas'),
+      expect.stringContaining('Total de 4 mois affichés sur 6'),
+      expect.stringContaining('Total de 4 mois affichés sur 6'),
+    ]);
+  });
+
+  it('names the shown and the hidden months, and says that the year is not over', () => {
+    const text = openScreen('#bilan').getText('#report-sheet');
+
+    expect(text).toContain('Mois affichés\u00a0: juillet, septembre, octobre et novembre.');
+    expect(text).toContain('Mois non affichés\u00a0: juin et août.');
+    expect(text).toContain('Mois clos de juin à novembre 2026. Bilan provisoire');
+  });
+
+  it('says on the sheet itself that the figures and the kilometres are fictional', () => {
+    const text = openScreen('#bilan').getText('#report-sheet');
+
+    expect(text).toContain('Démonstration\u00a0: données fictives.');
+    expect(text).toContain('Ce bilan n’existe pas encore dans TafTafGo.');
+    expect(text).toContain(
+      'Exemple fictif\u00a0: l’application ne connaît aucune distance aujourd’hui',
+    );
+  });
+
+  it('gives the employees per car in the note only', () => {
+    const page = openScreen('#bilan');
+
+    expect(page.getText('.report-note')).toContain('2,3 en moyenne, conducteur compris');
+    expect(page.getText('.report-figures')).not.toContain('2,3');
+  });
+
+  it('claims neither a certification, nor avoided emissions', () => {
+    expect(openScreen('#bilan').getText('main')).not.toMatch(/certifi|CO₂|CO2|évité|conforme/i);
+  });
+
+  it('calculates the share from the typed headcount, and says of how many months', () => {
+    const page = openScreen('#bilan');
+    typeHeadcount(page, '240');
+
+    expect(listReportValues(page)[0]).toBe('8\u00a0%');
+    expect(page.getText('#report-sheet')).toContain(
+      '21 covoitureurs actifs sur 240 salariés, moyenne de 4 mois affichés sur 6',
+    );
+    expect(page.getText('#status')).toContain('8\u00a0%');
+    expect(page.getText('#headcount-error')).toBe('');
+  });
+
+  it.each([
+    ['47', /inférieur au nombre de salariés inscrits fin novembre 2026\u00a0: 48\./],
+    ['beaucoup', /nombre entier/],
+    ['1000001', /dépasser 1\u00a0000\u00a0000/],
+  ])('refuses the headcount %s, with the reason under the field', (text, reason) => {
+    const page = openScreen('#bilan');
+    typeHeadcount(page, text);
+
+    expect(page.getText('#headcount-error')).toMatch(reason);
+    expect(page.find('#headcount').value).toBe(text);
+    expect(listReportValues(page)[0]).toBe('non calculée');
+  });
+
+  it('drops the share of a former headcount once the field is wrong or empty', () => {
+    const page = openScreen('#bilan');
+    typeHeadcount(page, '240');
+    typeHeadcount(page, '12');
+
+    expect(listReportValues(page)[0]).toBe('non calculée');
+
+    typeHeadcount(page, '240');
+    typeHeadcount(page, '');
+
+    expect(listReportValues(page)[0]).toBe('non calculée');
+    expect(page.getText('#headcount-error')).toBe('');
+  });
+
+  it('prints the sheet with the headcount typed just before the press', () => {
+    const page = openScreen('#bilan');
+    const root = page.document.documentElement;
+    root.dispatch('pointerdown');
+    typeHeadcount(page, '240');
+
+    expect(listReportValues(page)[0]).toBe('non calculée');
+
+    page.click('#print-report');
+
+    expect(page.printedTexts).toHaveLength(1);
+    expect(page.printedTexts[0]).toContain('21 covoitureurs actifs sur 240 salariés');
+  });
+
+  it('prints it as well from the browser, while the field still has the focus', () => {
+    const page = openScreen('#bilan');
+    page.find('#headcount').value = '240';
+    page.printFromBrowser();
+
+    expect(page.printedTexts).toHaveLength(1);
+    expect(page.printedTexts[0]).toContain('21 covoitureurs actifs sur 240 salariés');
+
+    page.find('#headcount').value = '12';
+    page.printFromBrowser();
+
+    expect(page.printedTexts[1]).toContain('non calculée');
+    expect(page.getText('#headcount-error')).toMatch(/inférieur/);
+  });
+
+  it('prints the other screens from the browser as they are', () => {
+    const page = openScreen('#invitation');
+    const text = page.getText('main');
+    page.printFromBrowser();
+
+    expect(page.printedTexts).toEqual([text]);
+  });
+
+  it('keeps the headcount after a reload, and forgets it on reset', () => {
+    const storedItems = new Map<string, string>();
+    const page = openDemoPage({ storedItems });
+    page.goTo('#bilan');
+    typeHeadcount(page, '240');
+
+    const reloadedPage = openDemoPage({ storedItems });
+    reloadedPage.goTo('#bilan');
+
+    expect(reloadedPage.find('#headcount').value).toBe('240');
+    expect(listReportValues(reloadedPage)[0]).toBe('8\u00a0%');
+
+    reloadedPage.click('#reset-demo');
+    reloadedPage.goTo('#bilan');
+
+    expect(reloadedPage.find('#headcount').value).toBe('');
+    expect(listReportValues(reloadedPage)[0]).toBe('non calculée');
+  });
+});
+
 describe('navigation and reset', () => {
   it.each([
+    ['#bilan', 'Bilan annuel'],
     ['#salaries', 'Salariés'],
     ['#invitation', 'Invitation'],
     ['#reglages', 'Réglages'],

@@ -62,23 +62,41 @@
 
   // Dashboard
 
-  /** Under a hidden figure, the same sentence whatever the month: a hint on rounding would be wrong. */
-  const buildFigure = (label, value, hint) =>
+  const HIDDEN_FIGURE_HINT = 'Ce chiffre n’est pas communiqué';
+
+  /**
+   * Under a hidden figure, the same sentence whatever the month: a hint on rounding would be wrong.
+   * What is counted does not depend on the month: the definition stays.
+   */
+  const buildFigure = ({ label, value, hint, definition }) =>
     build('div', { class: 'figure' }, [
       build('dt', {}, [label]),
       build('dd', { class: value === null ? 'figure-value figure-hidden' : 'figure-value' }, [
         logic.formatFigure(value),
       ]),
-      build('dd', { class: 'caption' }, [
-        value === null ? 'Ce chiffre n’est pas communiqué' : hint,
-      ]),
+      build('dd', { class: 'caption' }, [value === null ? HIDDEN_FIGURE_HINT : hint]),
+      ...(definition ? [build('dd', { class: 'figure-definition' }, [definition])] : []),
     ]);
 
   const buildMonthFigures = ({ registered, active, trips }) =>
     build('dl', { class: 'figures' }, [
-      buildFigure('Salariés inscrits', registered, 'Nombre exact, à la fin du mois'),
-      buildFigure('Covoitureurs actifs', active, 'Arrondi vers le bas, de 5 en 5'),
-      buildFigure('Trajets partagés', trips, 'Arrondi vers le bas, de 5 en 5'),
+      buildFigure({
+        label: 'Salariés inscrits',
+        value: registered,
+        hint: 'Nombre exact, à la fin du mois',
+      }),
+      buildFigure({
+        label: 'Covoitureurs actifs',
+        value: active,
+        hint: 'Arrondi vers le bas, de 5 en 5',
+        definition: 'Inscrits présents dans au moins un aller-retour partagé du mois',
+      }),
+      buildFigure({
+        label: 'Allers-retours partagés',
+        value: trips,
+        hint: 'Arrondi vers le bas, de 5 en 5',
+        definition: 'Une voiture, une journée, avec au moins un passager',
+      }),
     ]);
 
   const buildMonthPicker = (months, selectedMonth, onMonthChange) => {
@@ -129,7 +147,7 @@
       {
         class: 'chart',
         role: 'img',
-        'aria-label': `Trajets partagés par mois clos\u00a0: ${description}.`,
+        'aria-label': `Allers-retours partagés par mois clos\u00a0: ${description}.`,
       },
       months.map((m) => buildColumn(m, maxTrips)),
     );
@@ -139,11 +157,11 @@
     build('details', {}, [
       build('summary', {}, ['Voir les mêmes chiffres en tableau']),
       build('table', {}, [
-        build('caption', { class: 'visually-hidden' }, ['Trajets partagés par mois clos']),
+        build('caption', { class: 'visually-hidden' }, ['Allers-retours partagés par mois clos']),
         build('thead', {}, [
           build('tr', {}, [
             build('th', { scope: 'col' }, ['Mois']),
-            build('th', { scope: 'col', class: 'number' }, ['Trajets partagés']),
+            build('th', { scope: 'col', class: 'number' }, ['Allers-retours partagés']),
           ]),
         ]),
         build(
@@ -172,7 +190,7 @@
   const buildDashboard = ({ months, selectedMonth, requestCount, onMonthChange }) => [
     buildScreenHeader(
       'Tableau de bord',
-      `Le covoiturage chez ${data.companyName}, une fois le mois terminé. Les covoitureurs actifs et les trajets partagés sont des chiffres arrondis et regroupés.`,
+      `Le covoiturage chez ${data.companyName}, une fois le mois terminé. Les covoitureurs actifs et les allers-retours partagés sont des chiffres arrondis et regroupés.`,
     ),
     buildMonthPicker(months, selectedMonth, onMonthChange),
     build('div', { id: 'month-figures' }, [
@@ -183,7 +201,7 @@
     ]),
     build('div', { class: 'columns' }, [
       build('div', { class: 'column-main' }, [
-        buildCard('Trajets partagés par mois', [
+        buildCard('Allers-retours partagés par mois', [
           build('p', { class: 'caption' }, [
             '«\u00a0non affiché\u00a0» veut dire que le chiffre n’est pas communiqué, qu’il soit petit ou grand.',
           ]),
@@ -195,7 +213,8 @@
             buildList([
               'Le nom des salariés inscrits, leur date d’inscription et la façon dont ils ont été admis',
               'Le nom et la date des demandes en attente',
-              'Le nombre d’inscrits, de covoitureurs actifs et de trajets partagés, par mois clos',
+              'Le nombre d’inscrits, de covoitureurs actifs et d’allers-retours partagés, par mois clos',
+              'Un bilan annuel, tiré de ces chiffres, avec un exemple fictif de kilomètres parcourus',
             ]),
           ]),
           buildCard('Ce que vous ne voyez jamais', [
@@ -214,6 +233,10 @@
             requestCount === 0 ? 'Voir les salariés' : 'Voir les demandes',
           ]),
         ]),
+        buildCard('Bilan annuel', [
+          build('p', {}, ['L’année sur une page, à imprimer pour votre démarche RSE.']),
+          build('a', { class: 'button button-secondary', href: '#bilan' }, ['Voir le bilan']),
+        ]),
         buildCard('Le relevé mensuel', [
           build('p', {}, [
             'Dans l’application, chaque salarié peut créer sur son téléphone le relevé d’un mois clos, en PDF. Il le remet lui-même, s’il le souhaite.',
@@ -223,6 +246,166 @@
       ]),
     ]),
   ];
+
+  // Yearly report
+
+  /** "4 mois affichés sur 6": said beside each figure that leaves the hidden months out. */
+  const describeShownMonths = ({ shownMonths, hiddenMonths }) => {
+    const shown =
+      shownMonths.length === 1 ? '1 mois affiché' : `${shownMonths.length} mois affichés`;
+
+    return `${shown} sur ${shownMonths.length + hiddenMonths.length}`;
+  };
+
+  const describeMonthList = ({ shownMonths, hiddenMonths }) => {
+    const shown = `Mois affichés\u00a0: ${logic.formatMonthNames(shownMonths) || 'aucun'}.`;
+
+    return hiddenMonths.length === 0
+      ? shown
+      : `${shown} Mois non affichés\u00a0: ${logic.formatMonthNames(hiddenMonths)}.`;
+  };
+
+  const describeShare = (report) => {
+    if (report.headcount === null) {
+      return 'L’effectif de l’entreprise n’est pas indiqué';
+    }
+
+    return report.share === null
+      ? HIDDEN_FIGURE_HINT
+      : `${logic.formatFigure(report.averageActive)} covoitureurs actifs sur ${logic.formatFigure(report.headcount)} salariés, moyenne de ${describeShownMonths(report)}`;
+  };
+
+  const buildReportFigure = (label, value, detail) =>
+    build('div', { class: 'report-figure' }, [
+      build('dt', {}, [label]),
+      build('dd', { class: 'report-value' }, [value]),
+      build('dd', {}, [detail]),
+    ]);
+
+  const FICTIONAL_DISTANCES =
+    'Exemple fictif\u00a0: l’application ne connaît aucune distance aujourd’hui';
+
+  const buildReportFigures = (report) => {
+    const { averageActive, kilometres, registered, trips } = report;
+
+    return build('dl', { class: 'report-figures' }, [
+      buildReportFigure(
+        'Part des salariés qui covoiturent avec TafTafGo',
+        logic.formatShare(report),
+        describeShare(report),
+      ),
+      buildReportFigure(
+        'Salariés inscrits',
+        logic.formatFigure(registered),
+        `Nombre exact, fin ${logic.formatMonth(report.lastMonth).toLowerCase()}`,
+      ),
+      buildReportFigure(
+        'Covoitureurs actifs par mois',
+        logic.formatFigure(averageActive),
+        averageActive === null
+          ? HIDDEN_FIGURE_HINT
+          : `Moyenne de ${describeShownMonths(report)}, arrondie vers le bas`,
+      ),
+      buildReportFigure(
+        'Allers-retours partagés',
+        trips === null ? logic.formatFigure(null) : `au moins ${logic.formatFigure(trips)}`,
+        trips === null ? HIDDEN_FIGURE_HINT : `Total de ${describeShownMonths(report)}`,
+      ),
+      buildReportFigure(
+        'Kilomètres parcourus par les voitures partagées',
+        kilometres === null
+          ? logic.formatFigure(null)
+          : `${logic.formatFigure(kilometres)}\u00a0km`,
+        kilometres === null
+          ? FICTIONAL_DISTANCES
+          : `Total de ${describeShownMonths(report)}. ${FICTIONAL_DISTANCES}`,
+      ),
+    ]);
+  };
+
+  const buildReportNote = ({ occupancy }) =>
+    build('div', { class: 'report-note' }, [
+      build('h3', {}, ['Comment ces chiffres sont calculés']),
+      buildList([
+        'Covoitureur actif\u00a0: inscrit présent dans au moins un aller-retour partagé du mois, au volant ou comme passager.',
+        'Aller-retour partagé\u00a0: une voiture, une journée, avec au moins un passager. Il compte une fois, quel que soit le nombre de passagers. La personne qui conduit le déclare et le valide\u00a0; un trajet jamais validé n’est pas compté. Validé après la clôture de son mois, il compte dans un mois suivant.',
+        'Chaque mois, ces deux chiffres sont arrondis vers le bas, de 5 en 5. Un mois non affiché n’entre dans aucun total ni aucune moyenne\u00a0: le bilan ne décrit donc pas toute l’année.',
+        'Part des salariés\u00a0: elle est calculée avec l’effectif indiqué par l’entreprise, puis arrondie vers le bas. Les collègues qui covoiturent sans l’application n’y sont pas.',
+        'Kilomètres (exemple fictif)\u00a0: l’application ne demande aucune distance aujourd’hui. Si elle la connaissait, le calcul serait le suivant\u00a0: deux fois la distance d’un aller, pour chaque aller-retour des mois affichés dont la distance est connue. Le total ne serait affiché que si plus de 80\u00a0% des distances étaient connues, et il serait arrondi vers le bas, de 500 en 500. Ce serait une estimation des kilomètres des voitures, pas de ceux des personnes.',
+        `Salariés par voiture partagée\u00a0: ${logic.formatOccupancy(occupancy)}${occupancy === null ? '' : ' en moyenne'}, conducteur compris. Ce nombre est toujours d’au moins 2, par définition.`,
+        'Ce bilan complète votre enquête sur les déplacements domicile-travail. Il ne la remplace pas.',
+      ]),
+    ]);
+
+  const buildReportSheet = (report) => {
+    const year = report.lastMonth.slice(0, 4);
+    const period = `de ${logic.formatMonthNames([report.firstMonth])} à ${logic.formatMonthNames([report.lastMonth])} ${year}`;
+
+    return build('section', { class: 'report', 'aria-labelledby': 'report-title' }, [
+      build('div', { class: 'report-header' }, [
+        buildLogoPlate('report-logo'),
+        build('p', { class: 'report-company' }, [data.companyName]),
+      ]),
+      build('h2', { id: 'report-title' }, [`Bilan annuel du covoiturage ${year}`]),
+      build('p', {}, [
+        build('strong', {}, [
+          'Démonstration\u00a0: données fictives. Ce bilan n’existe pas encore dans TafTafGo.',
+        ]),
+        ` Mois clos ${period}. Bilan provisoire\u00a0: décembre n’est pas encore clos.`,
+      ]),
+      buildReportFigures(report),
+      build('p', {}, [describeMonthList(report)]),
+      buildReportNote(report),
+      build('p', { class: 'report-date' }, [
+        `Calculé le ${logic.formatDate(data.today)}. Les chiffres d’un mois clos ne changent plus.`,
+      ]),
+    ]);
+  };
+
+  /** The sheet is drawn again in its place, so that the field keeps the focus and its text. */
+  const buildReport = ({ report, onHeadcountChange, onPrint }) => {
+    const headcountField = build('input', {
+      id: 'headcount',
+      class: 'field',
+      type: 'text',
+      inputmode: 'numeric',
+      autocomplete: 'off',
+      value: report.headcount === null ? '' : String(report.headcount),
+      'aria-describedby': 'headcount-help headcount-error',
+    });
+    headcountField.addEventListener('change', () => onHeadcountChange(headcountField.value));
+
+    return [
+      buildScreenHeader(
+        'Bilan annuel',
+        'Les chiffres de l’année sur une page, à imprimer pour votre démarche RSE.',
+      ),
+      build('div', { class: 'pair' }, [
+        buildCard('Effectif de l’entreprise', [
+          build('div', { class: 'field-group' }, [
+            build('label', { for: 'headcount' }, ['Nombre de salariés de l’entreprise']),
+            headcountField,
+            build('p', { id: 'headcount-error', class: 'field-error' }),
+          ]),
+          build('p', { id: 'headcount-help', class: 'caption' }, [
+            'Facultatif. Il sert seulement à calculer la part des salariés qui covoiturent. Il reste dans cet onglet de votre navigateur.',
+          ]),
+        ]),
+        buildCard('Impression', [
+          build('p', {}, ['Seule la feuille ci-dessous est imprimée, au format A4.']),
+          build('div', { class: 'actions' }, [
+            buildButton({
+              label: 'Imprimer le bilan',
+              className: 'button button-primary',
+              id: 'print-report',
+              onClick: onPrint,
+            }),
+          ]),
+        ]),
+      ]),
+      build('div', { id: 'report-sheet' }, [buildReportSheet(report)]),
+    ];
+  };
 
   // Employees
 
@@ -481,7 +664,7 @@
       title: 'Fond des sections',
       legend: 'Fond des sections (facultatif)',
       context: 'du fond des sections',
-      use: 'Pour les sections de chaque écran, l’en-tête, les champs et les fenêtres de confirmation. Le fond de la page et l’affiche ne changent pas.',
+      use: 'Pour les sections de chaque écran, l’en-tête, les champs et les fenêtres de confirmation. Le fond de la page, l’affiche et la feuille du bilan ne changent pas.',
       applied: 'Fond des sections appliqué',
       removal: 'Retirer le fond des sections',
       removed: 'Fond des sections retiré.',
@@ -652,7 +835,7 @@
       buildLogoPlate('current-logo', `Logo de ${data.companyName}`),
       build('div', { class: 'actions', id: 'logo-actions' }),
       build('p', { class: 'caption' }, [
-        'L’image reste dans cet onglet. Elle apparaît dans l’en-tête et sur l’affiche.',
+        'L’image reste dans cet onglet. Elle apparaît dans l’en-tête, sur l’affiche et sur le bilan annuel.',
       ]),
     ]);
   };
@@ -724,6 +907,8 @@
     buildMemberList,
     buildMonthFigures,
     buildRemoveLogoButton,
+    buildReport,
+    buildReportSheet,
     buildRequestList,
     buildSettings,
     describeMemberCount,

@@ -295,6 +295,173 @@ describe('colours of the charter', () => {
   });
 });
 
+describe('yearly report', () => {
+  const { closedMonths, yearGroups } = data;
+  const shownMonths = ['2026-07', '2026-09', '2026-10', '2026-11'];
+  const group = (trips: number, oneWayKm: number | null = 10, participants = trips * 2) => ({
+    trips,
+    participants,
+    oneWayKm,
+  });
+  const report = (change: Partial<Parameters<typeof logic.buildYearReport>[0]>) =>
+    logic.buildYearReport({ closedMonths, yearGroups, headcount: 240, ...change });
+
+  it('is made of the figures shown for each month', () => {
+    expect(report({})).toEqual({
+      firstMonth: '2026-06',
+      lastMonth: '2026-11',
+      shownMonths,
+      hiddenMonths: ['2026-06', '2026-08'],
+      headcount: 240,
+      registered: 48,
+      averageActive: 21,
+      share: 8,
+      trips: 320,
+      kilometres: 11500,
+      occupancy: 2.3,
+    });
+  });
+
+  it('takes the headcount of the state', () => {
+    const state = logic.createInitialState();
+
+    expect(logic.getYearReport(state)).toEqual(report({ headcount: null }));
+    expect(logic.getYearReport(logic.setHeadcount(state, 240))).toEqual(report({}));
+  });
+
+  it('rounds the average and the employees per car down', () => {
+    const twoMonths = closedMonths.filter(({ month }) => ['2026-07', '2026-10'].includes(month));
+    const groups = Array.from({ length: 5 }, () => group(50, 10, 118));
+
+    // 17.5 active people, and 2.36 employees per car.
+    expect(report({ closedMonths: twoMonths, yearGroups: groups })).toMatchObject({
+      averageActive: 17,
+      occupancy: 2.3,
+    });
+  });
+
+  it('has groups that add up to the trips of the shown months', () => {
+    const count = (trips: number[]) => trips.reduce((total, trip) => total + trip, 0);
+    const shownFacts = closedMonths.filter(({ month }) => shownMonths.includes(month));
+
+    expect(count(yearGroups.map(({ trips }) => trips))).toBe(
+      count(shownFacts.map(({ trips }) => trips)),
+    );
+  });
+
+  it('has no figure when every month is hidden, except the registered employees', () => {
+    const hiddenMonths = closedMonths.filter(({ month }) => !shownMonths.includes(month));
+
+    expect(report({ closedMonths: hiddenMonths })).toMatchObject({
+      shownMonths: [],
+      registered: 25,
+      averageActive: null,
+      share: null,
+      trips: null,
+    });
+  });
+
+  it('has no share without a headcount', () => {
+    expect(report({ headcount: null })).toMatchObject({ share: null, averageActive: 21 });
+  });
+
+  it.each([
+    ['fewer than five groups', [group(50), group(50), group(50), group(50)], null, null],
+    ['five groups', [group(50), group(50), group(50), group(50), group(50)], 5000, 2],
+    ['a group at half', [group(100), group(25), group(25), group(25), group(25)], 4000, 2],
+    ['a group above half', [group(104), group(25), group(25), group(25), group(25)], null, null],
+    [
+      'a distance that makes a group weigh more than half',
+      [group(50, 50), group(50), group(50), group(50), group(50)],
+      null,
+      2,
+    ],
+    [
+      'exactly 80 % of known distances',
+      [group(40), group(40), group(40), group(40), group(40), group(50, null)],
+      null,
+      2,
+    ],
+    [
+      'more than 80 % of known distances',
+      [group(40), group(40), group(40), group(40), group(40), group(49, null)],
+      4000,
+      2,
+    ],
+    [
+      'known distances in four groups only',
+      [group(50), group(50), group(50), group(50), group(5, null)],
+      null,
+      2,
+    ],
+    ['fewer than 500 km', [group(4), group(4), group(4), group(4), group(4)], null, 2],
+    ['no group', [], null, null],
+  ])('with %s', (_case, groups, kilometres, occupancy) => {
+    expect(report({ yearGroups: groups })).toMatchObject({ kilometres, occupancy });
+  });
+
+  it.each([
+    [{ headcount: null, share: null }, 'non calculée'],
+    [{ headcount: 240, share: null }, 'non affiché'],
+    [{ headcount: 240, share: 0 }, 'moins de 1\u00a0%'],
+    [{ headcount: 240, share: 8 }, '8\u00a0%'],
+  ])('writes the share %j', (values, text) => {
+    expect(logic.formatShare(values)).toBe(text);
+  });
+
+  it.each([
+    [2, '2,0'],
+    [2.3, '2,3'],
+    [null, 'non affiché'],
+  ])('writes the occupancy %p', (occupancy, text) => {
+    expect(logic.formatOccupancy(occupancy)).toBe(text);
+  });
+
+  it.each([
+    [[], ''],
+    [['2026-06'], 'juin'],
+    [['2026-06', '2026-08'], 'juin et août'],
+    [['2026-06', '2026-08', '2026-10'], 'juin, août et octobre'],
+  ])('names the months %j', (months, text) => {
+    expect(logic.formatMonthNames(months)).toBe(text);
+  });
+});
+
+describe('headcount', () => {
+  it.each([
+    ['', null],
+    ['  ', null],
+    ['240', 240],
+    [' 1 200 ', 1200],
+    ['1\u00a0200', 1200],
+    ['48', 48],
+    ['1000000', 1000000],
+  ])('accepts %j', (text, headcount) => {
+    expect(logic.describeHeadcountProblem(text)).toBeNull();
+    expect(logic.parseHeadcount(text)).toBe(headcount);
+  });
+
+  it.each([
+    ['0', /inférieur au nombre de salariés inscrits fin novembre 2026\u00a0: 48\./],
+    ['47', /inférieur/],
+    ['-240', /nombre entier/],
+    ['240,5', /nombre entier/],
+    ['1e3', /nombre entier/],
+    ['1000001', /1\u00a0000\u00a0000/],
+  ])('refuses %j', (text, problem) => {
+    expect(logic.describeHeadcountProblem(text)).toMatch(problem);
+    expect(logic.parseHeadcount(text)).toBeNull();
+  });
+
+  it('leaves the state as it is with a number out of the limits', () => {
+    const state = logic.setHeadcount(logic.createInitialState(), 240);
+
+    expect(logic.setHeadcount(state, 47)).toBe(state);
+    expect(logic.setHeadcount(state, 48.5)).toBe(state);
+    expect(logic.setHeadcount(state, null).headcount).toBeNull();
+  });
+});
+
 describe('stored state', () => {
   const initialState = logic.createInitialState();
   const brand = {
@@ -308,6 +475,7 @@ describe('stored state', () => {
     month: '2026-08',
     accent: 'CUSTOM',
     brand,
+    headcount: 240,
     codeNumber: 3,
     acceptedIds: ['request-1'],
     refusedIds: ['request-2'],
@@ -324,6 +492,8 @@ describe('stored state', () => {
     { brand: { ...brand, button: null } },
     { accent: 'OCEAN' },
     { accent: 'OCEAN', brand: null },
+    { headcount: null },
+    { headcount: 48 },
   ])('is read back with %j', (change) => {
     const state = { ...usedState, ...change };
 
@@ -340,6 +510,15 @@ describe('stored state', () => {
     expect(logic.parseStoredState(JSON.stringify(state))).toEqual({
       ...state,
       brand: { ...change.brand, surface: null, button: null },
+    });
+  });
+
+  it('keeps the answers of the version that had no headcount', () => {
+    const state = { ...usedState, headcount: undefined };
+
+    expect(logic.parseStoredState(JSON.stringify(state))).toEqual({
+      ...usedState,
+      headcount: null,
     });
   });
 
@@ -374,6 +553,10 @@ describe('stored state', () => {
     { accent: 'OCEAN', brand: { ...brand, surface: '' } },
     { accent: 'OCEAN', brand: { main: 'red', secondary: null } },
     { accent: 'OCEAN', brand: undefined },
+    { headcount: 47 },
+    { headcount: 1.5 },
+    { headcount: '240' },
+    { headcount: 1000001 },
     { codeNumber: -1 },
     { codeNumber: 1.5 },
     { codeNumber: 1000 },

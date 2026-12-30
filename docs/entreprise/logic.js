@@ -14,6 +14,12 @@
   const SMALL_COMPANY_THRESHOLD = 10;
   const THRESHOLD = 5;
   const MIN_GROUP_COUNT = 3;
+  /** A yearly figure made of the groups themselves needs more of them than a count of people. */
+  const MIN_YEAR_GROUP_COUNT = 5;
+  const KILOMETRES_STEP = 500;
+  /** Percentage of the round trips whose distance must be known for the kilometres to be shown. */
+  const MIN_KNOWN_PERCENTAGE = 80;
+  const MAX_HEADCOUNT = 1000000;
   /** No vowel and no look-alike sign: a code is read aloud and never spells a word. */
   const CODE_ALPHABET = 'BCDFGHJKMNPQRSTVWXYZ23456789';
   const CODE_LENGTH = 4;
@@ -61,7 +67,9 @@
     'déc.',
   ];
 
-  const roundDown = (value) => Math.floor(value / ROUNDING_STEP) * ROUNDING_STEP;
+  const roundDown = (value, step = ROUNDING_STEP) => Math.floor(value / step) * step;
+
+  const sum = (values) => values.reduce((total, value) => total + value, 0);
 
   const getThreshold = (registered) =>
     registered < SMALL_COMPANY_LIMIT ? SMALL_COMPANY_THRESHOLD : THRESHOLD;
@@ -93,7 +101,90 @@
 
   const findPublishedMonth = (month) => listPublishedMonths().find((m) => m.month === month);
 
-  const formatFigure = (value) => (value === null ? 'non affiché' : String(value));
+  /** Enough groups, and none above half of the total: the figure then tells nothing of one group. */
+  const areBlended = (parts) =>
+    parts.length >= MIN_YEAR_GROUP_COUNT && Math.max(...parts) * 2 <= sum(parts);
+
+  /** Kilometres of the shared cars, there and back, or `null` when they are not shown. */
+  const getPublishedKilometres = (yearGroups) => {
+    const knownGroups = yearGroups.filter(({ oneWayKm }) => oneWayKm !== null);
+    const tripCount = sum(yearGroups.map(({ trips }) => trips));
+    const knownTripCount = sum(knownGroups.map(({ trips }) => trips));
+    const distances = knownGroups.map(({ trips, oneWayKm }) => 2 * trips * oneWayKm);
+    const kilometres = roundDown(sum(distances), KILOMETRES_STEP);
+    const isShown =
+      areBlended(distances) &&
+      knownTripCount * 100 > tripCount * MIN_KNOWN_PERCENTAGE &&
+      kilometres > 0;
+
+    return isShown ? kilometres : null;
+  };
+
+  /** Employees in a shared car, driver included, to one decimal, or `null` when it is not shown. */
+  const getPublishedOccupancy = (yearGroups) => {
+    const participantCounts = yearGroups.map(({ participants }) => participants);
+    const tripCount = sum(yearGroups.map(({ trips }) => trips));
+
+    return areBlended(participantCounts)
+      ? Math.floor((sum(participantCounts) * 10) / tripCount) / 10
+      : null;
+  };
+
+  /**
+   * The yearly report. Its totals and averages come from the figures already shown for each month,
+   * so that it tells nothing more about a hidden one. The share is in percent, rounded down.
+   */
+  const buildYearReport = ({ closedMonths, yearGroups, headcount }) => {
+    const months = closedMonths.map(toPublishedMonth);
+    const shownMonths = months.filter(({ active }) => active !== null);
+    const lastMonth = months[months.length - 1];
+    const hasFigures = shownMonths.length > 0;
+    const averageActive = hasFigures
+      ? Math.floor(sum(shownMonths.map(({ active }) => active)) / shownMonths.length)
+      : null;
+
+    return {
+      firstMonth: months[0].month,
+      lastMonth: lastMonth.month,
+      shownMonths: shownMonths.map(({ month }) => month),
+      hiddenMonths: months.filter(({ active }) => active === null).map(({ month }) => month),
+      headcount,
+      registered: lastMonth.registered,
+      averageActive,
+      share:
+        hasFigures && headcount !== null ? Math.floor((averageActive * 100) / headcount) : null,
+      trips: hasFigures ? sum(shownMonths.map(({ trips }) => trips)) : null,
+      kilometres: getPublishedKilometres(yearGroups),
+      occupancy: getPublishedOccupancy(yearGroups),
+    };
+  };
+
+  const getYearReport = ({ headcount }) =>
+    buildYearReport({
+      closedMonths: demo.data.closedMonths,
+      yearGroups: demo.data.yearGroups,
+      headcount,
+    });
+
+  const formatNumber = (value) => String(value).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+
+  const formatFigure = (value) => (value === null ? 'non affiché' : formatNumber(value));
+
+  /** Without a headcount there is nothing to calculate, which is not the same as a hidden figure. */
+  const formatShare = ({ headcount, share }) => {
+    if (headcount === null) {
+      return 'non calculée';
+    }
+
+    if (share === null) {
+      return formatFigure(null);
+    }
+
+    return share === 0 ? 'moins de 1\u00a0%' : `${share}\u00a0%`;
+  };
+
+  const formatOccupancy = (occupancy) =>
+    occupancy === null ? formatFigure(null) : occupancy.toFixed(1).replace('.', ',');
 
   const parseMonth = (isoDate) => {
     const [year, month] = isoDate.split('-');
@@ -110,6 +201,15 @@
 
   const formatShortMonth = (isoMonth) => SHORT_MONTH_NAMES[parseMonth(isoMonth).monthIndex];
 
+  /** "juin, août et octobre": the year is said beside the list. */
+  const formatMonthNames = (isoMonths) => {
+    const names = isoMonths.map((month) => MONTH_NAMES[parseMonth(month).monthIndex]);
+
+    return names.length < 2
+      ? names.join('')
+      : `${names.slice(0, -1).join(', ')} et ${names[names.length - 1]}`;
+  };
+
   const formatDate = (isoDate) => {
     const { year, monthIndex } = parseMonth(isoDate);
     const day = Number(isoDate.split('-')[2]);
@@ -123,11 +223,53 @@
     accent: demo.data.accents[0].id,
     /** Colours of the charter, one for each of BRAND_ROLES, once that option has been chosen. */
     brand: null,
+    /** Employees of the whole company, once it has typed their number. */
+    headcount: null,
     codeNumber: 0,
     acceptedIds: [],
     refusedIds: [],
     removedIds: [],
   });
+
+  const getLastClosedMonth = () => demo.data.closedMonths[demo.data.closedMonths.length - 1];
+
+  /** The registered employees are part of the headcount, which cannot be below their number. */
+  const getMinHeadcount = () => getLastClosedMonth().registered;
+
+  const isHeadcount = (value) =>
+    Number.isInteger(value) && value >= getMinHeadcount() && value <= MAX_HEADCOUNT;
+
+  /** What is wrong with a typed headcount, or `null`. An empty field is no problem: it is optional. */
+  const describeHeadcountProblem = (text) => {
+    const digits = text.replace(/\s/g, '');
+    if (digits === '') {
+      return null;
+    }
+
+    if (!/^\d+$/.test(digits)) {
+      return 'Écrivez un nombre entier, en chiffres, par exemple 240.';
+    }
+
+    if (Number(digits) < getMinHeadcount()) {
+      const month = formatMonth(getLastClosedMonth().month).toLowerCase();
+
+      return `L’effectif ne peut pas être inférieur au nombre de salariés inscrits fin ${month}\u00a0: ${getMinHeadcount()}.`;
+    }
+
+    return Number(digits) > MAX_HEADCOUNT
+      ? `L’effectif ne peut pas dépasser ${formatNumber(MAX_HEADCOUNT)}.`
+      : null;
+  };
+
+  /** The typed headcount, or `null` for an empty field and for a text that is not one. */
+  const parseHeadcount = (text) => {
+    const digits = text.replace(/\s/g, '');
+
+    return digits === '' || describeHeadcountProblem(text) !== null ? null : Number(digits);
+  };
+
+  const setHeadcount = (state, headcount) =>
+    headcount === null || isHeadcount(headcount) ? { ...state, headcount } : state;
 
   const listRequests = (state) =>
     demo.data.requests.filter(
@@ -261,22 +403,33 @@
       !value.acceptedIds.some((id) => value.refusedIds.includes(id)) &&
       demo.data.closedMonths.some(({ month }) => month === value.month) &&
       isValidAppearance(value) &&
+      (value.headcount === null || isHeadcount(value.headcount)) &&
       Number.isInteger(value.codeNumber) &&
       value.codeNumber >= 0 &&
       value.codeNumber < CODE_COUNT
     );
   };
 
-  /** A state stored before the sections and the buttons had their own colours says nothing of them. */
-  const addMissingColours = (value) =>
-    isRecord(value) && isRecord(value.brand)
-      ? { ...value, brand: { surface: null, button: null, ...value.brand } }
-      : value;
+  /**
+   * A state stored by an earlier version of the demo says nothing of what came later: the headcount,
+   * then the colours of the sections and of the buttons.
+   */
+  const addMissingFields = (value) => {
+    if (!isRecord(value)) {
+      return value;
+    }
+
+    const completed = { headcount: null, ...value };
+
+    return isRecord(value.brand)
+      ? { ...completed, brand: { surface: null, button: null, ...value.brand } }
+      : completed;
+  };
 
   /** The text comes from the browser storage, where anything can be: malformed means ignored. */
   const parseStoredState = (text) => {
     try {
-      const value = addMissingColours(JSON.parse(text));
+      const value = addMissingFields(JSON.parse(text));
 
       return isValidState(value) ? value : createInitialState();
     } catch {
@@ -330,7 +483,9 @@
     OPTIONAL_BRAND_ROLES,
     UNREADABLE_LOGO_MESSAGE,
     acceptRequest,
+    buildYearReport,
     createInitialState,
+    describeHeadcountProblem,
     describeLogoDimensionsProblem,
     describeLogoFileProblem,
     filterMembers,
@@ -339,13 +494,18 @@
     formatDate,
     formatFigure,
     formatMonth,
+    formatMonthNames,
+    formatOccupancy,
+    formatShare,
     formatShortMonth,
     getBrand,
     getCompanyCode,
     getInvitationLink,
+    getYearReport,
     listMembers,
     listPublishedMonths,
     listRequests,
+    parseHeadcount,
     parseStoredLogo,
     parseStoredState,
     refuseRequest,
@@ -354,6 +514,7 @@
     selectAccent,
     selectMonth,
     setBrandColour,
+    setHeadcount,
     toPublishedMonth,
   };
 })();

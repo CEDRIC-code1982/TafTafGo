@@ -22,6 +22,28 @@ export interface PublishedMonth {
   trips: number | null;
 }
 
+/** What a server would know about one group over the year. */
+export interface YearGroup {
+  trips: number;
+  participants: number;
+  oneWayKm: number | null;
+}
+
+export interface YearReport {
+  firstMonth: string;
+  lastMonth: string;
+  shownMonths: string[];
+  hiddenMonths: string[];
+  headcount: number | null;
+  registered: number;
+  averageActive: number | null;
+  /** In percent, rounded down. */
+  share: number | null;
+  trips: number | null;
+  kilometres: number | null;
+  occupancy: number | null;
+}
+
 export interface DemoMember {
   id: string;
   name: string;
@@ -46,6 +68,7 @@ export interface DemoState {
   month: string;
   accent: string;
   brand: BrandColours | null;
+  headcount: number | null;
   codeNumber: number;
   acceptedIds: string[];
   refusedIds: string[];
@@ -60,6 +83,7 @@ export interface DemoData {
   accents: { id: string; name: string; lightPrimary: string }[];
   brandAccent: { id: string; name: string };
   closedMonths: MonthFacts[];
+  yearGroups: YearGroup[];
   members: DemoMember[];
   requests: DemoRequest[];
 }
@@ -101,7 +125,13 @@ export interface DemoLogic {
   LOGO_TYPES: string[];
   UNREADABLE_LOGO_MESSAGE: string;
   acceptRequest: (state: DemoState, id: string) => DemoState;
+  buildYearReport: (facts: {
+    closedMonths: MonthFacts[];
+    yearGroups: YearGroup[];
+    headcount: number | null;
+  }) => YearReport;
   createInitialState: () => DemoState;
+  describeHeadcountProblem: (text: string) => string | null;
   describeLogoDimensionsProblem: (dimensions: ImageDimensions) => string | null;
   describeLogoFileProblem: (file: { type: string; size: number }) => string | null;
   filterMembers: (members: DemoMember[], query: string) => DemoMember[];
@@ -109,12 +139,17 @@ export interface DemoLogic {
   formatDate: (isoDate: string) => string;
   formatFigure: (value: number | null) => string;
   formatMonth: (isoMonth: string) => string;
+  formatMonthNames: (isoMonths: string[]) => string;
+  formatOccupancy: (occupancy: number | null) => string;
+  formatShare: (report: Pick<YearReport, 'headcount' | 'share'>) => string;
   getBrand: (state: DemoState) => BrandColours;
   getCompanyCode: (state: DemoState) => string;
   getInvitationLink: (state: DemoState) => string;
+  getYearReport: (state: DemoState) => YearReport;
   listMembers: (state: DemoState) => DemoMember[];
   listPublishedMonths: () => PublishedMonth[];
   listRequests: (state: DemoState) => DemoRequest[];
+  parseHeadcount: (text: string) => number | null;
   parseStoredLogo: (text: unknown) => string | null;
   parseStoredState: (text: string | null) => DemoState;
   refuseRequest: (state: DemoState, id: string) => DemoState;
@@ -122,6 +157,7 @@ export interface DemoLogic {
   renewCode: (state: DemoState) => DemoState;
   selectAccent: (state: DemoState, accent: string) => DemoState;
   setBrandColour: (state: DemoState, role: string, colour: string | null) => DemoState;
+  setHeadcount: (state: DemoState, headcount: number | null) => DemoState;
   toPublishedMonth: (facts: MonthFacts) => PublishedMonth;
 }
 

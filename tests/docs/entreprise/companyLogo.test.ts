@@ -91,7 +91,9 @@ describe('choice of a logo', () => {
     ]);
     expect(page.find('#preview-company').hidden).toBe(false);
     expect(listLogos(page, '#preview-company')).toEqual([{ src: BLUE_LOGO, alt: '' }]);
-    expect(page.getText('#status')).toBe('Logo appliqué à l’en-tête et à l’affiche.');
+    expect(page.getText('#status')).toBe(
+      'Logo appliqué à l’en-tête, à l’affiche et au bilan annuel.',
+    );
     expect(page.document.activeElement.id).toBe('logo-file');
 
     page.goTo('#invitation');
@@ -102,6 +104,18 @@ describe('choice of a logo', () => {
     page.click('#confirmation-accept');
 
     expect(listLogos(page, '.poster-header')).toEqual([{ src: BLUE_LOGO, alt: '' }]);
+  });
+
+  it('shows it on the yearly report, also once the sheet is drawn again', async () => {
+    const page = openSettings();
+    await chooseLogo(page, BLUE_FILE);
+    page.goTo('#bilan');
+
+    expect(listLogos(page, '.report-header')).toEqual([{ src: BLUE_LOGO, alt: '' }]);
+
+    page.fill('#headcount', '240', 'change');
+
+    expect(listLogos(page, '.report-header')).toEqual([{ src: BLUE_LOGO, alt: '' }]);
   });
 
   it('draws it in a canvas of its reduced size', async () => {

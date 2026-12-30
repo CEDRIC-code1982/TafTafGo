@@ -126,7 +126,7 @@
     const figures = logic.findPublishedMonth(state.month);
     document.getElementById('month-figures').replaceChildren(views.buildMonthFigures(figures));
     announce(
-      `${logic.formatMonth(figures.month)}\u00a0: salariés inscrits, ${figures.registered}\u00a0; covoitureurs actifs, ${logic.formatFigure(figures.active)}\u00a0; trajets partagés, ${logic.formatFigure(figures.trips)}.`,
+      `${logic.formatMonth(figures.month)}\u00a0: salariés inscrits, ${figures.registered}\u00a0; covoitureurs actifs, ${logic.formatFigure(figures.active)}\u00a0; allers-retours partagés, ${logic.formatFigure(figures.trips)}.`,
     );
   };
 
@@ -139,6 +139,71 @@
         onMonthChange: handleMonthChange,
       }),
     );
+  };
+
+  // Yearly report
+
+  /** Message under the headcount, drawn by refreshReport. */
+  let headcountError = '';
+
+  const refreshReport = () => {
+    const sheet = document.getElementById('report-sheet');
+    // The screen may have changed since the refresh was asked.
+    if (!sheet) {
+      return;
+    }
+
+    showFieldError(document.getElementById('headcount'), 'headcount-error', headcountError);
+    sheet.replaceChildren(views.buildReportSheet(logic.getYearReport(state)));
+    refreshLogo();
+  };
+
+  const describeHeadcountChange = () => {
+    if (headcountError) {
+      return headcountError;
+    }
+
+    return state.headcount === null
+      ? 'Effectif effacé. La part des salariés qui covoiturent n’est plus calculée.'
+      : `Part des salariés qui covoiturent avec TafTafGo\u00a0: ${logic.formatShare(logic.getYearReport(state))}.`;
+  };
+
+  const applyHeadcount = (text) => {
+    headcountError = logic.describeHeadcountProblem(text) ?? '';
+    updateState(logic.setHeadcount(state, logic.parseHeadcount(text)));
+  };
+
+  const handleHeadcountChange = (text) => {
+    applyHeadcount(text);
+    refreshAfterPress();
+    announce(describeHeadcountChange());
+  };
+
+  /** The browser's own print command leaves the focus in the field, whose text is not applied yet. */
+  const handleBeforePrint = () => {
+    const field = document.getElementById('headcount');
+    if (field) {
+      applyHeadcount(field.value);
+      refreshReport();
+    }
+  };
+
+  /** A click right after typing comes before the waiting refresh: the sheet must not be an old one. */
+  const handleReportPrint = () => {
+    refreshReport();
+    window.print();
+  };
+
+  const renderReport = () => {
+    headcountError = '';
+    main.replaceChildren(
+      ...views.buildReport({
+        report: logic.getYearReport(state),
+        onHeadcountChange: handleHeadcountChange,
+        onPrint: handleReportPrint,
+      }),
+    );
+    refreshLogo();
   };
 
   // Employees
@@ -387,8 +452,9 @@
   };
 
   /**
-   * A code is judged when its field is left, so in the middle of a press or of a Tab. Moving the
-   * page at once would take the pressed control from under the pointer, and its click with it.
+   * A code or a headcount is judged when its field is left, so in the middle of a press or of a
+   * Tab. Moving the page at once would take the pressed control from under the pointer, and its
+   * click with it. Each refresh does nothing on another screen than its own.
    */
   const refreshAfterPress = () => {
     window.setTimeout(() => {
@@ -396,6 +462,7 @@
         isRefreshWaiting = true;
       } else {
         refreshBrandPanel();
+        refreshReport();
       }
     }, 0);
   };
@@ -644,7 +711,7 @@
       announce(problem);
     } else {
       updateLogo(newLogo);
-      announce('Logo appliqué à l’en-tête et à l’affiche.');
+      announce('Logo appliqué à l’en-tête, à l’affiche et au bilan annuel.');
     }
   };
 
@@ -677,6 +744,7 @@
 
   const SCREENS = {
     'tableau-de-bord': { title: 'Tableau de bord', render: renderDashboard },
+    bilan: { title: 'Bilan annuel', render: renderReport },
     salaries: { title: 'Salariés', render: renderEmployees },
     invitation: { title: 'Invitation', render: renderInvitation },
     reglages: { title: 'Réglages', render: renderSettings },
@@ -695,7 +763,7 @@
     applyAccent();
     render();
     document.title = `${title} · Espace entreprise (démonstration)`;
-    // The print rules read this attribute: only the invitation screen prints the poster alone.
+    // The print rules read this attribute: two screens print their sheet alone.
     document.body.setAttribute('data-screen', name);
     for (const link of document.querySelectorAll('.page-nav a')) {
       if (link.getAttribute('href') === `#${name}`) {
@@ -742,6 +810,7 @@
   dialog.addEventListener('close', handleDialogClose);
   resetButton.addEventListener('click', handleReset);
   window.addEventListener('hashchange', handleNavigation);
+  window.addEventListener('beforeprint', handleBeforePrint);
   // Safari 13 knows the query but not its events: the pickers then wait for the next refresh.
   darkThemeQuery?.addEventListener?.('change', handleThemeChange);
   document.documentElement.addEventListener('pointerdown', handlePressStart);
