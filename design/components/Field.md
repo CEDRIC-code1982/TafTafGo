@@ -1,6 +1,6 @@
 # Field
 
-Champ de saisie avec libellé au-dessus et aide en dessous, pour les heures, le prix, l'e-mail et le code d'invitation.
+Champ de saisie avec libellé au-dessus et aide en dessous, pour le prix, l'e-mail et le code d'invitation. Les heures ont leur propre champ (`TimeField.md`).
 
 Anatomie : libellé (`label`), champ (`control-height`, `radius-sm`, fond `surface-card`), aide ou erreur (`caption`).
 
@@ -14,7 +14,7 @@ Anatomie : libellé (`label`), champ (`control-height`, `radius-sm`, fond `surfa
 Règles :
 
 - Le libellé est toujours visible, jamais remplacé par un placeholder.
-- Montants et heures : valeur en style `amount`, chiffres tabulaires, clavier numérique.
+- Montants : valeur en style `amount`, chiffres tabulaires, clavier numérique.
 - Validation à la sortie du champ, pas à chaque frappe.
 
 Le consommateur fournit : le libellé, la valeur, l'aide, le message d'erreur éventuel et le type de clavier.

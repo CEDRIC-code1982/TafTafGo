@@ -64,6 +64,7 @@ Règles :
 - **Button** : principal, tonal, contour, texte, danger.
 - **Chip** : rôle (Conducteur, Passager) et statut (à payer, réglé).
 - **Field** : champ libellé avec aide et état focus.
+- **TimeField** : champ d'heure, ouvre le sélecteur du téléphone.
 - **TripCard** : la carte d'une voiture du jour, élément central de l'app.
 
 Pour React Native, chaque token devient une constante du thème (`theme.color.primary`, `theme.space[4]`…), générée depuis `tokens.json` plutôt que recopiée à la main.

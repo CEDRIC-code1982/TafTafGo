@@ -4,7 +4,6 @@ import {
   TRIP_FORM_SCHEMA,
   areTimesChanged,
   parsePriceCents,
-  parseTime,
   toDayOptions,
   toDefaultDate,
   toEditErrorMessage,
@@ -76,11 +75,8 @@ describe('toPassengerNames', () => {
 describe('areTimesChanged', () => {
   it.each([
     ['08:05', '17:45', false],
-    ['8h05', '17:45', false],
-    ['8h', '17:45', true],
+    ['08:00', '17:45', true],
     ['08:05', '18:00', true],
-    // Not a time yet: the driver is still typing.
-    ['08', '17:45', false],
   ])('from 08:05 and 17:45 to « %s » and « %s »: %p', (departureTime, returnTime, isChanged) => {
     expect(areTimesChanged(aTripOverview(), { departureTime, returnTime })).toBe(isChanged);
   });
@@ -132,32 +128,15 @@ describe('toPriceCents', () => {
   });
 });
 
-describe('parseTime', () => {
-  it.each([
-    ['08:05', '08:05'],
-    ['8:05', '08:05'],
-    ['8h05', '08:05'],
-    ['8h', '08:00'],
-    ['18H30', '18:30'],
-    ['23:59', '23:59'],
-  ])('reads « %s » as %s', (text, time) => {
-    expect(parseTime(text)).toBe(time);
-  });
-
-  it.each(['', '8', '24:00', '12:60', '8:5', 'midi'])('refuses « %s »', (text) => {
-    expect(parseTime(text)).toBeNull();
-  });
-});
-
 describe('TRIP_FORM_SCHEMA', () => {
   it('takes a valid form', () => {
-    expect(toFieldMessages({ departureTime: '8h', returnTime: '18:00', price: '8' })).toEqual({});
+    expect(toFieldMessages({ departureTime: '08:00', returnTime: '18:00', price: '8' })).toEqual(
+      {},
+    );
   });
 
-  it('explains each field that is wrong', () => {
-    expect(toFieldMessages({ departureTime: 'midi', returnTime: '25:00', price: '' })).toEqual({
-      departureTime: 'Indique une heure au format 08:00.',
-      returnTime: 'Indique une heure au format 08:00.',
+  it('explains what is wrong with the price', () => {
+    expect(toFieldMessages({ departureTime: '08:00', returnTime: '18:00', price: '' })).toEqual({
       price: 'Indique le prix de l’aller-retour.',
     });
     expect(toFieldMessages({ departureTime: '08:00', returnTime: '18:00', price: 'huit' })).toEqual(

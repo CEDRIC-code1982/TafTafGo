@@ -6,6 +6,17 @@ import { WorkWeekId } from '@taftafgo/domain/types';
 
 type ProposeTripViewProps = ComponentProps<typeof ProposeTripView>;
 
+/** Picks a time with the wheels of the iPhone, the platform the tests run on. */
+const pickTime = async (field: string, hour: number, minute: number) => {
+  const testID = `propose_trip.${field}`;
+  const timestamp = new Date(2026, 0, 15, hour, minute).getTime();
+  await fireEvent.press(screen.getByTestId(`${testID}_button`));
+  await fireEvent(screen.getByTestId(`${testID}_sheet_picker`), 'change', {
+    nativeEvent: { timestamp },
+  });
+  await fireEvent.press(screen.getByTestId(`${testID}_sheet_ok_button`));
+};
+
 const aViewModel = (overrides: Partial<ProposeTripViewProps> = {}): ProposeTripViewProps => ({
   isEditing: false,
   isPriceLocked: false,
@@ -41,7 +52,6 @@ const aViewModel = (overrides: Partial<ProposeTripViewProps> = {}): ProposeTripV
   isMoreSeatsDisabled: false,
   price: '',
   preview: undefined,
-  departureTimeError: undefined,
   returnTimeError: undefined,
   priceError: undefined,
   submitError: null,
@@ -83,8 +93,8 @@ describe('ProposeTripView', () => {
 
     expect(screen.getByTestId('propose_trip.screen')).toBeTruthy();
     expect(screen.getByTestId('propose_trip.day_2026-12-15')).toHaveTextContent(/mar.*15/);
-    expect(screen.getByTestId('propose_trip.departure_time_input')).toHaveDisplayValue('08:00');
-    expect(screen.getByTestId('propose_trip.return_time_input')).toHaveDisplayValue('18:00');
+    expect(screen.getByTestId('propose_trip.departure_time_button')).toHaveTextContent('08:00');
+    expect(screen.getByTestId('propose_trip.return_time_button')).toHaveTextContent('18:00');
     expect(screen.getByTestId('propose_trip.seats')).toHaveTextContent('3');
     expect(screen.queryByTestId('propose_trip.group_group-1')).toBeNull();
     expect(screen.queryByTestId('propose_trip.preview')).toBeNull();
@@ -161,8 +171,8 @@ describe('ProposeTripView', () => {
 
     await fireEvent.press(screen.getByTestId('propose_trip.day_2026-12-15'));
     await fireEvent.press(screen.getByTestId('propose_trip.group_group-2'));
-    await fireEvent.changeText(screen.getByTestId('propose_trip.departure_time_input'), '7h30');
-    await fireEvent.changeText(screen.getByTestId('propose_trip.return_time_input'), '17h');
+    await pickTime('departure_time', 7, 30);
+    await pickTime('return_time', 17, 0);
     await fireEvent.press(screen.getByTestId('propose_trip.fewer_seats_button'));
     await fireEvent.press(screen.getByTestId('propose_trip.more_seats_button'));
     await fireEvent.changeText(screen.getByTestId('propose_trip.price_input'), '8');
@@ -171,8 +181,8 @@ describe('ProposeTripView', () => {
 
     expect(viewModel.onSelectDay).toHaveBeenCalledWith('2026-12-15');
     expect(viewModel.onSelectGroup).toHaveBeenCalledWith('group-2');
-    expect(viewModel.onChangeDepartureTime).toHaveBeenCalledWith('7h30');
-    expect(viewModel.onChangeReturnTime).toHaveBeenCalledWith('17h');
+    expect(viewModel.onChangeDepartureTime).toHaveBeenCalledWith('07:30');
+    expect(viewModel.onChangeReturnTime).toHaveBeenCalledWith('17:00');
     expect(viewModel.onFewerSeats).toHaveBeenCalled();
     expect(viewModel.onMoreSeats).toHaveBeenCalled();
     expect(viewModel.onChangePrice).toHaveBeenCalledWith('8');
@@ -217,16 +227,12 @@ describe('ProposeTripView', () => {
     await render(
       <ProposeTripView
         {...aViewModel({
-          departureTimeError: 'Indique une heure au format 08:00.',
           returnTimeError: 'Le retour se fait après le départ, le même jour.',
           priceError: 'Indique le prix de l’aller-retour.',
         })}
       />,
     );
 
-    expect(screen.getByTestId('propose_trip.departure_time_error')).toHaveTextContent(
-      'Indique une heure au format 08:00.',
-    );
     expect(screen.getByTestId('propose_trip.return_time_error')).toHaveTextContent(
       'Le retour se fait après le départ, le même jour.',
     );

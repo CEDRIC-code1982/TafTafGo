@@ -9,6 +9,7 @@ import type { ProposeTripViewModel } from './types';
 import { Button, ButtonVariant } from '../../../../components/Button';
 import { Field } from '../../../../components/Field';
 import { GroupPicker } from '../../../../components/GroupPicker';
+import { TimeField } from '../../../../components/TimeField';
 import { WeekPicker } from '../../../../components/WeekPicker';
 import { useTheme } from '../../../../core/theme';
 import { FR } from '../../../../locales';
@@ -74,25 +75,20 @@ export const ProposeTripView = (props: ProposeTripViewProps) => {
         )}
         <View style={styles.timesContainer}>
           <View style={styles.timeContainer}>
-            <Field
-              error={props.departureTimeError}
+            <TimeField
               isDisabled={isBusy}
-              keyboardType="numbers-and-punctuation"
               label={FR.proposeTrip.departure}
-              maxLength={5}
-              onChangeText={props.onChangeDepartureTime}
+              onChange={props.onChangeDepartureTime}
               testID={`${SCOPE}.departure_time`}
               value={props.departureTime}
             />
           </View>
           <View style={styles.timeContainer}>
-            <Field
+            <TimeField
               error={props.returnTimeError}
               isDisabled={isBusy}
-              keyboardType="numbers-and-punctuation"
               label={FR.proposeTrip.comeBack}
-              maxLength={5}
-              onChangeText={props.onChangeReturnTime}
+              onChange={props.onChangeReturnTime}
               testID={`${SCOPE}.return_time`}
               value={props.returnTime}
             />
