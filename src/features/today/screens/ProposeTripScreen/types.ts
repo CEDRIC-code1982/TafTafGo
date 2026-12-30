@@ -51,7 +51,6 @@ export interface ProposeTripViewModel {
   isPriceLocked: boolean;
   /** The split if the car fills up; missing while the price is not a valid one. */
   preview?: SplitPreviewText;
-  departureTimeError?: string;
   returnTimeError?: string;
   priceError?: string;
   /** Why the server refused the change, or why the trips of the week are missing. */
