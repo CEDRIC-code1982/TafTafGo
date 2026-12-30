@@ -17,6 +17,10 @@ export interface DemoPage {
   document: FakeDocument;
   /** Questions asked through window.confirm(). */
   confirmQuestions: string[];
+  /** Text of the screen at each print, asked by the page or by the browser. */
+  printedTexts: string[];
+  /** The print command of the browser, by its menu or its shortcut: the focus does not move. */
+  printFromBrowser: () => void;
   /** Lets time pass and runs the timers that are due. A click or a filled field runs them too. */
   waitMs: (duration: number) => void;
   find: (selector: string) => FakeElement;
@@ -80,7 +84,19 @@ export const openDemoPage = ({
     return element;
   };
   const confirmQuestions: string[] = [];
-  const navigationListeners: (() => void)[] = [];
+  const printedTexts: string[] = [];
+  const windowListeners = {
+    hashchange: [] as (() => void)[],
+    beforeprint: [] as (() => void)[],
+  };
+  const fireOnWindow = (type: keyof typeof windowListeners): void => {
+    for (const listener of windowListeners[type]) {
+      listener();
+    }
+  };
+  const recordPrint = (): void => {
+    printedTexts.push(document.getFirst('main').textContent);
+  };
   let now = 0;
   let timerCount = 0;
   const timers = new Map<number, { time: number; callback: () => void }>();
@@ -129,14 +145,16 @@ export const openDemoPage = ({
         },
       };
     },
-    addEventListener: (_type: 'hashchange', listener: () => void) => {
-      navigationListeners.push(listener);
+    addEventListener: (type: keyof typeof windowListeners, listener: () => void) => {
+      windowListeners[type].push(listener);
     },
     confirm: (question: string) => {
       confirmQuestions.push(question);
 
       return confirmAnswer;
     },
+    // Like a browser without the beforeprint event: the page's own button must not rely on it.
+    print: recordPrint,
   };
   for (const script of document.querySelectorAll('script')) {
     const source = readDemoFile(script.getAttribute('src') ?? '');
@@ -146,6 +164,7 @@ export const openDemoPage = ({
   return {
     document,
     confirmQuestions,
+    printedTexts,
     waitMs: (duration) => {
       now += duration;
       runDueTimers();
@@ -165,9 +184,11 @@ export const openDemoPage = ({
     },
     goTo: (hash) => {
       window.location.hash = hash;
-      for (const listener of navigationListeners) {
-        listener();
-      }
+      fireOnWindow('hashchange');
+    },
+    printFromBrowser: () => {
+      fireOnWindow('beforeprint');
+      recordPrint();
     },
     chooseLogo: (file) => chooseFile(document.getFirst('#logo-file'), file),
     finishRead: imageApis.finishRead,
